@@ -1,0 +1,15 @@
+{
+  "recommendations": [
+    "mgmcdermott.vscode-language-babel",
+    "mkhl.direnv",
+    "mikestead.dotenv",
+    "dbaeumer.vscode-eslint",
+    "christian-kohler.npm-intellisense",
+    "npmx-dev.vscode-npmx",
+    "oxc.oxc-vscode",
+    "yoavbls.pretty-ts-errors",
+    "bradlc.vscode-tailwindcss",
+    "mattpocock.ts-error-translator",
+    "varlock.env-spec-language"
+  ]
+}

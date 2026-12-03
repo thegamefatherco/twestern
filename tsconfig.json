@@ -1,0 +1,3 @@
+{
+  "extends": "@tw-bettervstack/config/tsconfig.base.json"
+}
