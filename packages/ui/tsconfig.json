@@ -1,11 +1,11 @@
 {
-  "extends": "@tw-bettervstack/config/tsconfig.base.json",
+  "extends": "@western/config/tsconfig.base.json",
   "compilerOptions": {
     "jsx": "react-jsx",
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "types": [],
     "paths": {
-      "@tw-bettervstack/ui/*": ["./src/*"]
+      "@western/ui/*": ["./src/*"]
     }
   },
   "include": ["src/**/*.ts", "src/**/*.tsx"],

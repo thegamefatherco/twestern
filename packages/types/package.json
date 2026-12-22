@@ -1,0 +1,16 @@
+{
+  "name": "@western/types",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {},
+  "dependencies": {
+    "jquery": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@western/config": "workspace:*",
+    "typescript": "catalog:"
+  }
+}

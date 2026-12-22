@@ -1,5 +1,5 @@
 {
-  "name": "@tw-bettervstack/api",
+  "name": "@western/api",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
@@ -14,11 +14,11 @@
     "@orpc/openapi": "catalog:",
     "@orpc/server": "catalog:",
     "@orpc/zod": "catalog:",
-    "@tw-bettervstack/auth": "workspace:*",
+    "@western/auth": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@tw-bettervstack/config": "workspace:*",
+    "@western/config": "workspace:*",
     "typescript": "catalog:"
   }
 }

@@ -22,7 +22,7 @@
     "noUncheckedSideEffectImports": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@tw-bettervstack/ui/*": ["../../packages/ui/src/*"]
+      "@western/ui/*": ["../../packages/ui/src/*"]
     }
   }
 }

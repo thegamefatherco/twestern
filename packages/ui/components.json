@@ -12,11 +12,11 @@
   },
   "iconLibrary": "lucide",
   "aliases": {
-    "components": "@tw-bettervstack/ui/components",
-    "utils": "@tw-bettervstack/ui/lib/utils",
-    "hooks": "@tw-bettervstack/ui/hooks",
-    "lib": "@tw-bettervstack/ui/lib",
-    "ui": "@tw-bettervstack/ui/components"
+    "components": "@western/ui/components",
+    "utils": "@western/ui/lib/utils",
+    "hooks": "@western/ui/hooks",
+    "lib": "@western/ui/lib",
+    "ui": "@western/ui/components"
   },
   "menuColor": "default",
   "menuAccent": "subtle",

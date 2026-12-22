@@ -13,8 +13,8 @@
   "iconLibrary": "lucide",
   "aliases": {
     "components": "@/components",
-    "utils": "@tw-bettervstack/ui/lib/utils",
-    "ui": "@tw-bettervstack/ui/components",
+    "utils": "@western/ui/lib/utils",
+    "ui": "@western/ui/components",
     "lib": "@/lib",
     "hooks": "@/hooks"
   },

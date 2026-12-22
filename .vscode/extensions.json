@@ -1,15 +1,24 @@
 {
   "recommendations": [
-    "mgmcdermott.vscode-language-babel",
-    "mkhl.direnv",
-    "mikestead.dotenv",
-    "dbaeumer.vscode-eslint",
-    "christian-kohler.npm-intellisense",
-    "npmx-dev.vscode-npmx",
-    "oxc.oxc-vscode",
-    "yoavbls.pretty-ts-errors",
+    "astro-build.astro-vscode",
     "bradlc.vscode-tailwindcss",
+    "christian-kohler.npm-intellisense",
+    "coderabbit.coderabbit-vscode",
+    "dbaeumer.vscode-eslint",
+    "editorconfig.editorconfig",
+    "github.vscode-github-actions",
+    "github.vscode-pull-request-github",
     "mattpocock.ts-error-translator",
-    "varlock.env-spec-language"
+    "mgmcdermott.vscode-language-babel",
+    "mikestead.dotenv",
+    "mkhl.direnv",
+    "npmx-dev.vscode-npmx",
+    "nrjdalal.shadcn-ui-next",
+    "oxc.oxc-vscode",
+    "sanjulaganepola.github-local-actions",
+    "varlock.env-spec-language",
+    "yoavbls.pretty-ts-errors",
+    "redhat.vscode-yaml",
+    "christian-kohler.path-intellisense"
   ]
 }

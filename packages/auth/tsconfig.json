@@ -1,5 +1,5 @@
 {
-  "extends": "@tw-bettervstack/config/tsconfig.base.json",
+  "extends": "@western/config/tsconfig.base.json",
   "compilerOptions": {
     "composite": true,
     "declaration": true,

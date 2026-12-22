@@ -2,7 +2,7 @@ import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { QueryCache, QueryClient } from "@tanstack/react-query";
-import type { AppRouterClient } from "@tw-bettervstack/api/routers/index";
+import type { AppRouterClient } from "@western/api/routers/index";
 import { toast } from "sonner";
 
 import { ENV } from "../env";

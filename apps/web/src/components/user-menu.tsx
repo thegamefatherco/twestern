@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Button } from "@tw-bettervstack/ui/components/button";
+import { Button } from "@western/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,8 +8,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@tw-bettervstack/ui/components/dropdown-menu";
-import { Skeleton } from "@tw-bettervstack/ui/components/skeleton";
+} from "@western/ui/components/dropdown-menu";
+import { Skeleton } from "@western/ui/components/skeleton";
 
 import { authClient } from "@/lib/auth-client";
 

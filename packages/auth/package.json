@@ -1,5 +1,5 @@
 {
-  "name": "@tw-bettervstack/auth",
+  "name": "@western/inventory",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
@@ -14,7 +14,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@tw-bettervstack/config": "workspace:*",
+    "@western/config": "workspace:*",
     "typescript": "catalog:"
   }
 }

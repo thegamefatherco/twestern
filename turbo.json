@@ -23,6 +23,12 @@
       "cache": false,
       "persistent": true,
       "passThroughEnv": ["*"]
+    },
+    "env:generate": {
+      "description": "Generate the environment variables using Varlock.",
+      "cache": false,
+      "dependsOn": ["^env:generate"],
+      "outputLogs": "full"
     }
   },
   "globalEnv": [

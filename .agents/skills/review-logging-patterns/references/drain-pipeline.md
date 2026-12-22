@@ -50,8 +50,12 @@ const pipeline = createDrainPipeline<DrainContext>({
     // reason: 'buffer-full' | 'rejected' | 'retries-exhausted' | 'rate-limited' | 'deferred' | 'deadline'
     // A partial rejection passes the whole batch; error.rejected is how many were lost.
     const lost =
-      (error instanceof DrainDeliveryError ? error.rejected : undefined) ?? events.length;
-    console.error(`[evlog] Dropped ${lost} events (${reason}):`, error?.message);
+      (error instanceof DrainDeliveryError ? error.rejected : undefined) ??
+      events.length;
+    console.error(
+      `[evlog] Dropped ${lost} events (${reason}):`,
+      error?.message
+    );
   },
 });
 ```
@@ -69,11 +73,11 @@ const pipeline = createDrainPipeline<DrainContext>({
 
 ## Backoff Strategies
 
-| Strategy      | Delay Pattern     | Best For                                          |
-| ------------- | ----------------- | ------------------------------------------------- |
+| Strategy | Delay Pattern | Best For |
+| --- | --- | --- |
 | `exponential` | 1s, 2s, 4s, 8s... | Default. Transient failures needing recovery time |
-| `linear`      | 1s, 2s, 3s, 4s... | Predictable delay growth                          |
-| `fixed`       | 1s, 1s, 1s, 1s... | Rate-limited APIs with known cooldown             |
+| `linear` | 1s, 2s, 3s, 4s... | Predictable delay growth |
+| `fixed` | 1s, 1s, 1s, 1s... | Rate-limited APIs with known cooldown |
 
 ## Returned Drain Function API
 

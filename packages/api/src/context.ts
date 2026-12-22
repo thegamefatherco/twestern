@@ -1,5 +1,5 @@
-import type { Session } from "@tw-bettervstack/auth";
+import type { Session } from "@western/auth";
 
-export type Context = {
+export interface Context {
   session: Session | null;
-};
+}

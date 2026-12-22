@@ -1,4 +1,4 @@
-import { createAuth } from "@tw-bettervstack/auth";
+import { createAuth } from "@western/auth";
 
 import { ENV } from "./env.server";
 

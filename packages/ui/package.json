@@ -1,5 +1,5 @@
 {
-  "name": "@tw-bettervstack/ui",
+  "name": "@western/ui",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -28,9 +28,9 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
-    "@tw-bettervstack/config": "workspace:*",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@western/config": "workspace:*",
     "tailwindcss": "catalog:",
     "typescript": "catalog:"
   }

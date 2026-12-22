@@ -14,8 +14,8 @@
     "@orpc/openapi": "catalog:",
     "@orpc/server": "catalog:",
     "@orpc/zod": "catalog:",
-    "@tw-bettervstack/api": "workspace:*",
-    "@tw-bettervstack/auth": "workspace:*",
+    "@western/api": "workspace:*",
+    "@western/auth": "workspace:*",
     "better-auth": "catalog:",
     "evlog": "catalog:",
     "hono": "^4.13.18",
@@ -23,8 +23,8 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@tw-bettervstack/config": "workspace:*",
     "@types/bun": "catalog:",
+    "@western/config": "workspace:*",
     "tsdown": "^0.23.7",
     "typescript": "catalog:"
   }

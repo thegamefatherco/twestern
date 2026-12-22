@@ -8,7 +8,7 @@ export default defineConfig({
   },
   modules: [
     evlog({
-      env: { service: "tw-bettervstack-web" },
+      env: { service: "western-web" },
     }),
   ],
 });
