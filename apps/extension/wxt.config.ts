@@ -1,0 +1,56 @@
+import tailwindcss from "@tailwindcss/vite";
+import { GAME_HOST_PATTERNS } from "@western/proxy/domains";
+import { defineConfig } from "wxt";
+
+import {
+  FARO_RULES,
+  FARO_RULES_FILE,
+  FARO_RULESET_ID,
+} from "./lib/faro-rules.ts";
+
+// See https://wxt.dev/api/reference/wxt/interfaces/inlineconfig.html
+export default defineConfig({
+  hooks: {
+    // Written from code, so the market list stays in one place.
+    "build:publicAssets": (_wxt, files) => {
+      files.push({
+        contents: JSON.stringify(FARO_RULES),
+        relativeDest: FARO_RULES_FILE,
+      });
+    },
+  },
+  manifest: ({ browser }) => ({
+    // A toolbar button without a popup: clicking it opens the side panel on game tabs.
+    action: {},
+    ...(browser === "firefox" && {
+      browser_specific_settings: {
+        gecko: {
+          id: "western@western.invalid",
+          // The first version with content scripts in the page's own world.
+          strict_min_version: "128.0",
+        },
+      },
+    }),
+    declarative_net_request: {
+      rule_resources: [
+        { enabled: true, id: FARO_RULESET_ID, path: FARO_RULES_FILE },
+      ],
+    },
+    description: "Tools for The West in a side panel next to the game.",
+    // Lets the background read the URL of game tabs, without the broad "tabs" permission.
+    host_permissions: GAME_HOST_PATTERNS,
+    name: "Western",
+    permissions: ["storage", "declarativeNetRequest"],
+  }),
+  // Content scripts in the page's own world need Manifest V3, in Firefox too.
+  manifestVersion: 3,
+  modules: ["@wxt-dev/module-react"],
+  vite: () => ({
+    plugins: [tailwindcss()],
+  }),
+  webExt: {
+    chromiumArgs: ["--user-data-dir=./.wxt/chrome-data"],
+    keepProfileChanges: true,
+    startUrls: ["https://www.the-west.net"],
+  },
+});

@@ -366,6 +366,7 @@ export interface WindowManager {
 }
 
 export interface Game {
+  worldName: string;
   loaded: boolean;
   locale: string;
   version: string;
@@ -415,8 +416,19 @@ export interface Character {
   energyRegen: number;
   charClass: string;
   level: number;
+  experience: number;
+  money: number;
+  deposit: number;
+  nuggets: number;
+  /** Bonds. */
+  upb: number;
+  veteranPoints: number;
+  getMinExperience: () => number;
+  /** Equal to `getMinExperience()` at the level cap. */
+  getMaxExperience: () => number;
   getExperience4Level: () => number;
-  getMaxExperience4Level: () => number;
+  /** At the level cap this is the HTML of an infinity image. */
+  getMaxExperience4Level: () => number | string;
   updateDailyTask: (type: string, value: number) => void;
   setProfessionSkill: (value: number) => void;
 }
@@ -876,6 +888,8 @@ export interface MinimapWindow {
 
 export interface EventHandler {
   signal: (event: string) => void;
+  /** A callback that returns something truthy is unsubscribed. */
+  listen: (event: string | string[], callback: () => void) => EventHandler;
 }
 
 export interface ItemPopup {

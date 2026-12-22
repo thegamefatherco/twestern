@@ -21,6 +21,7 @@
     "@tanstack/react-start": "catalog:",
     "@varlock/vite-integration": "catalog:",
     "@western/api": "workspace:*",
+    "@western/player": "workspace:*",
     "@western/ui": "workspace:*",
     "better-auth": "catalog:",
     "evlog": "catalog:",

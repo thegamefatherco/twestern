@@ -13,7 +13,6 @@
         "@tanstack/intent": "catalog:",
         "@types/bun": "catalog:",
         "@western/config": "workspace:*",
-        "husky": "latest",
         "lefthook": "latest",
         "oxfmt": "^0.71.0",
         "oxlint": "^1.86.0",
@@ -26,15 +25,23 @@
     },
     "apps/extension": {
       "name": "extension",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
+        "@western/player": "workspace:*",
+        "@western/proxy": "workspace:*",
+        "@western/ui": "workspace:*",
         "react": "catalog:",
         "react-dom": "catalog:",
+        "zod": "catalog:",
       },
       "devDependencies": {
+        "@tailwindcss/vite": "catalog:",
+        "@types/bun": "catalog:",
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
+        "@western/types": "workspace:*",
         "@wxt-dev/module-react": "^1.1.5",
+        "tailwindcss": "catalog:",
         "typescript": "catalog:",
         "web-ext": "^10.5.0",
         "wxt": "^0.21.3",
@@ -99,6 +106,7 @@
         "@tanstack/react-start": "catalog:",
         "@varlock/vite-integration": "catalog:",
         "@western/api": "workspace:*",
+        "@western/player": "workspace:*",
         "@western/ui": "workspace:*",
         "better-auth": "catalog:",
         "evlog": "catalog:",
@@ -143,7 +151,7 @@
       },
     },
     "packages/auth": {
-      "name": "@western/inventory",
+      "name": "@western/auth",
       "dependencies": {
         "better-auth": "catalog:",
         "zod": "catalog:",
@@ -158,7 +166,7 @@
       "version": "0.0.0",
     },
     "packages/inventory": {
-      "name": "@western/auth",
+      "name": "@western/inventory",
       "dependencies": {
         "zod": "catalog:",
       },
@@ -167,9 +175,41 @@
         "typescript": "catalog:",
       },
     },
+    "packages/player": {
+      "name": "@western/player",
+      "version": "0.0.0",
+      "dependencies": {
+        "@western/ui": "workspace:*",
+        "lucide-react": "catalog:",
+        "react": "catalog:",
+        "react-dom": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/react": "catalog:",
+        "@types/react-dom": "catalog:",
+        "@western/config": "workspace:*",
+        "@western/types": "workspace:*",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/proxy": {
+      "name": "@western/proxy",
+      "version": "0.0.0",
+      "dependencies": {
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@western/config": "workspace:*",
+        "typescript": "catalog:",
+      },
+    },
     "packages/types": {
       "name": "@western/types",
       "dependencies": {
+        "@types/jquery": "catalog:",
         "jquery": "catalog:",
         "zod": "catalog:",
       },
@@ -970,6 +1010,8 @@
 
     "@types/hast": ["@types/hast@3.0.5", "", { "dependencies": { "@types/unist": "*" } }, "sha512-rp/ezSWaD1m44dPKICGhiskI13nVr7qTloFwDa/IYkhhf5nzwP+zIQcIJh3WIFSBOy/H1PzB40jPjMDksN4F+g=="],
 
+    "@types/jquery": ["@types/jquery@3.5.1", "", { "dependencies": { "@types/sizzle": "*" } }, "sha512-Tyctjh56U7eX2b9udu3wG853ASYP0uagChJcQJXLUXEU6C/JiW5qt5dl8ao01VRj1i5pgXPAf8f1mq4+FDLRQg=="],
+
     "@types/json-schema": ["@types/json-schema@7.0.15", "", {}, "sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA=="],
 
     "@types/mdast": ["@types/mdast@4.0.4", "", { "dependencies": { "@types/unist": "*" } }, "sha512-kGaNbPh1k7AFzgpud/gMdvIm5xuECykRR+JnWKQno9TAXVa6WIVCGTPvYGekIDL4uwCZQSYbUxNBSb1aUo79oA=="],
@@ -987,6 +1029,8 @@
     "@types/react": ["@types/react@19.3.3", "", { "dependencies": { "csstype": "^3.2.2" } }, "sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog=="],
 
     "@types/react-dom": ["@types/react-dom@19.3.0", "", { "peerDependencies": { "@types/react": "^19.3.0" } }, "sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q=="],
+
+    "@types/sizzle": ["@types/sizzle@2.3.10", "", {}, "sha512-TC0dmN0K8YcWEAEfiPi5gJP14eJe30TTGjkvek3iM/1NdHHsdCA/Td6GvNndMOo/iSnIsZ4HuuhrYPDAmbxzww=="],
 
     "@types/unist": ["@types/unist@3.0.3", "", {}, "sha512-ko/gIFJRv177XgZsZcBwnqJN5x/Gien8qNOn0D5bQU/zAzVf9Zt3BlcUiLqhV9y4ARk0GbT3tnUiPNgnTXzc/Q=="],
 
@@ -1060,11 +1104,15 @@
 
     "@western/api": ["@western/api@workspace:packages/api"],
 
-    "@western/auth": ["@western/auth@workspace:packages/inventory"],
+    "@western/auth": ["@western/auth@workspace:packages/auth"],
 
     "@western/config": ["@western/config@workspace:packages/config"],
 
-    "@western/inventory": ["@western/inventory@workspace:packages/auth"],
+    "@western/inventory": ["@western/inventory@workspace:packages/inventory"],
+
+    "@western/player": ["@western/player@workspace:packages/player"],
+
+    "@western/proxy": ["@western/proxy@workspace:packages/proxy"],
 
     "@western/types": ["@western/types@workspace:packages/types"],
 
@@ -1585,8 +1633,6 @@
     "https-proxy-agent": ["https-proxy-agent@7.0.6", "", { "dependencies": { "agent-base": "^7.1.2", "debug": "4" } }, "sha512-vK9P5/iUfdl95AI+JVyUuIcVtd4ofvtrOr3HNtM2yxC9bnMbEdp3x01OhQNnjb8IJYi38VlTE3mBXwcfvywuSw=="],
 
     "human-signals": ["human-signals@8.0.1", "", {}, "sha512-eKCa6bwnJhvxj14kZk5NCPc6Hb6BdsU9DZcOnmQKSnO1VKrfV0zCvtttPZUsBvjmNDn8rpcJfpwSYnHBjc95MQ=="],
-
-    "husky": ["husky@9.1.7", "", { "bin": { "husky": "bin.js" } }, "sha512-5gs5ytaNjBrh5Ow3zrvdUUY+0VxIuWVL4i9irt6friV+BqdCfmV11CQTWMiBYWHbXhco+J1kHfTOUkePhCDvMA=="],
 
     "iconv-lite": ["iconv-lite@0.6.3", "", { "dependencies": { "safer-buffer": ">= 2.1.2 < 3.0.0" } }, "sha512-4fCk79wshMdzMp2rH06qWrJE4iolqLhCUH+OiuIgU++RB0+94NlDL81atO7GX55uUKueo0txHNtvEyI6D7WdMw=="],
 

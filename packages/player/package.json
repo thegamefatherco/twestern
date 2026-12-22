@@ -1,0 +1,29 @@
+{
+  "name": "@western/player",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./player-card": "./src/player-card.tsx",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@western/ui": "workspace:*",
+    "lucide-react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@western/config": "workspace:*",
+    "@western/types": "workspace:*",
+    "typescript": "catalog:"
+  }
+}

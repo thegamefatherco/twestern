@@ -1,5 +1,5 @@
 {
-  "name": "@western/inventory",
+  "name": "@western/auth",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
