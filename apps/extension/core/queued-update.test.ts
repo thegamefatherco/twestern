@@ -1,0 +1,50 @@
+import { expect, spyOn, test } from "bun:test";
+
+import { createQueuedUpdater } from "./queued-update.ts";
+import type { UpdatableItem } from "./queued-update.ts";
+
+const YIELD_MS = 1;
+
+/** A storage item whose reads and writes yield, so overlapping updates would interleave. */
+const fakeItem = <T>(initial: T): UpdatableItem<T> & { current: () => T } => {
+  let value = initial;
+  return {
+    current: () => value,
+    getValue: async () => {
+      await Bun.sleep(YIELD_MS);
+      return value;
+    },
+    setValue: async (next) => {
+      await Bun.sleep(YIELD_MS);
+      value = next;
+    },
+  };
+};
+
+test("applies concurrent updates one after another", async () => {
+  const item = fakeItem<Record<string, number>>({});
+  const update = createQueuedUpdater(item, "test values");
+  await Promise.all([
+    update((current) => ({ ...current, a: 1 })),
+    update((current) => ({ ...current, b: 2 })),
+    update((current) => ({ ...current, c: 3 })),
+  ]);
+  expect(item.current()).toEqual({ a: 1, b: 2, c: 3 });
+});
+
+test("a failed update doesn't block the next one", async () => {
+  const errors = spyOn(console, "error").mockImplementation(() => {
+    // Expected: the failing update is logged.
+  });
+  const item = fakeItem(0);
+  const update = createQueuedUpdater(item, "a counter");
+  await Promise.all([
+    update(() => {
+      throw new Error("Broken update");
+    }),
+    update((current) => current + 1),
+  ]);
+  expect(item.current()).toBe(1);
+  expect(errors).toHaveBeenCalledTimes(1);
+  errors.mockRestore();
+});

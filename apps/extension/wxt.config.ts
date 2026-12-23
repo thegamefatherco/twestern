@@ -6,7 +6,7 @@ import {
   FARO_RULES,
   FARO_RULES_FILE,
   FARO_RULESET_ID,
-} from "./lib/faro-rules.ts";
+} from "./features/faro/rules.ts";
 
 // See https://wxt.dev/api/reference/wxt/interfaces/inlineconfig.html
 export default defineConfig({

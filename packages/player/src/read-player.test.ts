@@ -1,11 +1,12 @@
 import { expect, test } from "bun:test";
 
+import type { Character } from "@western/types/parent/window.d";
+
 import { readPlayer } from "./read-player.ts";
-import type { ReadableCharacter } from "./read-player.ts";
 import { SAMPLE_PLAYER } from "./sample.ts";
 import { playerSnapshotSchema } from "./snapshot-schema.ts";
 
-const character: ReadableCharacter = {
+const character: Character = {
   charClass: "worker",
   deposit: 900,
   duelLevel: 12,
@@ -25,6 +26,23 @@ const character: ReadableCharacter = {
   position: { x: 10, y: 20 },
   upb: 4,
   veteranPoints: 5,
+  duelMotivation: 100,
+  professionId: 1,
+  professionSkill: 100,
+  healthRegen: 10,
+  energyRegen: 10,
+  getExperience4Level() {
+    return 1000;
+  },
+  getMaxExperience4Level() {
+    return 2000;
+  },
+  setProfessionSkill(_value) {
+    //
+  },
+  updateDailyTask(_type, _value) {
+    //
+  },
 };
 
 test("reads the player, with experience counted within the level", () => {

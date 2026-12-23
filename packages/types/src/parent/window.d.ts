@@ -1,4 +1,4 @@
-// oxlint-disable typescript/no-explicit-any no-inline-comments
+// oxlint-disable typescript/no-explicit-any no-inline-comments no-shadow
 import "jquery";
 
 declare global {

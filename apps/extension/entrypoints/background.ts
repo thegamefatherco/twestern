@@ -1,10 +1,8 @@
 import { gameServerOf } from "@western/proxy/domains";
 
-import { syncFaroBlocking } from "@/lib/faro-blocking";
-import { handleGameCall } from "@/lib/game-call-handlers";
-import { pageMessageSchema } from "@/lib/messages";
-import { savePlayer } from "@/lib/save-player";
-import { syncSidePanel } from "@/lib/side-panel";
+import { syncSidePanel } from "@/core/side-panel";
+import { routePageMessage, setupFeatures } from "@/features/background";
+import { pageMessageSchema } from "@/features/messages";
 
 /** What the content script relays from the game page. */
 const listenToGamePages = (): void => {
@@ -20,16 +18,12 @@ const listenToGamePages = (): void => {
       }
       return;
     }
-    if (message.data.type === "player") {
-      void savePlayer(server, message.data.player);
-      return;
-    }
-    void handleGameCall(message.data.call, server);
+    void routePageMessage(message.data, server);
   });
 };
 
 export default defineBackground(() => {
   listenToGamePages();
-  syncFaroBlocking();
+  setupFeatures();
   syncSidePanel();
 });

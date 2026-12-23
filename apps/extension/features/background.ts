@@ -1,0 +1,49 @@
+import { dispatchGameCall } from "../core/game-calls.ts";
+import { faroBlocking } from "./faro/background.ts";
+import { gameCallLog } from "./game-calls/dev-log.ts";
+import type { PageMessage } from "./messages.ts";
+import { savePlayer } from "./player/background.ts";
+import type { BackgroundFeature } from "./types.ts";
+
+/** Features with a part in the background. Bodies of game calls aren't stored anywhere by default. */
+const BACKGROUND_FEATURES: readonly BackgroundFeature[] = [
+  faroBlocking,
+  ...(import.meta.env.DEV ? [gameCallLog] : []),
+];
+
+const GAME_CALL_HANDLERS = BACKGROUND_FEATURES.flatMap((feature) =>
+  feature.onGameCall === undefined ? [] : [feature.onGameCall]
+);
+
+/** Runs each feature's setup; one that fails doesn't stop the others. */
+export const setupFeatures = (): void => {
+  for (const feature of BACKGROUND_FEATURES) {
+    try {
+      feature.setup?.();
+    } catch (error) {
+      console.error(`[western] Could not set up ${feature.id}`, error);
+    }
+  }
+};
+
+/** Hands a validated page message to the feature that owns its type. */
+export const routePageMessage = async (
+  message: PageMessage,
+  server: string
+): Promise<void> => {
+  switch (message.type) {
+    case "game-call": {
+      await dispatchGameCall(GAME_CALL_HANDLERS, message.call, server);
+      return;
+    }
+    case "player": {
+      await savePlayer(server, message.player);
+      return;
+    }
+    default: {
+      // A new message type fails type-checking here until it has a case.
+      const unhandled: never = message;
+      throw new Error(`Unhandled page message: ${JSON.stringify(unhandled)}`);
+    }
+  }
+};

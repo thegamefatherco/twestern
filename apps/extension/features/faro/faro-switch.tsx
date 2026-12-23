@@ -1,8 +1,9 @@
 import { Label } from "@western/ui/components/label";
 import { Switch } from "@western/ui/components/switch";
 
-import { useStorageItem } from "@/hooks/use-storage-item";
-import { blockFaroItem } from "@/lib/storage-items";
+import { useStorageItem } from "@/core/use-storage-item";
+
+import { blockFaroItem } from "./storage.ts";
 
 const SWITCH_ID = "block-faro";
 const HINT_ID = "block-faro-hint";

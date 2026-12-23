@@ -1,0 +1,12 @@
+import { captureGameCalls } from "./game-calls/page.ts";
+import { collectPlayer } from "./player/page.ts";
+import type { PageCollector } from "./types.ts";
+
+/**
+ * Features that read the game page, in its own JavaScript world: no extension APIs here, only
+ * messages through `post`. They run before any of the game's scripts.
+ */
+export const PAGE_COLLECTORS: readonly PageCollector[] = [
+  captureGameCalls,
+  collectPlayer,
+];

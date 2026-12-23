@@ -1,6 +1,6 @@
 import { GAME_PAGE_PATTERNS } from "@western/proxy/domains";
 
-import { PAGE_SOURCE } from "@/lib/page-source";
+import { PAGE_SOURCE } from "@/core/page-source";
 
 const isPageMessage = (data: unknown): boolean =>
   typeof data === "object" &&

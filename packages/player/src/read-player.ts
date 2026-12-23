@@ -2,29 +2,6 @@ import type { Character } from "@western/types/parent/window.d";
 
 import type { PlayerSnapshot } from "./snapshot-schema.ts";
 
-export type ReadableCharacter = Pick<
-  Character,
-  | "charClass"
-  | "deposit"
-  | "duelLevel"
-  | "energy"
-  | "experience"
-  | "getMaxExperience"
-  | "getMinExperience"
-  | "health"
-  | "homeTown"
-  | "level"
-  | "maxEnergy"
-  | "maxHealth"
-  | "money"
-  | "name"
-  | "nuggets"
-  | "playerId"
-  | "position"
-  | "upb"
-  | "veteranPoints"
->;
-
 /** The game sometimes keeps server values as strings, and unset ones as null. */
 const toNumber = (value: unknown): number => {
   const number = Number(value);
@@ -33,7 +10,7 @@ const toNumber = (value: unknown): number => {
 
 /** Copies the player out of the game's `Character`, or gives null until the game has set it up. */
 export const readPlayer = (
-  character: ReadableCharacter,
+  character: Character,
   world: string
 ): PlayerSnapshot | null => {
   if (!character.playerId) {

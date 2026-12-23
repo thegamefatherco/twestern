@@ -1,5 +1,6 @@
-import { FARO_RULESET_ID } from "./faro-rules.ts";
-import { blockFaroItem } from "./storage-items.ts";
+import type { BackgroundFeature } from "../types.ts";
+import { FARO_RULESET_ID } from "./rules.ts";
+import { blockFaroItem } from "./storage.ts";
 
 /** Makes the browser's rules match the saved choice: Chrome resets them on every update. */
 const applyFaroBlocking = async (): Promise<void> => {
@@ -15,12 +16,15 @@ const applyFaroBlocking = async (): Promise<void> => {
   }
 };
 
-/** Keeps blocking in step with the switch in the side panel. Runs in the background. */
-export const syncFaroBlocking = (): void => {
-  browser.runtime.onInstalled.addListener(() => {
-    void applyFaroBlocking();
-  });
-  blockFaroItem.watch(() => {
-    void applyFaroBlocking();
-  });
+/** Keeps blocking in step with the switch on the Settings tool. */
+export const faroBlocking: BackgroundFeature = {
+  id: "faro",
+  setup: () => {
+    browser.runtime.onInstalled.addListener(() => {
+      void applyFaroBlocking();
+    });
+    blockFaroItem.watch(() => {
+      void applyFaroBlocking();
+    });
+  },
 };

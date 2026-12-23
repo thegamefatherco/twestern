@@ -19,6 +19,7 @@
     "@western/player": "workspace:*",
     "@western/proxy": "workspace:*",
     "@western/ui": "workspace:*",
+    "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "zod": "catalog:"

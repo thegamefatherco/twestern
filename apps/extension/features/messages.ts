@@ -1,0 +1,16 @@
+import { z } from "zod";
+
+import { gameCallMessageSchema } from "./game-calls/messages.ts";
+import { playerMessageSchema } from "./player/messages.ts";
+
+/**
+ * What the page collectors (features/page.ts) post. Any script on the page can post messages, so
+ * the background validates them, and takes the server from the tab rather than from the message.
+ * A feature that sends data from the page adds its schema here and a case in features/background.ts.
+ */
+export const pageMessageSchema = z.discriminatedUnion("type", [
+  gameCallMessageSchema,
+  playerMessageSchema,
+]);
+
+export type PageMessage = z.infer<typeof pageMessageSchema>;

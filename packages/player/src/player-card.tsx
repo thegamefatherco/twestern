@@ -15,7 +15,9 @@ import {
   EmptyTitle,
 } from "@western/ui/components/empty";
 import { Progress, ProgressLabel } from "@western/ui/components/progress";
+import { cn } from "@western/ui/lib/utils";
 import { UserRound } from "lucide-react";
+import type { ComponentProps } from "react";
 
 import type { PlayerSnapshot } from "./snapshot-schema.ts";
 
@@ -25,20 +27,18 @@ const PERCENT = 100;
 const capitalize = (text: string): string =>
   text.charAt(0).toUpperCase() + text.slice(1);
 
-const Gauge = ({
-  current,
-  label,
-  max,
-}: {
-  current: number;
+export type GaugeProps = ComponentProps<typeof Progress> & {
   label: string;
   max: number;
-}) => {
-  const share = max > 0 ? Math.min(current / max, 1) : 0;
-  const text = `${NUMBER.format(current)} / ${NUMBER.format(max)}`;
+};
+
+const Gauge = ({ label, max, value, className, ...props }: GaugeProps) => {
+  const share = max > 0 ? Math.min((value ?? 0) / max, 1) : 0;
+  const text = `${NUMBER.format(value ?? 0)} / ${NUMBER.format(max)}`;
   return (
     <Progress
-      className="gap-x-3 gap-y-1.5"
+      {...props}
+      className={cn("gap-x-3 gap-y-1.5", className)}
       getAriaValueText={() => text}
       value={share * PERCENT}
     >
@@ -93,24 +93,27 @@ export const PlayerCard = ({ player }: { player: PlayerSnapshot | null }) => {
           <Badge variant="secondary">Level {player.level}</Badge>
         </CardAction>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="flex flex-col gap-4 sm:flex-row">
         <Gauge
-          current={player.health.current}
+          value={player.health.current}
           label="Health"
           max={player.health.max}
+          className="w-full"
         />
         <Gauge
-          current={player.energy.current}
+          value={player.energy.current}
           label="Energy"
           max={player.energy.max}
+          className="w-full"
         />
         {experience === null ? (
           <p className="text-muted-foreground">Highest level reached</p>
         ) : (
           <Gauge
-            current={experience.current}
+            value={experience.current}
             label="Experience"
             max={experience.max}
+            className="w-full"
           />
         )}
       </CardContent>
