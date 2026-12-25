@@ -1,0 +1,72 @@
+---
+title: Alerts
+description: Get a notification when your queue, cash, health or level needs you.
+---
+
+An alert is a browser notification about one thing in one world. Each world has its own list, and a new list is empty: Western sends nothing until you add an alert.
+
+## Add an alert
+
+1. Open the world and pick **Alerts** in the panel's menu.
+2. Click **Add alert** and choose a kind.
+3. If it has a value, enter it and click **Add**.
+
+Values are whole numbers from 1. Percentages go up to 100.
+
+## Kinds of alerts
+
+| Alert | Suggested value | You are notified when | Needs the game open |
+| --- | --- | --- | --- |
+| **Queue is empty** | None | The last task ends or is cancelled. | No |
+| **Motivation is below** | 75% | A job in your queue has less motivation than this. | No |
+| **Cash reaches** | $1,000 | You have at least this much on hand. The bank doesn't count. | Yes |
+| **Health is below** | 30% | Your health is under this part of your maximum. | Yes |
+| **Health reaches** | 100% | Your health is at least this part of your maximum. | Yes |
+| **Energy is below** | 10% | Your energy is under this part of your maximum. | Yes |
+| **Energy reaches** | 100% | Your energy is at least this part of your maximum. | Yes |
+| **Level up** | None | Your character gains a level. | Yes |
+
+You can add several alerts of the same kind with different values, such as cash at $1,000 and at $5,000. **Queue is empty** and **Level up** can each be added once.
+
+### Which ones need the game open
+
+Cash, health, energy and levels come from the game's page, so that world must be open in a tab.
+
+The other two also work after you close the game, because Western knows when each task ends. Your browser must be running, and Western only knows the tasks that were in the queue when it last saw the game.
+
+**Motivation is below** also needs to know the job's motivation. See [Motivation](/docs/guide/tasks#motivation).
+
+## How often an alert repeats
+
+An alert with a value is sent **once**. It is sent again only after the value has gone back to the other side.
+
+For example, "Cash reaches $1,000" notifies you at $1,000 and stays quiet at $1,500. Put the money in the bank, and it notifies you the next time you reach $1,000.
+
+**Motivation is below** works the same way, but for each job on its own.
+
+An alert that is already true when you add it is sent right away. The same happens when you turn one off and on again.
+
+## Click a notification
+
+A click brings the world's tab to the front, or opens the world if it is closed. The world's address is in the last line of the notification.
+
+## Change or delete an alert
+
+- **Change its value** in the list, then press <kbd>Enter</kbd> or click elsewhere to save it.
+- **Pause it** with its switch.
+- **Delete it** with the bin button.
+
+## Sounds
+
+Alerts use your browser's own notification sound. To use your own, click the music note next to an alert and choose **Add a sound…**. The sound plays once, so you can hear your choice.
+
+| Limit               | Value                                     |
+| ------------------- | ----------------------------------------- |
+| File size           | 1 MB                                      |
+| Length              | 30 seconds                                |
+| All sounds together | 8 MB as stored, or about 6 MB of files    |
+| Format              | Any audio file that your browser can play |
+
+Your sounds are listed under **Your sounds**, where you can play or delete them. All worlds share them. If you delete a sound, the alerts that used it go back to the browser's own.
+
+In Firefox, your system may play its own notification sound as well.

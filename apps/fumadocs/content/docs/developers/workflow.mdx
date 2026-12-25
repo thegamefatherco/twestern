@@ -1,0 +1,78 @@
+---
+title: Workflow
+description: Scripts, tests, code style and commits.
+---
+
+## Scripts
+
+Run these from the root:
+
+| Command | What it does |
+| --- | --- |
+| `bun run dev` | Starts all apps |
+| `bun run dev:web` | Starts the web app |
+| `bun run dev:server` | Starts the API |
+| `bun run build` | Builds all apps and packages; needs the web app's `.env` |
+| `bun run test` | Runs all tests |
+| `bun run check-types` | Checks types, except in the docs site |
+| `bun run check` | Checks formatting and lint rules |
+| `bun run fix` | Fixes what it can of both |
+| `bun run env:generate` | Generates the environment types from the schemas |
+
+To run a task in one workspace, filter by its package name:
+
+```bash
+bunx turbo run test -F extension
+```
+
+Two things to know about `check-types` in the root:
+
+- It fails on `server`, because of a [known problem](/docs/developers/web-and-api#known-problem-the-api-doesnt-start).
+- It fails on `web` without `VITE_SERVER_URL`, because it builds the app first. See [Setup](/docs/developers/setup#run-the-web-app-and-api).
+
+So check only what you changed. This also checks the packages it depends on:
+
+```bash
+bunx turbo run check-types -F extension
+```
+
+The docs site names its script `types:check`, so the root `check-types` skips it. Run it in `apps/fumadocs`.
+
+## Tests
+
+Tests use Bun's test runner and sit next to the code they cover, as `*.test.ts`. The extension, `packages/proxy` and `packages/player` have them.
+
+The logic that is worth testing is kept in plain functions, apart from browser APIs. For example, `features/tasks/state.ts` takes the old state, a change and the time, and returns the new state. Its test needs no browser and no mocks. Follow this when you add logic.
+
+## Code style
+
+[Ultracite](https://www.ultracite.ai) sets the rules, with Oxlint and Oxfmt underneath. The conventions are in `AGENTS.md` in the root, which AI tools read too, and changes to the rules are in `oxlint.config.ts`.
+
+## Git hooks
+
+Lefthook fixes and formats staged files before each commit. It only runs once you have turned it on in your clone:
+
+```bash
+bunx lefthook install
+```
+
+There is no CI in the repository, so run the checks yourself before you push. Replace `extension` with the workspace you changed:
+
+```bash
+bun run check && bun run test
+bunx turbo run check-types -F extension
+```
+
+## Commits
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org), with the workspace as scope when a change is in only one:
+
+```text
+feat(extension): add alerts and tasks features
+```
+
+`.commitlintrc` holds the rules, but nothing runs them yet.
+
+## Pull requests
+
+[CONTRIBUTING.md](https://github.com/thegamefatherco/twestern/blob/main/CONTRIBUTING.md) explains how to send one, and what never to commit.

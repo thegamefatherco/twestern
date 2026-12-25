@@ -1,96 +1,77 @@
-# western
+# Western
 
-This project was created with [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack), a modern TypeScript stack that combines React, TanStack Start, Hono, ORPC, and more.
+Tools for [The West](https://www.the-west.net) in a side panel next to the game. Western is a browser extension for Chrome and Firefox:
 
-## Features
+- **Player**: your character at a glance
+- **Tasks**: your task queue, with end times and each job's motivation
+- **Alerts**: notifications about your queue, cash, health, energy, motivation and level
+- **Settings**: a switch that blocks the game's telemetry
 
-- **TypeScript** - For type safety and improved developer experience
-- **TanStack Start** - SSR framework with TanStack Router
-- **TailwindCSS** - Utility-first CSS for rapid UI development
-- **Shared UI package** - shadcn/ui primitives live in `packages/ui`
-- **Hono** - Lightweight, performant server framework
-- **oRPC** - End-to-end type-safe APIs with OpenAPI integration
-- **Bun** - Runtime environment
-- **Authentication** - Better-Auth
-- **Husky** - Git hooks for code quality
-- **Oxlint** - Oxlint + Oxfmt (linting & formatting)
-- **Turborepo** - Optimized monorepo build system
+Western is an independent project, not made by InnoGames. It never plays for you, and your data stays in your browser. It does change some of the game's requests: see [Privacy and permissions](apps/fumadocs/content/docs/guide/privacy.mdx).
 
-## Getting Started
+## Use it
 
-First, install the dependencies:
+There is no store version yet. [Install Western](apps/fumadocs/content/docs/guide/install.mdx) explains how to build and load it.
+
+## Develop it
+
+You need [Bun](https://bun.sh) 1.4.3 and Node.js 24.
 
 ```bash
+git clone https://github.com/thegamefatherco/twestern.git
+cd twestern
 bun install
-```
-
-Then, run the development server:
-
-```bash
+bunx lefthook install
+cd apps/extension
 bun run dev
 ```
 
-Open [http://localhost:3001](http://localhost:3001) in your browser to see the web application. The API is running at [http://localhost:3000](http://localhost:3000).
+This opens a browser with the extension loaded. Log in to the game and open a world.
 
-## UI Customization
+The web app and API need environment variables first: see [Setup](apps/fumadocs/content/docs/developers/setup.mdx).
 
-React web apps in this stack share shadcn/ui primitives through `packages/ui`.
+## What is in here
 
-- Change design tokens and global styles in `packages/ui/src/styles/globals.css`
-- Update shared primitives in `packages/ui/src/components/*`
-- Adjust shadcn aliases or style config in `packages/ui/components.json` and `apps/web/components.json`
+| Folder | What it is |
+| --- | --- |
+| `apps/extension` | The browser extension: the product |
+| `apps/fumadocs` | The documentation site |
+| `apps/web` | Web app, still mostly starter code |
+| `apps/server` | API, still mostly starter code; [doesn't start at the moment](apps/fumadocs/content/docs/developers/web-and-api.mdx#known-problem-the-api-doesnt-start) |
+| `packages/proxy` | Captures the game's requests; lists the supported markets |
+| `packages/player` | Reads, validates and shows a player |
+| `packages/types` | Types of the game's global objects |
+| `packages/ui` | Shared shadcn/ui components |
+| `packages/api` | oRPC procedures |
+| `packages/auth` | Better Auth setup |
+| `packages/config` | Shared TypeScript config |
+| `packages/inventory` | Empty for now |
+| `fixtures` | Game data to look things up in; no code imports it |
 
-### Add more shared components
+## Commands
 
-Run this from the project root to add more primitives to the shared UI package:
+Run these from the root:
 
-```bash
-npx shadcn@latest add accordion dialog popover sheet table -c packages/ui
-```
+| Command | What it does |
+| --- | --- |
+| `bun run dev` | Starts all apps |
+| `bun run build` | Builds everything; needs the web app's `.env` |
+| `bun run test` | Runs all tests |
+| `bun run check-types` | Checks types, except in the docs site; [fails for now](CONTRIBUTING.md#before-you-push) |
+| `bun run check` | Checks formatting and lint rules |
+| `bun run fix` | Fixes what it can of both |
 
-Import shared components like this:
+## Documentation
 
-```tsx
-import { Button } from "@western/ui/components/button";
-```
+- [Player guide](apps/fumadocs/content/docs/guide/index.mdx)
+- [Developer docs](apps/fumadocs/content/docs/developers/index.mdx)
 
-### Add app-specific blocks
+To read them as a site, run `bun run dev` in `apps/fumadocs` and open `http://localhost:4000`.
 
-If you want to add app-specific blocks instead of shared primitives, run the shadcn CLI from `apps/web`.
+## Contributing
 
-## Environment Configuration
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Each app owns its environment schema in `.env.schema`. Varlock generates `src/env.ts` during installation; run `bun run env:generate` after changing a schema. Commit schemas, and keep secrets in ignored env files or your deployment platform.
+## License
 
-Import the generated `ENV` accessor in application code. Shared database and auth packages receive configuration or initialized clients from the application. See [Varlock's monorepo guide](https://varlock.dev/guides/monorepos/).
-
-Bun's automatic env loading is disabled in `bunfig.toml`; the framework integration or server bootstrap loads Varlock. Node deployments must include Varlock and its dependencies alongside the app schema.
-
-Run standalone Node/Bun tools that use Varlock from the owning app directory so they load that app's schema and env files. `env:generate` only generates TypeScript files; it does not initialize environment values in a subsequent command.
-
-## Git Hooks and Formatting
-
-- Initialize hooks: `bun run prepare`
-- Run checks: `bun run check`
-
-## Project Structure
-
-```
-western/
-├── apps/
-│   ├── web/         # Frontend application (React + TanStack Start)
-│   └── server/      # Backend API (Hono, ORPC)
-├── packages/
-│   ├── ui/          # Shared shadcn/ui components and styles
-│   ├── api/         # API layer / business logic
-│   ├── auth/        # Authentication configuration & logic
-```
-
-## Available Scripts
-
-- `bun run dev`: Start all applications in development mode
-- `bun run build`: Build all applications
-- `bun run dev:web`: Start only the web application
-- `bun run dev:server`: Start only the server
-- `bun run check-types`: Check TypeScript types across all apps
-- `bun run check`: Run Oxlint and Oxfmt
+This project's own code is under the [MIT license](LICENSE). It doesn't cover the game's data and script in `fixtures`, which belong to InnoGames, or the third-party skills in `.agents/skills`.

@@ -1,0 +1,59 @@
+---
+title: Proxy
+description: How the game's requests are captured, and the one kind that is changed.
+---
+
+`@western/proxy` runs in the game's page. It hands the extension a copy of the game's requests and answers, and holds the list of markets.
+
+Despite its name, it isn't a server. It patches `XMLHttpRequest` and `fetch` in the page, and all requests still go straight to the game.
+
+| Module             | Exports                                                 |
+| ------------------ | ------------------------------------------------------- |
+| `domains`          | `GAME_DOMAINS`, match patterns, `gameServerOf()`        |
+| `proxy`            | `initializeProxy()`, `onCapture()`, `setBodyRewriter()` |
+| `body`             | Reads request and response bodies as text               |
+| `game-call`        | `isGameCallUrl()`, `toGameCall()`, `withoutToken()`     |
+| `game-call-schema` | `gameCallSchema` and the `GameCall` type                |
+| `chat-vars`        | `withoutScriptVars()`                                   |
+
+## Capture
+
+```ts
+initializeProxy(isGameCallUrl);
+const stop = onCapture((captured) => {
+  // captured: method, url, request, response, status
+});
+```
+
+- `initializeProxy` takes a filter. Answers that it rejects are never read. The extension accepts `/game.php` on the page's own host, with a `window` parameter.
+- Call it before the game's scripts run. Calling it again only replaces the filter.
+- The game never waits for a capture, and an error in a handler is logged instead of reaching the game.
+- Only text is captured. Blobs, documents and form data are left out.
+
+`toGameCall` then turns the capture into a `GameCall`. It splits the address into `window`, `mode`, `action` and `ajax`, and removes the session token (`h`) from the request body.
+
+## Changing requests
+
+`setBodyRewriter` sets a function that can replace the text body of an `XMLHttpRequest` before it is sent. `fetch` bodies can't be rewritten, because the game doesn't use `fetch`.
+
+The extension uses it for one thing, `withoutScriptVars`. The game's chat can report what was added to the page after it loaded, as two entries in a chat request:
+
+| Entry | Holds |
+| --- | --- |
+| `var_dec` | New variables on `window`, which reveal the names of the player's other scripts |
+| `style_dec` | New styles |
+
+`withoutScriptVars` removes both from requests to `/chat`. If nothing else is left, it adds the game's idle entry, `nop`. Any other body, and any it can't parse, is returned exactly as it was.
+
+It is always on, and users are told so in [Privacy and permissions](/docs/guide/privacy#changes-to-chat-requests). If you change what is rewritten, update that page too.
+
+<Callout type="warn" title="The game replaces some built-in functions">
+  Its version of `replaceAll` treats the search text as a regular expression.
+  Avoid it with plain strings in code that runs in the game's page.
+</Callout>
+
+## Markets
+
+`GAME_DOMAINS` in `domains.ts` is the only list of markets. Site access, content scripts and the Faro rules are all made from it. To add a market, add its domain there and to the [guide](/docs/guide#supported-markets).
+
+`gameServerOf(url)` gives the world's host for a game page, and `null` for anything else. Use it to check any address from a tab or message.

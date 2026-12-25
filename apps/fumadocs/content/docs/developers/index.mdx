@@ -1,0 +1,56 @@
+---
+title: Overview
+description: What is in the repository, and what state each part is in.
+---
+
+Western is a TypeScript monorepo, managed with Bun workspaces and Turborepo. The browser extension is the product. The web app and API were generated with [Better-T-Stack](https://better-t-stack.dev) and are still close to the starter.
+
+## Apps
+
+| Folder | What it is | State |
+| --- | --- | --- |
+| `apps/extension` | The browser extension, built with WXT | Active |
+| `apps/web` | Web app, built with TanStack Start | Starter, plus a page that shows a sample player card |
+| `apps/server` | API, built with Hono and oRPC | Starter, and [doesn't start at the moment](/docs/developers/web-and-api#known-problem-the-api-doesnt-start) |
+| `apps/fumadocs` | This site, built with Fumadocs and Astro | Active |
+
+## Packages
+
+| Folder | What it is | Used by |
+| --- | --- | --- |
+| `packages/proxy` | Captures the game's requests; lists the markets | Extension |
+| `packages/player` | Reads, validates and shows a player | Extension, web |
+| `packages/types` | Types of the game's global objects | Extension, player |
+| `packages/ui` | shadcn/ui components and styles | Extension, player, web |
+| `packages/api` | oRPC procedures | Server, web |
+| `packages/auth` | Better Auth setup | Server, API |
+| `packages/config` | Shared TypeScript config | Most packages |
+| `packages/inventory` | Empty: a `package.json` without source code | Nothing |
+
+`fixtures/` holds game data from the Romanian market: items, item sets and the game's own script. Use it to look up how the game works. No code imports it.
+
+<Callout type="warn" title="Traffic captures hold session cookies">
+  `.har` files are ignored by Git for this reason. Never commit or share one.
+</Callout>
+
+## Where to start
+
+<Cards>
+  <Card title="Setup" href="/docs/developers/setup">
+    Install the tools and run the project.
+  </Card>
+  <Card
+    title="Extension architecture"
+    href="/docs/developers/extension/architecture"
+  >
+    How data gets from the game to the side panel.
+  </Card>
+  <Card
+    title="Add a feature"
+    href="/docs/developers/extension/adding-a-feature"
+  >
+    Build a small tool from start to finish.
+  </Card>
+</Cards>
+
+To send a change, read [CONTRIBUTING.md](https://github.com/thegamefatherco/twestern/blob/main/CONTRIBUTING.md). The project's own code is under the [MIT license](https://github.com/thegamefatherco/twestern/blob/main/LICENSE), which doesn't cover the game data in `fixtures/`.

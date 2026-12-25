@@ -1,0 +1,49 @@
+---
+title: Browsers and builds
+description: Differences between Chrome and Firefox, and how to build for each.
+---
+
+## Differences
+
+One codebase builds for both. The code checks whether an API exists, not which browser it is in.
+
+| Topic | Chrome | Firefox |
+| --- | --- | --- |
+| Panel | Side panel, on game tabs only | Sidebar, which the button opens and closes on any tab |
+| Background | Service worker | Background page |
+| Alert sounds | Played by an offscreen page | Played by the background |
+| Notification sound | Silent when the alert has its own sound | The system may add its own |
+| Extra permissions | `offscreen`, `sidePanel` | None |
+| Oldest version | Not set in the manifest | 128, the first with content scripts in the page's world |
+
+Chrome closes the offscreen page after 30 seconds without sound, so `play-sound.ts` opens it again when needed.
+
+## Commands
+
+Run these in `apps/extension`:
+
+| Command | Result |
+| --- | --- |
+| `bun run dev` | Chrome with the extension, updated as you edit |
+| `bun run dev:firefox` | The same in Firefox |
+| `bun run build` | `.output/chrome-mv3` |
+| `bun run build:firefox` | `.output/firefox-mv3` |
+| `bun run zip` | A `.zip` of the Chrome build in `.output` |
+| `bun run zip:firefox` | A `.zip` of the Firefox build, and one of the source |
+
+To load a build by hand, see [Install Western](/docs/guide/install#load-it-in-chrome).
+
+In development, the background logs each request it captures. Open its console from the browser's extension page, and set the log level to include debug messages.
+
+## Manifest
+
+WXT generates the manifest from `wxt.config.ts`. Two parts come from code:
+
+- **Site access** comes from the list of markets in `packages/proxy/src/domains.ts`.
+- **The Faro rules** are written to `rules/faro.json` during the build, from `features/faro/rules.ts`.
+
+A new permission can disable the extension until the user accepts it. Add one only when you need it, and update [Privacy and permissions](/docs/guide/privacy#permissions).
+
+## Before publishing
+
+The repository has no release process yet. For Firefox, replace the placeholder id `western@western.invalid` in `wxt.config.ts`, and don't change it after the first release: Firefox uses it to recognize the extension.

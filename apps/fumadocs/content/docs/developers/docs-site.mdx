@@ -1,0 +1,68 @@
+---
+title: This site
+description: Write, preview and check the documentation.
+---
+
+The site is in `apps/fumadocs`. It uses [Fumadocs](https://fumadocs.dev) on Astro, and builds to static files.
+
+## Preview
+
+```bash
+cd apps/fumadocs
+bun run dev
+```
+
+Then open `http://localhost:4000`.
+
+## Add a page
+
+1. Add an `.mdx` file under `content/docs/guide` for players, or `content/docs/developers` for contributors. Its path becomes its address.
+2. Start it with a title and description:
+
+   ```mdx
+   ---
+   title: My page
+   description: One sentence, shown under the title and in search engines.
+   ---
+   ```
+
+3. Add its name to `pages` in the `meta.json` of the same folder. Pages that aren't listed don't show in the sidebar.
+
+Don't add a heading with the page's title: the layout shows it already.
+
+## Components
+
+Besides Markdown, you can use these without importing them:
+
+| Component                       | Use                                     |
+| ------------------------------- | --------------------------------------- |
+| `<Callout>`                     | A note, or a warning with `type="warn"` |
+| `<Cards>`, `<Card>`             | Links to other pages                    |
+| `<Steps>`, `<Step>`             | Longer instructions, in order           |
+| `<Tabs>`, `<Tab>`               | Variants, such as Chrome and Firefox    |
+| `<Files>`, `<Folder>`, `<File>` | A folder tree                           |
+
+To add another, register it in `src/components/mdx.tsx`.
+
+## Check your work
+
+```bash
+bun run types:check && bun run build
+```
+
+The build doesn't report broken links, so click the ones you add.
+
+## Keep it true
+
+When you change the extension, these pages are the first to become wrong:
+
+| Change | Update |
+| --- | --- |
+| A permission, stored data, or a changed request | [Privacy and permissions](/docs/guide/privacy) |
+| A kind of alert or a limit | [Alerts](/docs/guide/alerts) |
+| A market | [Supported markets](/docs/guide#supported-markets) |
+| A message to the user | [Troubleshooting](/docs/guide/troubleshooting) |
+
+## For AI tools
+
+The build also writes `llms.txt`, `llms-full.txt` and a Markdown version of every page, at the page's address plus `.md`.

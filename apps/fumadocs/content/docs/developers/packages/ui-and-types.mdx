@@ -1,0 +1,35 @@
+---
+title: UI and game types
+description: Shared components, and types for the game's objects.
+---
+
+## UI
+
+`@western/ui` holds [shadcn/ui](https://ui.shadcn.com) components on Base UI, styled with Tailwind CSS. The extension, the web app and the player card use them.
+
+```tsx
+import { Button } from "@western/ui/components/button";
+import { cn } from "@western/ui/lib/utils";
+```
+
+To add a component, run this from the root:
+
+```bash
+npx shadcn@latest add dialog -c packages/ui
+```
+
+Colors and other design tokens are in `packages/ui/src/styles/globals.css`.
+
+## Game types
+
+`@western/types` describes the global objects of the game that the project uses, such as `Character`, `TaskQueue` and `EventHandler`. It has types only, no code.
+
+```ts
+import type { TheWestWindow } from "@western/types/parent/window.d";
+
+const { Character, Game } = window as unknown as Partial<TheWestWindow>;
+```
+
+Use `Partial`, as above: a page without a logged-in player doesn't have these objects.
+
+The types are written by hand and can be wrong or out of date. Compare them with the game's own script in `fixtures/tw2game.ro_RO.js`, and validate what you read. When you learn how a field behaves, write it down as a comment next to its type.

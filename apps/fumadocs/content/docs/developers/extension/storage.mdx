@@ -1,0 +1,54 @@
+---
+title: Storage
+description: What the extension stores, who writes it and how.
+---
+
+The extension keeps its data in `browser.storage.local`, through [WXT storage](https://wxt.dev/storage). Each feature defines its items in its own `storage.ts`.
+
+## Items
+
+| Key | Holds | Shape | Written by |
+| --- | --- | --- | --- |
+| `local:players` | The last player seen | `Record<host, PlayerSnapshot>` | Background |
+| `local:tasks` | The queue and job motivations | `Record<host, TasksState>` | Background |
+| `local:alerts` | The user's alerts | `Record<host, AlertRule[]>` | Alerts tool |
+| `local:alert-state` | Which alerts were already sent, and the last level | `Record<host, AlertState>` | Background |
+| `local:alert-sounds` | The user's sounds, as data URLs | `Record<id, AlertSound>` | Alerts tool |
+| `local:block-faro` | Whether Faro is blocked; `true` by default | `boolean` | Settings tool |
+
+`host` is the world's host name, such as `ro16.the-west.ro`.
+
+The panel also keeps the last tool in `localStorage`, under `western.extension.tool`. The page needs it before it first renders, and extension storage is asynchronous.
+
+## Writing
+
+Most items hold all worlds in one object, so a change means reading the object, changing it and writing it back. If two do that at the same time, one change is lost.
+
+`createQueuedUpdater` prevents this by running updates one after another:
+
+```ts
+const updatePlayers = createQueuedUpdater(playersItem, "the players");
+
+await updatePlayers((players) => ({ ...players, [server]: player }));
+```
+
+It resolves to `true` once saved. If an update fails, it logs the error, resolves to `false` and goes on with the next one.
+
+<Callout title="The queue only covers its own page">
+  The background and each open panel have their own queue. So let only one of
+  them write an item. This is why alerts and their state are two items: the tool
+  writes one, the background the other.
+</Callout>
+
+## Reading
+
+- In React, use `useStorageItem(item)`.
+- In the background, use `item.getValue()`, and `item.watch()` to react to changes.
+
+## Space
+
+Browsers give extension storage about 10 MB. Sounds may use 8 MB of it, which leaves the rest for everything else. Files are stored as Base64, about a third larger than the file.
+
+## Changing a shape
+
+No item has a version or migration yet. If you change the shape of one, users still have the old data. Make new fields optional, or add a [WXT migration](https://wxt.dev/storage#versioning).

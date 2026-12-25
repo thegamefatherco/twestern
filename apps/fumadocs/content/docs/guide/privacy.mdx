@@ -1,0 +1,66 @@
+---
+title: Privacy and permissions
+description: What Western reads, stores and changes, and why it needs each permission.
+---
+
+- Everything Western stores stays in your browser. It sends none of it to us or to anyone else.
+- It makes no requests of its own, except to load the task icons it shows, from the address the game gives.
+- It has no account, no analytics and no tracking.
+- It changes what the game sends in two ways: it [blocks Faro](#blocked-telemetry) and [removes two lists from chat requests](#changes-to-chat-requests).
+
+## What it reads
+
+Western only runs on the game page of [supported markets](/docs/guide#supported-markets), never on the login page or forum. There it reads:
+
+- **Your character and task queue**, from the game's page.
+- **The game's own requests to `game.php` and their answers.** Western looks in them for job motivation and ignores the rest. It removes your session token from the request before passing it on inside the extension, and doesn't store the requests or answers.
+
+## What it stores
+
+All of it is in the extension's storage in your browser:
+
+| Stored | Kept |
+| --- | --- |
+| Your last seen character | One for each world |
+| Your queue and job motivation | One for each world |
+| Your alerts | For each world, with a note of which were already sent |
+| Your sounds | The audio files you added, shared by all worlds |
+| The Block Faro switch | One for all worlds |
+| The last tool you used | One for all worlds |
+
+Removing the extension deletes it.
+
+## Blocked telemetry
+
+Western blocks Faro, the game's telemetry, unless you turn that off in [Settings](/docs/guide/settings).
+
+## Changes to chat requests
+
+<Callout type="warn" title="This is always on">
+  There is no switch for it. If you don't want it, don't use Western.
+</Callout>
+
+The game's chat requests can include two lists of what was added to the page after it loaded:
+
+- **Variables**, which reveal the names of other scripts you use.
+- **Styles** added to the page.
+
+Western removes both lists before the request is sent, so the game doesn't receive them. Your chat messages and the rest of the request stay the same. If the request had nothing else in it, Western puts the game's own "nothing to say" entry in their place.
+
+Western doesn't edit any other request.
+
+InnoGames decides which tools and scripts are allowed. Read the rules of your market before you use Western.
+
+## Permissions
+
+| Permission | Why |
+| --- | --- |
+| Access to the 15 The West sites | To run on the game page and to know which tab has which world. |
+| Storage | To keep the data listed above. |
+| Notifications | To send your alerts. |
+| Alarms | To wake up when a task ends, even if the game is closed. |
+| Block content (`declarativeNetRequest`) | To block Faro. The browser does the blocking itself. |
+| Side panel (Chrome) | To show the panel. |
+| Offscreen pages (Chrome) | To play your alert sounds, which Chrome doesn't allow in the background. |
+
+Western doesn't ask to read your other tabs or your browsing history.

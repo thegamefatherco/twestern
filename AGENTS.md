@@ -1,126 +1,74 @@
-# Ultracite Code Standards
+# Western
 
-This project uses **Ultracite**, a zero-config preset that enforces strict code quality standards through automated formatting and linting.
+A browser extension with tools for The West, a browser game by InnoGames. The extension (`apps/extension`) is the product. The web app and API are mostly starter code, and the extension uses neither.
 
-## Quick Reference
+Bun workspaces and Turborepo. Use Bun 1.4.3: older versions fail on `bun install`.
 
-- **Format code**: `bunx ultracite fix`
-- **Check for issues**: `bunx ultracite check`
-- **Diagnose setup**: `bunx ultracite doctor`
+## Where things are
 
-Oxlint + Oxfmt (the underlying engine) provides robust linting and formatting. Most issues are automatically fixable.
+- `apps/extension`: WXT and React, Manifest V3. **Read `apps/extension/AGENTS.md` before you change it.**
+- `apps/fumadocs`: documentation site. Pages are in `content/docs`; see `apps/fumadocs/AGENTS.md`.
+- `apps/web`: TanStack Start. `apps/server`: Hono and oRPC. Procedures are in `packages/api`, auth in `packages/auth`.
+- `packages/proxy`: patches `XMLHttpRequest` and `fetch` in the game's page; holds the list of markets.
+- `packages/player`: the player's schema, reader and card. `packages/types`: types of the game's globals, written by hand.
+- `packages/ui`: shadcn/ui on Base UI, not Radix. Add components with `npx shadcn@latest add <name> -c packages/ui`.
+- `packages/inventory`: empty.
+- `fixtures`: the game's own script and item data. Large files: search them, don't read them whole.
 
----
+## Commands
 
-## Core Principles
+From the root:
 
-Write code that is **accessible, performant, type-safe, and maintainable**. Focus on clarity and explicit intent over brevity.
+```bash
+bun run fix          # format and lint, with fixes
+bun run check        # the same, without fixes
+bun run check-types  # all workspaces except apps/fumadocs
+bun run test
+```
 
-### Type Safety & Explicitness
+For one workspace or one file:
 
-- Use explicit types for function parameters and return values when they enhance clarity
-- Prefer `unknown` over `any` when the type is genuinely unknown
-- Use const assertions (`as const`) for immutable values and literal types
-- Leverage TypeScript's type narrowing instead of type assertions
-- Use meaningful variable names instead of magic numbers - extract constants with descriptive names
+```bash
+bunx turbo run test -F extension
+cd apps/extension && bun test features/alerts/rules.test.ts
+cd apps/fumadocs && bun run types:check
+```
 
-### Modern JavaScript/TypeScript
+There is no CI. Before you call a change done, run `check`, `test` and `check-types` for the workspaces you changed.
 
-- Use arrow functions for callbacks and short functions
-- Prefer `for...of` loops over `.forEach()` and indexed `for` loops
-- Use optional chaining (`?.`) and nullish coalescing (`??`) for safer property access
-- Prefer template literals over string concatenation
-- Use destructuring for object and array assignments
-- Use `const` by default, `let` only when reassignment is needed, never `var`
+**`check-types` fails in the root, and not because of you:**
 
-### Async & Promises
+- `server`: imports modules that the installed oRPC 2.0 beta doesn't have, so the API doesn't start either.
+- `web`: needs `VITE_SERVER_URL` in `apps/web/.env`.
 
-- Always `await` promises in async functions - don't forget to use the return value
-- Use `async/await` syntax instead of promise chains for better readability
-- Handle errors appropriately in async code with try-catch blocks
-- Don't use async functions as Promise executors
+Use `bunx turbo run check-types -F <workspace>`. When you fix one of these, remove it here and in `apps/fumadocs/content/docs/developers/web-and-api.mdx`.
 
-### React & JSX
+## Rules
 
-- Use function components over class components
-- Call hooks at the top level only, never conditionally
-- Specify all dependencies in hook dependency arrays correctly
-- Use the `key` prop for elements in iterables (prefer unique IDs over array indices)
-- Nest children between opening and closing tags instead of passing as props
-- Don't define components inside other components
-- Use semantic HTML and ARIA attributes for accessibility:
-  - Provide meaningful alt text for images
-  - Use proper heading hierarchy
-  - Add labels for form inputs
-  - Include keyboard event handlers alongside mouse events
-  - Use semantic elements (`<button>`, `<nav>`, etc.) instead of divs with roles
+- **Privacy page.** If you add a permission, store something new, or change what the game sends, update `apps/fumadocs/content/docs/guide/privacy.mdx` in the same change.
+- **Documentation.** When behavior changes, update its page in `apps/fumadocs/content/docs`.
+- **Markets** are listed once, in `GAME_DOMAINS` in `packages/proxy/src/domains.ts`. Match patterns and blocking rules are made from it. Never start a second list.
+- **Checking a game address:** use `gameServerOf(url)`, not your own pattern.
+- **Game data is untrusted.** Validate it with zod, and turn its HTML into text: it can hold other players' names.
+- **Secrets.** Never commit `.env` or `.har` files, or print what is in them. HAR files hold session cookies.
+- **Generated files.** Never edit `src/env.ts`, `routeTree.gen.ts`, `.wxt`, `.output` or `dist`. After changing an `.env.schema`, run `bun run env:generate`.
+- **Environment.** Import `ENV`; don't read `process.env`.
+- **Dependencies** that several workspaces share have their version in `workspaces.catalog` in the root `package.json`. Refer to them as `"catalog:"`.
 
-### Error Handling & Debugging
+## Code style
 
-- Remove `console.log`, `debugger`, and `alert` statements from production code
-- Throw `Error` objects with descriptive messages, not strings or other values
-- Use `try-catch` blocks meaningfully - don't catch errors just to rethrow them
-- Prefer early returns over nested conditionals for error cases
+Oxlint and Oxfmt, set up by Ultracite, catch most of it. Beyond that:
 
-### Code Organization
+- Write logic as pure functions that take the state and the time and return the next state. `apps/extension/features/tasks/state.ts` is the model. Put browser APIs in a thin layer around them.
+- Test that logic with `bun:test`, next to the code, as `*.test.ts`.
+- End a `switch` over a union with a `never` check, so that a new member fails type-checking.
+- Comments say why, not what. Exported things get a short `/** … */`.
+- Name booleans `is…`, `has…` or `should…`, and give numbers a named constant.
+- Log errors as `console.error("[western] Could not …", error)`. No other `console` calls outside development.
+- Text for users is short, in plain English, and says what to do next.
 
-- Keep functions focused and under reasonable cognitive complexity limits
-- Extract complex conditions into well-named boolean variables
-- Use early returns to reduce nesting
-- Prefer simple conditionals over nested ternary operators
-- Group related code together and separate concerns
+The full generic list is in `.agents/skills/ultracite/references/code-standards.md`.
 
-### Security
+## Commits
 
-- Add `rel="noopener"` when using `target="_blank"` on links
-- Avoid `dangerouslySetInnerHTML` unless absolutely necessary
-- Don't use `eval()` or assign directly to `document.cookie`
-- Validate and sanitize user input
-
-### Performance
-
-- Avoid spread syntax in accumulators within loops
-- Use top-level regex literals instead of creating them in loops
-- Prefer specific imports over namespace imports
-- Avoid barrel files (index files that re-export everything)
-- Use proper image components (e.g., Next.js `<Image>`) over `<img>` tags
-
-### Framework-Specific Guidance
-
-**Next.js:**
-
-- Use Next.js `<Image>` component for images
-- Use `next/head` or App Router metadata API for head elements
-- Use Server Components for async data fetching instead of async Client Components
-
-**React 19+:**
-
-- Use ref as a prop instead of `React.forwardRef`
-
-**Solid/Svelte/Vue/Qwik:**
-
-- Use `class` and `for` attributes (not `className` or `htmlFor`)
-
----
-
-## Testing
-
-- Write assertions inside `it()` or `test()` blocks
-- Avoid done callbacks in async tests - use async/await instead
-- Don't use `.only` or `.skip` in committed code
-- Keep test suites reasonably flat - avoid excessive `describe` nesting
-
-## When Oxlint + Oxfmt Can't Help
-
-Oxlint + Oxfmt will catch most mechanical issues automatically. Focus your attention on:
-
-1. **Business logic correctness** - Oxlint + Oxfmt can't validate your algorithms
-2. **Meaningful naming** - Use descriptive names for functions, variables, and types
-3. **Architecture decisions** - Component structure, data flow, and API design
-4. **Edge cases** - Handle boundary conditions and error states
-5. **User experience** - Accessibility, performance, and usability considerations
-6. **Documentation** - Add comments for complex logic, but prefer self-documenting code
-
----
-
-Most formatting and common issues are automatically fixed by Oxlint + Oxfmt. Run `bunx ultracite fix` before committing to ensure compliance.
+Conventional Commits, with the workspace as scope when a change is in only one: `feat(extension): …`.

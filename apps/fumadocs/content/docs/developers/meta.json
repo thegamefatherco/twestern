@@ -1,0 +1,17 @@
+{
+  "title": "Developers",
+  "description": "Work on Western",
+  "root": true,
+  "pages": [
+    "index",
+    "setup",
+    "workflow",
+    "---Extension---",
+    "...extension",
+    "---Packages---",
+    "...packages",
+    "---Other apps---",
+    "web-and-api",
+    "docs-site"
+  ]
+}

@@ -1,0 +1,66 @@
+---
+title: Troubleshooting
+description: What Western's messages mean, and how to fix common problems.
+---
+
+For most problems, reload the game's page first. Western can only read a page that loaded after the extension did.
+
+## The panel
+
+### The Western button does nothing in Chrome
+
+The button works on game tabs only. Open a world, then click it. If you are in a world, reload the page.
+
+### "No player yet" or "No tasks yet"
+
+Western hasn't seen this world yet. Check that:
+
+- the tab in front shows a world, not the login page
+- you reloaded the page after installing or updating Western
+- your market is [supported](/docs/guide#supported-markets)
+- in Firefox, Western may access the site: open `about:addons`, choose Western and look under **Permissions**
+
+### "The queue is empty", but it isn't
+
+The queue changed while this world was closed, for example on another device. Open the world, or reload its page.
+
+### Motivation is "Unknown" or wrong
+
+Open the job's window in the game. Western then has the exact value. [Why this happens](/docs/guide/tasks#motivation).
+
+## Alerts
+
+### "No world open"
+
+Each world has its own alerts, so the tool needs to know which one. Switch to a tab with a world.
+
+### No notifications
+
+- Check that the alert's switch is on, and that you added it in **this** world.
+- Allow notifications from your browser in your system's settings, and turn off Do Not Disturb or Focus.
+- For cash, health, energy and levels, keep the world open in a tab.
+- The alert may have been sent already. It [repeats](/docs/guide/alerts#how-often-an-alert-repeats) only after the value goes back.
+
+### Messages about sounds
+
+| Message | What to do |
+| --- | --- |
+| "Pick a file of 1 MB or less." | Use a shorter or more compressed file. |
+| "Pick a sound of 30 seconds or less." | Cut the file. |
+| "This browser can't play that file." | Convert it to a common format, such as MP3. |
+| "There is no room for more sounds. Delete one you don't use." | Delete a sound under **Your sounds**. |
+| "Could not save the sound." | Try again. If it keeps failing, delete a sound you don't use. |
+
+## Installation
+
+### `Script not found "dedupe"`
+
+Your version of Bun is too old. Install Bun 1.4.3 and run `bun install` again.
+
+### Western is gone after restarting Firefox
+
+Firefox removes temporary add-ons when it closes. [Load it again](/docs/guide/install#load-it-in-firefox).
+
+## Something else
+
+[Open an issue](https://github.com/thegamefatherco/twestern/issues) with your browser, your world and what you expected to see.

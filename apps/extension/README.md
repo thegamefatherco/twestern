@@ -2,6 +2,8 @@
 
 Tools for The West in a side panel next to the game. Each tool can also open in a full tab. Today: the player card, the task queue, alerts, and a Settings tool that blocks Faro, the game's telemetry.
 
+More detail is in the [developer docs](../fumadocs/content/docs/developers/extension/architecture.mdx), and the [player guide](../fumadocs/content/docs/guide/index.mdx) explains each tool.
+
 - `bun run dev` starts a browser with the extension; `bun run build` writes `.output/`.
 - Markets are listed once, in `packages/proxy/src/domains.ts`.
 

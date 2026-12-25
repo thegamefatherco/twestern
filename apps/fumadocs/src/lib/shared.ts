@@ -1,14 +1,17 @@
 import { createGetUrl } from "fumadocs-core/source";
 
-export const appName = "Astro";
+export const appName = "Western";
+export const appDescription =
+  "Tools for The West in a side panel next to the game.";
 export const docsRoute = "/docs";
 export const docsImageRoute = "/og/docs";
 
-// fill this with your actual GitHub info, for example:
 export const gitConfig = {
-  user: "fuma-nama",
-  repo: "fumadocs",
+  user: "thegamefatherco",
+  repo: "twestern",
   branch: "main",
+  /** The site is one app of a monorepo, so links to its pages need the path from the root. */
+  contentPath: "apps/fumadocs/content/docs",
 };
 
 const getImageUrl = createGetUrl(docsImageRoute);

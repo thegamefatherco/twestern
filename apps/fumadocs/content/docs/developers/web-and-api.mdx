@@ -1,0 +1,80 @@
+---
+title: Web app and API
+description: What the starter apps do today, and how to extend them.
+---
+
+The web app and API are a base with little of their own yet. The extension doesn't use either of them.
+
+## Known problem: the API doesn't start
+
+`apps/server/src/index.ts` was written for oRPC 1.x, but version 2.0 beta is installed. Two imports no longer exist there: `@orpc/zod/zod4`, and `OpenAPIReferencePlugin` from `@orpc/openapi/plugins`.
+
+Until this is fixed:
+
+- `bun run dev:server` stops with "Cannot find module '@orpc/zod/zod4'".
+- `bun run check-types` in the root fails on the `server` workspace.
+- The web app opens, but shows the API as disconnected, and nobody can sign in.
+
+The rest of this page describes what the code is meant to do.
+
+<Callout type="warn" title="Accounts are lost on restart">
+  No database is set up, so Better Auth keeps users and sessions in memory. Add
+  a database in `packages/auth` before you use accounts for anything real.
+</Callout>
+
+## Web app
+
+`apps/web` uses TanStack Start, with these routes in `src/routes`:
+
+| Route | Shows |
+| --- | --- |
+| `/` | The starter's home page, with the API's status |
+| `/player` | The player card with a sample player |
+| `/login` | Forms to sign up and sign in |
+| `/dashboard` | An example of a private page; without a session it redirects to `/login` |
+
+Files in `src/routes/_auth` need a session. The folder's name isn't part of the address.
+
+## API
+
+`apps/server` is a Hono app that serves:
+
+| Path             | Purpose                                              |
+| ---------------- | ---------------------------------------------------- |
+| `/`              | Answers `OK`                                         |
+| `/rpc/*`         | oRPC, used by the web app                            |
+| `/api-reference` | The same procedures over HTTP, with a reference page |
+| `/api/auth/*`    | Better Auth                                          |
+
+Only `CORS_ORIGIN` may call it from a browser. Session cookies are `Secure` and `SameSite=None`, so that the web app and API can have different domains. Outside `localhost`, both need HTTPS.
+
+## Add a procedure
+
+Procedures are in `packages/api/src/routers/index.ts`:
+
+```ts title="packages/api/src/routers/index.ts"
+export const appRouter = {
+  healthCheck: publicProcedure.handler(() => "OK"),
+  greeting: publicProcedure // [!code ++]
+    .input(z.object({ name: z.string() })) // [!code ++]
+    .handler(({ input }) => `Howdy, ${input.name}!`), // [!code ++]
+  // …
+};
+```
+
+- `publicProcedure` is open to everyone.
+- `protectedProcedure` answers `UNAUTHORIZED` without a session, and gives the handler `context.session`.
+
+The web app gets the types by itself:
+
+```tsx
+const greeting = useQuery(
+  orpc.greeting.queryOptions({ input: { name: "Dusty" } })
+);
+```
+
+The client packages of oRPC are still on 1.x, so check that both sides work together when you fix or upgrade the server.
+
+## Logging
+
+Both apps log with [evlog](https://www.evlog.dev). In development, logs are also written to `.evlog/logs` in the app's folder, which Git ignores. The server adds the signed-in user to each log, with a masked email address.

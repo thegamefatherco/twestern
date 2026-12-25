@@ -1,0 +1,101 @@
+---
+title: Architecture
+description: Where the extension's code runs, and how data gets from the game to the panel.
+---
+
+The extension is built with [WXT](https://wxt.dev) and React, as a Manifest V3 extension in both Chrome and Firefox. Paths on this page start from `apps/extension`.
+
+## Where code runs
+
+Browsers run an extension's code in separate places, and each can do different things:
+
+| Place | Entrypoint | Can | Can't |
+| --- | --- | --- | --- |
+| **Game page** | `entrypoints/page.content.ts` | Read the game's objects and patch its requests | Use extension APIs |
+| **Content script** | `entrypoints/content.ts` | Receive page messages and send them on | See the game's objects |
+| **Background** | `entrypoints/background.ts` | Use storage, alarms and notifications | Reach the page; play audio in Chrome |
+| **Panel and tab** | `entrypoints/sidepanel`, `entrypoints/tools` | Show the tools | Reach the page |
+| **Offscreen page** | `entrypoints/offscreen` | Play sounds (Chrome only) | Use most extension APIs |
+
+## How data flows
+
+```text
+Game page         a collector reads the game and posts a message
+    │  window.postMessage
+Content script    relays messages tagged "western"
+    │  runtime.sendMessage
+Background        checks the sender and the message, then routes it
+    │  storage
+Panel and tab     re-render when storage changes
+```
+
+Data only flows one way. The panel never talks to the game, and the only link between the background and the panel is storage.
+
+### Page messages aren't trusted
+
+Any script on the game's page can post a message that looks like ours. So the background:
+
+1. takes messages only from this extension, sent by a game page
+2. validates them against the schema in `features/messages.ts`, and drops what doesn't match
+3. takes the world from the sender's address, never from the message
+
+Keep to this when you add a message. A forged message can still have a valid shape, so don't use its contents for anything sensitive.
+
+### Timing
+
+Both content scripts start at `document_start`, before any of the game's scripts. Request capture needs this, to patch `XMLHttpRequest` and `fetch` before the game uses them. Collectors that read the game's objects wait for `DOMContentLoaded`, then listen to the game's own events.
+
+## Folders
+
+<Files>
+  <Folder name="apps/extension" defaultOpen>
+    <Folder name="entrypoints (thin: they only run what the registries list)" />
+    <Folder
+      name="features (one folder for each feature, plus the registries)"
+      defaultOpen
+    >
+      <Folder name="alerts" />
+      <Folder name="faro" />
+      <Folder name="game-calls" />
+      <Folder name="player" />
+      <Folder name="settings" />
+      <Folder name="tasks" />
+      <File name="background.ts" />
+      <File name="messages.ts" />
+      <File name="page.ts" />
+      <File name="tools.ts" />
+      <File name="types.ts" />
+    </Folder>
+    <Folder name="core (helpers that know no feature)" />
+    <Folder name="shell (the panel around the tools)" />
+  </Folder>
+</Files>
+
+## Registries
+
+A feature becomes active when it is listed in a registry. There is one for each place, so code never ends up where it can't run:
+
+| Registry | Lists | Type |
+| --- | --- | --- |
+| `features/tools.ts` | Screens in the panel's menu, loaded on demand | `Tool` |
+| `features/background.ts` | Setup code and request handlers; also routes messages | `BackgroundFeature` |
+| `features/page.ts` | Collectors in the game page | `PageCollector` |
+| `features/messages.ts` | Schemas of page messages | zod schema |
+| `features/settings/sections.ts` | Blocks on the Settings tool | `SettingsSection` |
+
+The background must not import React, and code for the game page must not import extension APIs.
+
+One feature that fails doesn't stop the others: setups, collectors and request handlers each run in their own `try`.
+
+## The shell
+
+`shell/tool-shell.tsx` draws the menu and the current tool. The side panel and the full tab both use it, with a different `mode`:
+
+- **`panel`** follows the active tab to find the world.
+- **`tab`** reads the world and tool from the address: `tools.html?server=ro16.the-west.ro#tasks`.
+
+Tools don't need to know which one they are in:
+
+- `useGameServer()` gives the world's host, such as `ro16.the-west.ro`, or `null`.
+- `useOpenTool()` gives a function that switches to another tool by its id.
+- `useStorageItem(item)` gives a stored value and keeps it current. It is `undefined` until loaded.

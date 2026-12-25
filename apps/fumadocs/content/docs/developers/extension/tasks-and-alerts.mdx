@@ -1,0 +1,81 @@
+---
+title: Tasks and alerts
+description: How the queue is followed without the game, and how alerts are decided.
+---
+
+Tasks and alerts share a design: a pure function works out what changed, and `background.ts` around it does the storage, alarms and notifications.
+
+## Following the queue
+
+`updateTasks` in `features/tasks/state.ts` handles three kinds of change:
+
+| Change | Comes from | Effect |
+| --- | --- | --- |
+| `queue` | The page collector | Replaces the queue |
+| `motivation` | A captured request | Stores new motivation values |
+| `time` | An alarm, a restart, changed alerts | Removes tasks that have ended |
+
+It returns the new state, the tasks that finished and whether the queue just became empty.
+
+### Without a game tab
+
+After every change, the background sets one alarm for each world, 2 seconds after its next task ends. The delay lets an open game tab report the end first. When the alarm fires, a `time` change removes the task and sets the next alarm.
+
+Browsers may drop alarms, so all worlds are also checked when the background starts.
+
+### Finished or cancelled
+
+A task that leaves the queue counts as finished if its end has passed or is at most 2 seconds away. Otherwise it was cancelled, and costs no motivation.
+
+### Clocks
+
+The game's times follow its server's clock. `read-tasks.ts` converts them to the computer's clock before they are stored, so they can be compared with `Date.now()`.
+
+## Motivation
+
+`features/tasks/motivation.ts` reads motivation from two of the game's answers:
+
+| Request | When | Has |
+| --- | --- | --- |
+| `window=job&mode=job` | The player opens a job's window | One job |
+| `window=work&mode=index` | The game or another script loads the jobs list | All jobs |
+
+Both can include what each duration costs. When a job finishes, its cost is subtracted from the last known value, unless the value is newer than the end of the job.
+
+## Deciding on alerts
+
+`updateAlerts` in `features/alerts/update-alerts.ts` takes the state, the world's rules and a change. It returns the alerts to send and the next state.
+
+The state has two parts:
+
+- **`firedKeys`** marks alerts already sent. A key stays while the condition is true, so the alert isn't repeated. The key is the rule's id; for motivation it is `<rule>:<job>`, so that each job counts on its own.
+- **`lastLevel`** is the highest level seen, and whose. It only goes up, so an outdated tab can't cause a false "Level up".
+
+A rule that a change says nothing about keeps its marks. A rule that is off or deleted loses them.
+
+When the user changes the alerts, every world is checked again with its stored data.
+
+## Sending an alert
+
+1. The background plays the alerts' own sounds, each one once.
+2. It then shows the notifications. In Chrome they are silent if their own sound started, so a broken sound falls back to the browser's.
+3. The notification's id holds the world and the alert. A repeated alert replaces the old one, and a click knows which world to open.
+
+`core/server-id.ts` makes these ids and the alarms' names, such as `tasks|ro16.the-west.ro`. All features share one list of alarms and notifications, so the prefix says whose they are.
+
+## Add a kind of alert
+
+For an alert on a value of the player, such as nuggets:
+
+1. In `rules.ts`, add the kind to `StatAlertKind`. Type-checking now fails until steps 2 to 4 are done.
+2. In `rules.ts`, describe it in `VALUE_ALERTS`: label, hint, unit, default and maximum.
+3. In `update-alerts.ts`, add its condition to `isStatMet`.
+4. In `alert-text.ts`, add the notification's title and message.
+5. In `rules.ts`, add it to `ALERT_KINDS`, or it won't be in the menu.
+6. Add a test in `update-alerts.test.ts`.
+
+<Callout type="warn" title="Type-checking doesn't catch everything">
+  It doesn't notice a kind that is missing from `ALERT_KINDS`. For an alert
+  without a value (`EventAlertKind`), it doesn't notice a missing condition in
+  `checkEvent` either.
+</Callout>

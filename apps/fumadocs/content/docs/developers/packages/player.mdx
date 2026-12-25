@@ -1,0 +1,38 @@
+---
+title: Player
+description: Reading, validating and showing a player.
+---
+
+`@western/player` holds everything about a player that the extension and web app share.
+
+| Module | Exports | Use |
+| --- | --- | --- |
+| `snapshot-schema` | `playerSnapshotSchema`, `PlayerSnapshot` | The shape of a stored player |
+| `read-player` | `readPlayer(character, world)` | Copies a player out of the game's `Character` object |
+| `player-card` | `PlayerCard` | Shows a player, or an empty state for `null` |
+| `sample` | `SAMPLE_PLAYER` | A made-up player, for tests and the web app |
+
+```tsx
+import { PlayerCard } from "@western/player/player-card";
+import { SAMPLE_PLAYER } from "@western/player/sample";
+
+<PlayerCard player={SAMPLE_PLAYER} />;
+```
+
+## Quirks of the game
+
+`readPlayer` handles these, so the rest of the code doesn't have to:
+
+- Numbers sometimes arrive as strings, and missing ones as `null`. Both become numbers, with 0 for a missing one.
+- `Character` exists before it is filled. Until it has a player id, `readPlayer` gives `null`.
+- At the highest level there is no next level, so `experience` is `null`.
+- Without a home town, `townId` is `null`.
+
+## Add a value
+
+1. Add it to `playerSnapshotSchema`.
+2. Read it in `readPlayer`, and add it to `SAMPLE_PLAYER`. Type-checking fails until you do both.
+3. Show it in `PlayerCard`.
+4. If the game changes it with a signal that isn't in `PLAYER_SIGNALS`, add the signal in the extension's `features/player/page.ts`. Otherwise the card won't update when it changes.
+
+Players that are already stored don't have the new value until the world is opened again.

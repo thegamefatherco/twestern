@@ -1,0 +1,92 @@
+---
+title: Setup
+description: Install the tools, set the environment and run the project.
+---
+
+## Tools
+
+- **Bun 1.4.3** and **Node.js 24**, as listed in `.tool-versions`. With [mise](https://mise.jdx.dev), `mise install` gets both.
+- **Chrome** or **Firefox 128+** for the extension.
+
+Older versions of Bun fail on `bun install`, because the install script uses `bun dedupe`.
+
+## Install
+
+```bash
+git clone https://github.com/thegamefatherco/twestern.git
+cd twestern
+bun install
+bunx lefthook install
+```
+
+`bun install` also generates `src/env.ts` in the web app and server. The last command turns on the [Git hooks](/docs/developers/workflow#git-hooks).
+
+## Run the extension
+
+The extension needs no environment variables or server.
+
+```bash
+cd apps/extension
+bun run dev
+```
+
+This opens a Chrome window with the extension loaded, on `the-west.net`. Log in and open a world. The profile is kept in `apps/extension/.wxt/chrome-data`, so you stay logged in the next time.
+
+For Firefox, use `bun run dev:firefox`.
+
+## Run the web app and API
+
+Each app describes its variables in `.env.schema`. Put your values in a `.env` file next to it; Git ignores those.
+
+```dotenv title="apps/server/.env"
+BETTER_AUTH_SECRET=<at least 32 characters>
+BETTER_AUTH_URL=http://localhost:3000
+CORS_ORIGIN=http://localhost:3001
+```
+
+```dotenv title="apps/web/.env"
+VITE_SERVER_URL=http://localhost:3000
+```
+
+To make a secret, run:
+
+```bash
+openssl rand -base64 32
+```
+
+<Callout type="warn" title="The API doesn't start at the moment">
+  It imports modules that the installed oRPC beta doesn't have. See the [known
+  problem](/docs/developers/web-and-api#known-problem-the-api-doesnt-start). The
+  web app runs without it, but can't sign anyone in.
+</Callout>
+
+Then start both from the root, in two terminals:
+
+```bash
+bun run dev:server
+```
+
+```bash
+bun run dev:web
+```
+
+| Variable | App | Meaning |
+| --- | --- | --- |
+| `BETTER_AUTH_SECRET` | Server | Signs sessions. Keep it secret. |
+| `BETTER_AUTH_URL` | Server | The API's own address. |
+| `CORS_ORIGIN` | Server | The web app's address, the only one that may call the API. |
+| `VITE_SERVER_URL` | Web | The API's address. It is public: the browser sees it. |
+| `NODE_ENV` | Both | `development` by default; also `production` or `test`. |
+
+After you change a schema, run `bun run env:generate` to update the types. In code, import `ENV` instead of reading `process.env`. Bun's own `.env` loading is off in `bunfig.toml`, because [Varlock](https://varlock.dev) loads and checks the values.
+
+## Run everything
+
+`bun run dev` in the root starts all four apps:
+
+| App       | Address                                               |
+| --------- | ----------------------------------------------------- |
+| API       | `http://localhost:3000`                               |
+| Web       | `http://localhost:3001`                               |
+| Docs      | `http://localhost:4000`                               |
+| Extension | Its own browser window; its dev server uses port 5555 |

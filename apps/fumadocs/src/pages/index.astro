@@ -1,20 +1,31 @@
 ---
 import Layout from '@/layouts/Layout.astro';
 import { Home } from '@/components/home';
-import { docsRoute } from '@/lib/shared';
+import { appDescription, appName, docsRoute } from '@/lib/shared';
 ---
 
-<Layout title="Fumadocs on Astro" description="The truly flexible docs framework on React.js.">
+<Layout title={appName} description={appDescription}>
   <Home client:load pathname={Astro.url.pathname} params={Astro.params}>
     <div class="p-4 flex flex-col items-center justify-center text-center flex-1">
-      <h1 class="text-xl font-bold mb-2">Fumadocs on Astro.</h1>
-      <p class="text-fd-muted-foreground mb-4">The truly flexible docs framework on React.js.</p>
-      <a
-        class="text-sm bg-fd-primary text-fd-primary-foreground rounded-full font-medium px-4 py-2.5"
-        href={docsRoute}
-      >
-        Open Docs
-      </a>
+      <h1 class="text-3xl font-bold mb-2">{appName}</h1>
+      <p class="text-fd-muted-foreground mb-6 max-w-md">
+        {appDescription} See your character and task queue, and get a
+        notification when something needs you.
+      </p>
+      <div class="flex flex-wrap justify-center gap-3">
+        <a
+          class="text-sm bg-fd-primary text-fd-primary-foreground rounded-full font-medium px-4 py-2.5"
+          href={`${docsRoute}/guide`}
+        >
+          Read the guide
+        </a>
+        <a
+          class="text-sm border rounded-full font-medium px-4 py-2.5"
+          href={`${docsRoute}/developers`}
+        >
+          Developer docs
+        </a>
+      </div>
     </div>
   </Home>
 </Layout>

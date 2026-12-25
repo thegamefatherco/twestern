@@ -1,0 +1,106 @@
+---
+title: Install Western
+description: Build the extension and load it in Chrome or Firefox.
+---
+
+There is no store version yet. You build the extension from its source code, then load it in your browser. This takes a terminal and a few commands.
+
+## Before you start
+
+You need:
+
+- [Git](https://git-scm.com) and access to the [source code](https://github.com/thegamefatherco/twestern)
+- [Bun](https://bun.sh) 1.4.3
+- Chrome, or Firefox 128 or later
+
+## Build the extension
+
+<Steps>
+<Step>
+
+### Get the code
+
+```bash
+git clone https://github.com/thegamefatherco/twestern.git
+cd twestern
+bun install
+```
+
+</Step>
+<Step>
+
+### Build it for your browser
+
+<Tabs items={["Chrome", "Firefox"]}>
+<Tab>
+
+```bash
+cd apps/extension
+bun run build
+```
+
+The result is in `apps/extension/.output/chrome-mv3`.
+
+</Tab>
+<Tab>
+
+```bash
+cd apps/extension
+bun run build:firefox
+```
+
+The result is in `apps/extension/.output/firefox-mv3`.
+
+</Tab>
+</Tabs>
+
+</Step>
+</Steps>
+
+<Callout title="The .output folder is hidden">
+  Its name starts with a dot, so file pickers may not show it. On macOS, press
+  <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>.</kbd> in the picker to see it.
+</Callout>
+
+## Load it in Chrome
+
+1. Open `chrome://extensions`.
+2. Turn on **Developer mode**.
+3. Click **Load unpacked** and pick the `chrome-mv3` folder.
+4. Open the puzzle icon in the toolbar and pin **Western**.
+
+Keep the folder where it is: Chrome loads the extension from there.
+
+## Load it in Firefox
+
+1. Open `about:debugging` and click **This Firefox**.
+2. Click **Load Temporary Add-on**.
+3. Pick any file in the `firefox-mv3` folder, such as `manifest.json`.
+
+<Callout type="warn" title="Firefox forgets it when it restarts">
+  A temporary add-on is removed when Firefox closes, so load it again each time.
+</Callout>
+
+## Check that it works
+
+1. Open a world in The West. If one was already open, reload its page.
+2. Click the Western button in the toolbar.
+
+The panel opens on the **Player** tool with your character. If it says "No player yet", see [Troubleshooting](/docs/guide/troubleshooting).
+
+## Update
+
+Get the latest code and build again:
+
+```bash
+git pull
+bun install
+cd apps/extension
+bun run build
+```
+
+In Firefox, use `bun run build:firefox` instead. Then open the browser's extension page, reload Western there, and reload your game tabs.
+
+## Remove
+
+Remove Western like any other extension. The browser then also deletes everything it stored: your alerts, sounds and settings.

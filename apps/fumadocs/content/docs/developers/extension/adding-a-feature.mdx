@@ -1,0 +1,148 @@
+---
+title: Add a feature
+description: Build a small tool from start to finish.
+---
+
+This example adds a **Requests** tool that counts the game's requests in each world. It uses storage, the background and a screen, like most features do. Paths start from `apps/extension`.
+
+<Steps>
+<Step>
+
+### Define what it stores
+
+```ts title="features/requests/storage.ts"
+/** How many requests the game made on each server, by host. */
+export const requestCountsItem = storage.defineItem<Record<string, number>>(
+  "local:request-counts",
+  { fallback: {} }
+);
+```
+
+WXT provides `storage` and `browser` without an import. Keep data for each world under its host, as the other features do.
+
+</Step>
+<Step>
+
+### Collect the data in the background
+
+```ts title="features/requests/background.ts"
+import { createQueuedUpdater } from "../../core/queued-update.ts";
+import type { BackgroundFeature } from "../types.ts";
+import { requestCountsItem } from "./storage.ts";
+
+const updateCounts = createQueuedUpdater(
+  requestCountsItem,
+  "the request counts"
+);
+
+/** Counts the game's requests. */
+export const requestCounter: BackgroundFeature = {
+  id: "requests",
+  onGameCall: async (_call, server) => {
+    await updateCounts((counts) => ({
+      ...counts,
+      [server]: (counts[server] ?? 0) + 1,
+    }));
+  },
+};
+```
+
+`onGameCall` runs for every request the game makes. Always write through [`createQueuedUpdater`](/docs/developers/extension/storage#writing), because requests arrive in bursts.
+
+For alarms, notifications or other listeners, add a `setup` function. It runs each time the background starts.
+
+</Step>
+<Step>
+
+### Show it
+
+```tsx title="features/requests/tool.tsx"
+import { useStorageItem } from "@/core/use-storage-item";
+import { useGameServer } from "@/shell/game-server";
+
+import { requestCountsItem } from "./storage.ts";
+
+export const RequestsTool = () => {
+  const server = useGameServer();
+  const counts = useStorageItem(requestCountsItem);
+  // Still loading: an empty state here would flash.
+  if (counts === undefined) {
+    return null;
+  }
+  return (
+    <p className="p-3 text-sm">
+      {server === null
+        ? "Open a world in The West."
+        : `${counts[server] ?? 0} requests on ${server}`}
+    </p>
+  );
+};
+```
+
+Take components from `@western/ui/components/*`, so the tool looks like the others.
+
+</Step>
+<Step>
+
+### Register it
+
+Add the background part to the list in `features/background.ts`:
+
+```ts title="features/background.ts"
+const BACKGROUND_FEATURES: readonly BackgroundFeature[] = [
+  alertNotifications,
+  faroBlocking,
+  requestCounter, // [!code ++]
+  taskTracking,
+  ...(import.meta.env.DEV ? [gameCallLog] : []),
+];
+```
+
+Add the screen to `TOOLS` in `features/tools.ts`. The order there is the order in the menu:
+
+```ts title="features/tools.ts"
+{
+  component: lazy(async () => {
+    const { RequestsTool } = await import("./requests/tool.tsx");
+    return { default: RequestsTool };
+  }),
+  description: "How many requests the game made.",
+  id: "requests",
+  label: "Requests",
+},
+```
+
+</Step>
+<Step>
+
+### Try it
+
+Run `bun run dev` in `apps/extension`, open a world and pick **Requests** in the menu. The number goes up as you play.
+
+Then run the checks:
+
+```bash
+bun run check-types && bun run test
+```
+
+</Step>
+</Steps>
+
+## Read the game's page
+
+If the game's requests don't have what you need, read its objects with a collector. This takes three more parts:
+
+1. **A schema** in `features/<name>/messages.ts`, with `source: z.literal(PAGE_SOURCE)` and its own `type`. Add it to the union in `features/messages.ts`.
+2. **A collector** in `features/<name>/page.ts`. It gets a `post` function and sends messages with it. Add it to `features/page.ts`.
+3. **A case** in `routePageMessage` in `features/background.ts`. Type-checking fails until you add it.
+
+`features/player` is the shortest example. In your collector:
+
+- Wait for `DOMContentLoaded`, then check that the game's objects exist. Visitors who are logged out get a page without them.
+- Listen to the game's `EventHandler` instead of polling.
+- Group bursts with a short delay. The player and task collectors wait 100 ms.
+- Turn HTML from the game into plain text. It can hold names chosen by other players.
+
+## Add only a setting
+
+A feature that is only a switch doesn't need a screen. Add a component to `features/settings/sections.ts`, as `features/faro` does.
