@@ -3,7 +3,7 @@ title: Storage
 description: What the extension stores, who writes it and how.
 ---
 
-The extension keeps its data in `browser.storage.local`, through [WXT storage](https://wxt.dev/storage). Each feature defines its items in its own `storage.ts`.
+The extension keeps its data in `browser.storage.local`, through [WXT storage](https://wxt.dev/storage). Data that shouldn't outlive the browser is in `browser.storage.session`, which is kept in memory but survives the background stopping. Each feature defines its items in its own `storage.ts`.
 
 ## Items
 
@@ -11,6 +11,7 @@ The extension keeps its data in `browser.storage.local`, through [WXT storage](h
 | --- | --- | --- | --- |
 | `local:players` | The last player seen | `Record<host, PlayerSnapshot>` | Background |
 | `local:tasks` | The queue and job motivations | `Record<host, TasksState>` | Background |
+| `session:fort-battles` | The open fort battle windows, and what each shows | `Record<host, FortBattlesState>` | Background |
 | `local:alerts` | The user's alerts | `Record<host, AlertRule[]>` | Alerts tool |
 | `local:alert-state` | Which alerts were already sent, and the last level | `Record<host, AlertState>` | Background |
 | `local:alert-sounds` | The user's sounds, as data URLs | `Record<id, AlertSound>` | Alerts tool |

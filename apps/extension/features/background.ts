@@ -1,6 +1,12 @@
 import { dispatchGameCall } from "../core/game-calls.ts";
 import { alertNotifications, checkPlayerAlerts } from "./alerts/background.ts";
 import { faroBlocking } from "./faro/background.ts";
+import {
+  fortBattleTracking,
+  saveBattleWindows,
+  saveFinishedBattle,
+  saveLiveBattle,
+} from "./fort-battle/background.ts";
 import { gameCallLog } from "./game-calls/dev-log.ts";
 import type { PageMessage } from "./messages.ts";
 import { savePlayer } from "./player/background.ts";
@@ -11,6 +17,7 @@ import type { BackgroundFeature } from "./types.ts";
 const BACKGROUND_FEATURES: readonly BackgroundFeature[] = [
   alertNotifications,
   faroBlocking,
+  fortBattleTracking,
   taskTracking,
   ...(import.meta.env.DEV ? [gameCallLog] : []),
 ];
@@ -36,6 +43,18 @@ export const routePageMessage = async (
   server: string
 ): Promise<void> => {
   switch (message.type) {
+    case "fort-battle-finished": {
+      await saveFinishedBattle(server, message.results);
+      return;
+    }
+    case "fort-battle-live": {
+      await saveLiveBattle(server, message.battle);
+      return;
+    }
+    case "fort-battle-windows": {
+      await saveBattleWindows(server, message.windows);
+      return;
+    }
     case "game-call": {
       await dispatchGameCall(GAME_CALL_HANDLERS, message.call, server);
       return;

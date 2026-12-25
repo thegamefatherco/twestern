@@ -1,0 +1,109 @@
+import { expect, test } from "bun:test";
+
+import type { LiveBattle } from "./messages.ts";
+import type { BattleReading } from "./read-calls.ts";
+import { LIVE_PLAYER, WAITING_PLAYER } from "./sample.ts";
+import { currentView, updateFortBattles } from "./state.ts";
+import type { FortBattlesChange, FortBattlesState } from "./state.ts";
+
+const UID = "fortbattle-12";
+const LIMITS = { attack: 120, defense: 100 };
+
+const WAITING: BattleReading = {
+  fort: { x: 100, y: 200 },
+  limits: LIMITS,
+  ownSide: "attack",
+  players: [WAITING_PLAYER],
+  startsAt: 1000,
+  type: "waiting",
+  uid: UID,
+};
+const BATTLE: LiveBattle = {
+  flagRounds: 0,
+  fortId: 12,
+  maxFlagRounds: 5,
+  nextRoundAt: 1000,
+  ownSide: "attack",
+  players: [LIVE_PLAYER],
+  round: 1,
+};
+
+const windows = (...uids: string[]): FortBattlesChange => ({
+  type: "windows",
+  uids,
+});
+const run = (...changes: FortBattlesChange[]): FortBattlesState => {
+  let state: FortBattlesState = [];
+  for (const change of changes) {
+    state = updateFortBattles(state, change);
+  }
+  return state;
+};
+
+test("shows a battle while its window is open, and forgets it after", () => {
+  expect(currentView(run(windows(UID), WAITING))?.stage).toBe("waiting");
+  expect(run(windows(UID), WAITING, windows())).toEqual([]);
+});
+
+test("ignores an answer that arrives after its window was closed", () => {
+  expect(run(windows(UID), windows(), WAITING)).toEqual([]);
+});
+
+test("new players keep the start and the fort", () => {
+  const view = currentView(
+    run(windows(UID), WAITING, {
+      limits: LIMITS,
+      players: [],
+      type: "players",
+      uid: UID,
+    })
+  );
+  expect(view).toMatchObject({
+    fort: { x: 100, y: 200 },
+    players: [],
+    startsAt: 1000,
+  });
+});
+
+test("goes from waiting to the live battle, whichever message comes first", () => {
+  const started: FortBattlesChange = { type: "started", uid: UID };
+  const live: FortBattlesChange = { battle: BATTLE, type: "live" };
+  expect(currentView(run(windows(UID), WAITING, started))?.stage).toBe(
+    "connecting"
+  );
+  expect(currentView(run(windows(UID), started, live))?.stage).toBe("live");
+  expect(currentView(run(windows(UID), live, started))?.stage).toBe("live");
+});
+
+test("a live battle goes to its own fort's last window", () => {
+  const state = run(windows(UID, "fortbattle-m12", "fortbattle-3"), {
+    battle: BATTLE,
+    type: "live",
+  });
+  expect(state.map(({ view }) => view?.stage)).toEqual([
+    undefined,
+    "live",
+    undefined,
+  ]);
+});
+
+test("results cover the battle until their window is closed", () => {
+  const results: FortBattlesChange = {
+    results: { outcome: "FLAGLOST", players: [] },
+    type: "results",
+  };
+  const open = run(windows(UID), WAITING, windows(UID, "cemetery"), results);
+  expect(currentView(open)?.stage).toBe("results");
+  expect(currentView(updateFortBattles(open, windows(UID)))?.stage).toBe(
+    "waiting"
+  );
+  expect(
+    currentView(updateFortBattles(open, { type: "results-list" }))?.stage
+  ).toBe("waiting");
+});
+
+test("shows nothing for a fort without a battle", () => {
+  expect(
+    currentView(run(windows(UID), WAITING, { type: "none", uid: UID }))
+  ).toBeNull();
+});

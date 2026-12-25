@@ -13,7 +13,8 @@ description: What Western reads, stores and changes, and why it needs each permi
 Western only runs on the game page of [supported markets](/docs/guide#supported-markets), never on the login page or forum. There it reads:
 
 - **Your character and task queue**, from the game's page.
-- **The game's own requests to `game.php` and their answers.** Western looks in them for job motivation and ignores the rest. It removes your session token from the request before passing it on inside the extension, and doesn't store the requests or answers.
+- **The fort battle you have open**, from the game's page: the players the game shows you, with their name, town, level, class, health, damage and whether they are online.
+- **The game's own requests to `game.php` and their answers.** Western looks in them for job motivation and fort battles, and ignores the rest. It removes your session token from the request before passing it on inside the extension, and doesn't store the requests or answers.
 
 ## What it stores
 
@@ -23,12 +24,15 @@ All of it is in the extension's storage in your browser:
 | --- | --- |
 | Your last seen character | One for each world |
 | Your queue and job motivation | One for each world |
+| The fort battles you have open, with their players | One for each open window; deleted when you close it in the game, and at the latest when you close the browser |
 | Your alerts | For each world, with a note of which were already sent |
 | Your sounds | The audio files you added, shared by all worlds |
 | The Block Faro switch | One for all worlds |
 | The last tool you used | One for all worlds |
 
-Removing the extension deletes it.
+Fort battles hold details of other players, so Western keeps them in memory only and never writes them to your disk.
+
+Removing the extension deletes everything.
 
 ## Blocked telemetry
 

@@ -1,12 +1,9 @@
 import type { GameCall } from "@western/proxy/game-call-schema";
 import { z } from "zod";
 
-const PERCENT = 100;
+import { numeric, parseJson } from "../../core/game-json.ts";
 
-/** The game sometimes sends numbers as strings. */
-const numeric = z
-  .union([z.number(), z.string().min(1)])
-  .pipe(z.coerce.number());
+const PERCENT = 100;
 
 const jobSchema = z.object({
   /** Without readable costs the motivation itself is still worth keeping. */
@@ -36,14 +33,6 @@ const toReading = (
   jobId,
   value: Math.min(PERCENT, Math.max(0, Math.round(motivation * PERCENT))),
 });
-
-const parseJson = (text: string): unknown => {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-};
 
 const readJobList = (body: unknown): MotivationReading[] => {
   const list = jobListSchema.safeParse(body);

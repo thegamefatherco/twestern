@@ -372,6 +372,8 @@ export interface Game {
   version: string;
   gameURL: string;
   sesData: Record<string, unknown>;
+  /** How many rounds in a row win a fort battle for whoever holds the flag. */
+  maxFlagHoldCount: number | null;
   /** The server's time in seconds: the computer's clock, corrected for its error. */
   getServerTime: () => number;
 }
@@ -911,7 +913,56 @@ export interface MinimapWindow {
 export interface EventHandler {
   signal: (event: string) => void;
   /** A callback that returns something truthy is unsubscribed. */
-  listen: (event: string | string[], callback: () => void) => EventHandler;
+  listen: (
+    event: string | string[],
+    callback: (...args: any[]) => void
+  ) => EventHandler;
+}
+
+/** One player in a fort battle that has started. The game updates it in place each round. */
+export interface FortBattleCharacter {
+  causeddamage: number;
+  /** -1 greenhorn, 0 adventurer, 1 duelist, 2 worker, 3 soldier. */
+  characterclass: number;
+  damage: { damagemax: number; damagemin: number };
+  /** Can drop below 0. */
+  health: number;
+  healthmax: number;
+  level: number;
+  name: string;
+  /** 0 or 1; unset until the server sends it. */
+  online?: number;
+  /** The player's id within the battle. */
+  playerid: number;
+  /** 0 for the defenders. */
+  team: number;
+  /** Empty without a town. */
+  town: string;
+  /** The same id as `Character.playerId`. */
+  westPlayerId: number;
+}
+
+/** Signaled as `fort_battle_<fort id>_received_game_info`, first after connecting. */
+export interface FortBattleGameInfo {
+  flagroundcounter: number;
+  /** The viewer's `playerid`; 4095 for a spectator. */
+  playerid: number;
+  roundnumber: number;
+  /** Milliseconds until the next round. */
+  starttime: number;
+}
+
+/** Signaled as `fort_battle_<fort id>_received_player_info`. */
+export interface FortBattlePlayerInfo {
+  characters: FortBattleCharacter[];
+}
+
+/** Signaled as `fort_battle_<fort id>_received_round_info`. */
+export interface FortBattleRoundInfo {
+  flagroundcounter: number;
+  /** Milliseconds until the next round. */
+  nextroundstart: number;
+  roundnumber: number;
 }
 
 export interface ItemPopup {

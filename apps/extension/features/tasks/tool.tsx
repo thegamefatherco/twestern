@@ -7,20 +7,18 @@ import {
   EmptyTitle,
 } from "@western/ui/components/empty";
 import { Bell, ListTodo } from "lucide-react";
-import { useEffect, useState } from "react";
 
+import { Countdown } from "@/core/countdown";
+import { formatDuration } from "@/core/format-duration";
 import { useStorageItem } from "@/core/use-storage-item";
 import { useGameServer } from "@/shell/game-server";
 import { useOpenTool } from "@/shell/tool-navigation";
 
-import { formatDuration } from "./format-duration.ts";
 import type { GameTask } from "./messages.ts";
 import type { TasksState } from "./state.ts";
 import { tasksItem } from "./storage.ts";
 
-const TICK_MS = 1000;
 const ICON_SIZE = 40;
-const MS_PER_SECOND = 1000;
 const NUMBER = new Intl.NumberFormat("en");
 /** Jobs can take 15 seconds, and a full queue can run past midnight. */
 const TIME = new Intl.DateTimeFormat(undefined, {
@@ -29,23 +27,6 @@ const TIME = new Intl.DateTimeFormat(undefined, {
   second: "2-digit",
   weekday: "short",
 });
-
-const Countdown = ({ endsAt }: { endsAt: number }) => {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setNow(Date.now());
-    }, TICK_MS);
-    return () => {
-      clearInterval(timer);
-    };
-  }, []);
-  return (
-    <span className="ml-auto text-sm font-medium tabular-nums">
-      {formatDuration((endsAt - now) / MS_PER_SECOND)}
-    </span>
-  );
-};
 
 const TaskRow = ({
   isCurrent,
@@ -84,7 +65,11 @@ const TaskRow = ({
         </span>
       )}
     </div>
-    {isCurrent ? <Countdown endsAt={task.endsAt} /> : null}
+    {isCurrent ? (
+      <span className="ml-auto text-sm font-medium">
+        <Countdown endsAt={task.endsAt} />
+      </span>
+    ) : null}
   </li>
 );
 

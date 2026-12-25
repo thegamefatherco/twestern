@@ -1,6 +1,6 @@
 # Western extension
 
-Tools for The West in a side panel next to the game. Each tool can also open in a full tab. Today: the player card, the task queue, alerts, and a Settings tool that blocks Faro, the game's telemetry.
+Tools for The West in a side panel next to the game. Each tool can also open in a full tab. Today: the player card, the task queue, the fort battle overview, alerts, and a Settings tool that blocks Faro, the game's telemetry.
 
 More detail is in the [developer docs](../fumadocs/content/docs/developers/extension/architecture.mdx), and the [player guide](../fumadocs/content/docs/guide/index.mdx) explains each tool.
 
@@ -14,6 +14,16 @@ Each world has its own list of alerts, sent as browser notifications: the queue 
 An alert can play one of the user's own audio files (1 MB and 30 seconds at most, 8 MB in total) instead of the browser's sound. The files are kept in extension storage and shared by all worlds. Chrome's background can't play audio, so it asks the offscreen page to. In Firefox the background plays it, and the system may add its own notification sound.
 
 To add a kind, add it to `features/alerts/rules.ts`; type-checking then fails until it has a check and a text.
+
+## Fort battle
+
+Shows the fort battle window that is open in the game. The three stages come from different places:
+
+- **Before:** the answers to `fort_battlepage`. The game sends only the player's own side.
+- **During:** the game's own signals (`fort_battle_<id>_received_…`), because the battle runs over a WebSocket, which isn't captured. The collector keeps the game's list of characters and reads it once the game has applied a round.
+- **After:** the answer to `fort_battleresultpage`, or the signal the game gives when a battle ends.
+
+The stages during and after a battle were written from the game's script, without a recording of one.
 
 ## Layout
 

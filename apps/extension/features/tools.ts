@@ -24,6 +24,15 @@ export const TOOLS: readonly [Tool, ...Tool[]] = [
   },
   {
     component: lazy(async () => {
+      const { FortBattleTool } = await import("./fort-battle/tool.tsx");
+      return { default: FortBattleTool };
+    }),
+    description: "Both sides of the fort battle you have open.",
+    id: "fort-battle",
+    label: "Fort battle",
+  },
+  {
+    component: lazy(async () => {
       const { AlertsTool } = await import("./alerts/tool.tsx");
       return { default: AlertsTool };
     }),

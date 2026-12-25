@@ -18,6 +18,19 @@ To add a component, run this from the root:
 npx shadcn@latest add dialog -c packages/ui
 ```
 
+### Data table
+
+`components/data-table`, `hooks/use-data-table.ts` and `lib/data-table-*.ts` are a copy of the [Dice UI data table](https://diceui.com/docs/components/base/data-table), which builds on TanStack Table. The fort battle tool shows how to use it.
+
+Our copy differs from the original in four ways:
+
+- `DataTable` has a `hasPagination` prop, to show all rows without page controls.
+- The toolbar has no date filter, which would add a date picker to every tool with a table. `DataTableDateFilter` is still there for a table that needs it.
+- Two warnings for developers are gone, because they read `process.env`.
+- Files that break our lint rules turn those off in their first line.
+
+To update it, run `npx shadcn@latest add @diceui/data-table --overwrite` in `packages/ui`. That also replaces our own `button`, `input`, `table` and other components: restore those with git, then make the four changes again.
+
 Colors and other design tokens are in `packages/ui/src/styles/globals.css`.
 
 ## Game types
