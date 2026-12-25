@@ -38,12 +38,13 @@ test("a failed update doesn't block the next one", async () => {
   });
   const item = fakeItem(0);
   const update = createQueuedUpdater(item, "a counter");
-  await Promise.all([
+  const results = await Promise.all([
     update(() => {
       throw new Error("Broken update");
     }),
     update((current) => current + 1),
   ]);
+  expect(results).toEqual([false, true]);
   expect(item.current()).toBe(1);
   expect(errors).toHaveBeenCalledTimes(1);
   errors.mockRestore();

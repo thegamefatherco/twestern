@@ -1,13 +1,17 @@
 import { dispatchGameCall } from "../core/game-calls.ts";
+import { alertNotifications, checkPlayerAlerts } from "./alerts/background.ts";
 import { faroBlocking } from "./faro/background.ts";
 import { gameCallLog } from "./game-calls/dev-log.ts";
 import type { PageMessage } from "./messages.ts";
 import { savePlayer } from "./player/background.ts";
+import { saveTasks, taskTracking } from "./tasks/background.ts";
 import type { BackgroundFeature } from "./types.ts";
 
 /** Features with a part in the background. Bodies of game calls aren't stored anywhere by default. */
 const BACKGROUND_FEATURES: readonly BackgroundFeature[] = [
+  alertNotifications,
   faroBlocking,
+  taskTracking,
   ...(import.meta.env.DEV ? [gameCallLog] : []),
 ];
 
@@ -38,6 +42,11 @@ export const routePageMessage = async (
     }
     case "player": {
       await savePlayer(server, message.player);
+      await checkPlayerAlerts(server, message.player);
+      return;
+    }
+    case "tasks": {
+      await saveTasks(server, message.tasks);
       return;
     }
     default: {

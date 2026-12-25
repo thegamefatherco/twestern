@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { gameCallMessageSchema } from "./game-calls/messages.ts";
 import { playerMessageSchema } from "./player/messages.ts";
+import { tasksMessageSchema } from "./tasks/messages.ts";
 
 /**
  * What the page collectors (features/page.ts) post. Any script on the page can post messages, so
@@ -11,6 +12,7 @@ import { playerMessageSchema } from "./player/messages.ts";
 export const pageMessageSchema = z.discriminatedUnion("type", [
   gameCallMessageSchema,
   playerMessageSchema,
+  tasksMessageSchema,
 ]);
 
 export type PageMessage = z.infer<typeof pageMessageSchema>;

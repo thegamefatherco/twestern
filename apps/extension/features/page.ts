@@ -1,5 +1,6 @@
 import { captureGameCalls } from "./game-calls/page.ts";
 import { collectPlayer } from "./player/page.ts";
+import { collectTasks } from "./tasks/page.ts";
 import type { PageCollector } from "./types.ts";
 
 /**
@@ -9,4 +10,5 @@ import type { PageCollector } from "./types.ts";
 export const PAGE_COLLECTORS: readonly PageCollector[] = [
   captureGameCalls,
   collectPlayer,
+  collectTasks,
 ];

@@ -1,0 +1,21 @@
+import { expect, test } from "bun:test";
+
+import { isPlaySoundMessage, playSoundMessage } from "./sound-player.ts";
+
+const DATA_URL = "data:audio/wav;base64,AAAA";
+
+test("accepts the background's own message", () => {
+  expect(isPlaySoundMessage(playSoundMessage(DATA_URL))).toBe(true);
+});
+
+test("ignores other messages and sounds from elsewhere", () => {
+  for (const message of [
+    null,
+    "play-alert-sound",
+    { dataUrl: DATA_URL, type: "player" },
+    { type: "play-alert-sound" },
+    playSoundMessage("https://example.com/sound.mp3"),
+  ]) {
+    expect(isPlaySoundMessage(message)).toBe(false);
+  }
+});

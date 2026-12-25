@@ -1,9 +1,17 @@
 # Western extension
 
-Tools for The West in a side panel next to the game. Each tool can also open in a full tab. Today: the player card, and a Settings tool that blocks Faro, the game's telemetry.
+Tools for The West in a side panel next to the game. Each tool can also open in a full tab. Today: the player card, the task queue, alerts, and a Settings tool that blocks Faro, the game's telemetry.
 
 - `bun run dev` starts a browser with the extension; `bun run build` writes `.output/`.
 - Markets are listed once, in `packages/proxy/src/domains.ts`.
+
+## Alerts
+
+Each world has its own list of alerts, sent as browser notifications: the queue is empty, a job's motivation is low, cash, health or energy crosses a value, or the character levels up. An alert with a value is sent once, and again only after the value has been back on the other side. Cash, health, energy and levels are only known while the world is open in a tab.
+
+An alert can play one of the user's own audio files (1 MB and 30 seconds at most, 8 MB in total) instead of the browser's sound. The files are kept in extension storage and shared by all worlds. Chrome's background can't play audio, so it asks the offscreen page to. In Firefox the background plays it, and the system may add its own notification sound.
+
+To add a kind, add it to `features/alerts/rules.ts`; type-checking then fails until it has a check and a text.
 
 ## Layout
 
@@ -12,6 +20,7 @@ entrypoints/   thin WXT entrypoints: they only run what the registries list
   background.ts      validates page messages, routes them, sets up features
   content.ts         relays page messages (the page world can't reach extension APIs)
   page.content.ts    runs the page collectors in the game's own world
+  offscreen/         plays the alerts' sounds (Chrome only)
   sidepanel/         <ToolShell mode="panel" />
   tools/             <ToolShell mode="tab" />  (tools.html?server=<host>#<tool>)
 core/          feature-agnostic helpers: queued storage updates, game-call dispatch, side panel

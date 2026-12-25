@@ -372,13 +372,33 @@ export interface Game {
   version: string;
   gameURL: string;
   sesData: Record<string, unknown>;
+  /** The server's time in seconds: the computer's clock, corrected for its error. */
+  getServerTime: () => number;
 }
 
 export interface Task {
+  type: string;
+  /** 0 until the server has confirmed the task. */
+  queueId: number;
+  data: {
+    /** Milliseconds, on the same clock as `Game.getServerTime()`. */
+    date_done?: number;
+    date_start?: number;
+    /** Seconds; only on jobs. */
+    duration?: number;
+    /** Only on jobs. */
+    job?: Job;
+    /** Only on jobs: the character's skill points for it. */
+    job_points?: number;
+  };
+  /** HTML. */
+  getTitle: () => string;
+  getIcon: () => string;
+  /** Empty when the character is already there. */
   wayData: {
-    date_done: number;
-    date_start: number;
-    queueId: number;
+    date_done?: number;
+    date_start?: number;
+    queueId?: number;
     x?: number;
     y?: number;
   };
@@ -435,6 +455,8 @@ export interface Character {
 
 export interface TaskQueue {
   queue: Task[];
+  /** Unset until the game has filled the queue. */
+  limit?: { normal: number; premium: number };
 
   add: (tasks: Task) => void;
 }

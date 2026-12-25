@@ -15,6 +15,24 @@ export const TOOLS: readonly [Tool, ...Tool[]] = [
   },
   {
     component: lazy(async () => {
+      const { TasksTool } = await import("./tasks/tool.tsx");
+      return { default: TasksTool };
+    }),
+    description: "Your task queue and each job's motivation.",
+    id: "tasks",
+    label: "Tasks",
+  },
+  {
+    component: lazy(async () => {
+      const { AlertsTool } = await import("./alerts/tool.tsx");
+      return { default: AlertsTool };
+    }),
+    description: "Notifications about your queue, cash, health and more.",
+    id: "alerts",
+    label: "Alerts",
+  },
+  {
+    component: lazy(async () => {
       const { SettingsTool } = await import("./settings/tool.tsx");
       return { default: SettingsTool };
     }),

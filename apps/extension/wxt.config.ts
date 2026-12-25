@@ -40,7 +40,14 @@ export default defineConfig({
     // Lets the background read the URL of game tabs, without the broad "tabs" permission.
     host_permissions: GAME_HOST_PATTERNS,
     name: "Western",
-    permissions: ["storage", "declarativeNetRequest"],
+    permissions: [
+      "alarms",
+      "declarativeNetRequest",
+      "notifications",
+      // Plays the alerts' sounds; Firefox's background can do that itself.
+      ...(browser === "firefox" ? [] : ["offscreen"]),
+      "storage",
+    ],
   }),
   // Content scripts in the page's own world need Manifest V3, in Firefox too.
   manifestVersion: 3,
