@@ -9,6 +9,7 @@ import {
   saveLiveBattle,
 } from "./fort-battle/background.ts";
 import { gameCallLog } from "./game-calls/dev-log.ts";
+import { saveGear, saveItemCatalog } from "./items/background.ts";
 import type { PageMessage } from "./messages.ts";
 import { savePlayer } from "./player/background.ts";
 import { saveTasks, taskTracking } from "./tasks/background.ts";
@@ -45,7 +46,7 @@ export const routePageMessage = async (
 ): Promise<void> => {
   switch (message.type) {
     case "fort-battle-finished": {
-      await saveFinishedBattle(server, message.results);
+      await saveFinishedBattle(server, message.fortId, message.results);
       return;
     }
     case "fort-battle-live": {
@@ -62,6 +63,14 @@ export const routePageMessage = async (
     }
     case "game-call": {
       await dispatchGameCall(GAME_CALL_HANDLERS, message.call, server);
+      return;
+    }
+    case "gear": {
+      await saveGear(server, { build: message.build, gear: message.gear });
+      return;
+    }
+    case "item-catalog": {
+      await saveItemCatalog(server, message.catalog);
       return;
     }
     case "player": {

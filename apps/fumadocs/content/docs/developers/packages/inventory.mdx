@@ -1,0 +1,62 @@
+---
+title: Inventory
+description: The game's items and sets, and the search for the best outfit.
+---
+
+`@western/inventory` reads the game's items and finds the best outfit. It has no React and no DOM.
+
+| Module | Exports | Use |
+| --- | --- | --- |
+| `catalog` | `Catalog`, `Gear`, `Build`, `SLOTS`, … | The compact shape of items, sets and the character |
+| `catalog-schema` | `catalogSchema`, `gearSchema`, `buildSchema` | The same as zod schemas |
+| `read-catalog`, `read-gear` | `readCatalog()`, `readGear()`, `readBuild()` | Copy them out of the game's objects |
+| `stats` | `STATS`, `StatVector` | What an outfit adds up to |
+| `bonus` | `itemStats()`, `setStats()` | What an item or a set gives at a level |
+| `can-wear` | `canWear()` | The game's own check |
+| `outfit` | `createPool()`, `outfitStats()` | What a search picks from |
+| `best-outfit` | `findBestOutfit()` | The exact search |
+| `fort-battle` | `fortValues()`, `findFortOutfit()` | The fort formulas, and the search for a role |
+| `suggest-sets` | `suggestSets()` | Sets the user lacks that would improve an outfit |
+| `find-outfit` | `searchOutfit()`, `findOutfit()` | All of it together: what the Items tool calls |
+
+The page loads `catalog`, `read-catalog` and `read-gear`, so keep zod out of them.
+
+## Quirks of the game
+
+- **Full and base ids.** The last three digits of an item id are its upgrade level. Sets use the id without them.
+- **Rounding.** Most bonuses are for each level, then rounded. For a set, the game adds up equal bonuses of all the stages first and rounds after that.
+- **Double rounding.** The game rounds before and after the upgrade. With fractions this can give 0.15 where you expect 0.14. We do the same.
+- **Weapons.** `left_arm` is the weapon for fort battles, `right_arm` the one for duels.
+- **Staff items.** A few items are for the game's staff only and beat all others. The game doesn't mark them, so `STAFF_ITEMS` in `find-outfit.ts` lists them. Add to it when a new one wins every search.
+
+## The exact search
+
+An outfit is a few **groups**, each some slots filled from one set, and the best single items in the other slots.
+
+1. Find the best single item of each slot.
+2. For each set and each combination of its slots, work out what the group gains over those items, with the set's bonus.
+3. Keep the best group for each of the 1,024 combinations of slots, and work out the best way to split all ten slots into groups.
+4. If that takes one set twice, its smaller bonuses would count double. Allow the set one group only, and try each.
+
+The tests compare it with trying every outfit. On the whole game it takes about 50 ms.
+
+About 30 items belong to two sets. The search counts them for one set at a time, but the totals count both.
+
+## Fort battles
+
+The formulas have roots and divisions, so the exact search can't use them. `findFortOutfit` works out what one more point of each stat is worth for the current outfit, searches with these weights, and repeats until the result stops getting better. It starts from several outfits, then tries to swap single items.
+
+The mix of each role is in `ROLE_MIXES`. A value counts by how far it gets from no equipment to the most the same items can reach. If you change a mix, also change the table in the [player guide](/docs/guide/items#fort-battle).
+
+## Suggested sets
+
+`searchOutfit` gives the outfit at once, and a `suggest()` function that takes longer. The worker calls it after it has sent the outfit.
+
+For each set with items the user lacks and could wear, `suggestSets` adds these items to the pool and searches again. It keeps the set if the new outfit rates higher and gets the set's bonus. `PoolMaker.extend` makes this fast enough: it only works out again what the new items change.
+
+For fort battles, doing this in full for all sets would take too long:
+
+1. Rank all sets with the exact search, by what each stat is worth for the current outfit.
+2. Search in full for the best 30 (`SHORTLIST_SIZE`).
+
+On a real bag this gave the same best 15 as the full search, for both sides and all roles.

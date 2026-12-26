@@ -1,6 +1,6 @@
 # Western extension
 
-Tools for The West in a side panel next to the game. Each tool can also open in a full tab. Today: the player card, the task queue, the fort battle overview, alerts, and a Settings tool that blocks Faro, the game's telemetry.
+Tools for The West in a side panel next to the game. Each tool can also open in a full tab. Today: the player card, the task queue, the fort battle overview, the item finder, alerts, and a Settings tool that blocks Faro, the game's telemetry.
 
 More detail is in the [developer docs](../fumadocs/content/docs/developers/extension/architecture.mdx), and the [player guide](../fumadocs/content/docs/guide/index.mdx) explains each tool.
 
@@ -22,6 +22,8 @@ Shows the fort battle window that is open in the game. The three stages come fro
 - **Before:** the answers to `fort_battlepage`. The game sends only the player's own side.
 - **During:** the game's own signals (`fort_battle_<id>_received_…`), because the battle runs over a WebSocket, which isn't captured. The collector keeps the game's list of characters and reads it once the game has applied a round.
 - **After:** the answer to `fort_battleresultpage`, or the signal the game gives when a battle ends.
+
+Each round is added to a recording (`replay.ts`), which the map can play and the user can save as a file (`replay-file.ts`). The game never sends a round twice, so it begins when the window is opened.
 
 The stages during and after a battle were written from the game's script, without a recording of one.
 

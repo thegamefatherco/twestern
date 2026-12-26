@@ -5,6 +5,7 @@ import { Countdown } from "@/core/countdown";
 
 import {
   Facts,
+  MapAndTable,
   SIDE_NAMES,
   Section,
   SideCard,
@@ -33,6 +34,9 @@ import {
   waitingPlayerWarnings,
   waitingWarnings,
 } from "./summary.ts";
+import { useHighlight } from "./use-highlight.ts";
+
+type WaitingBattle = Extract<BattleView, { stage: "waiting" }>;
 
 const DISTANCE_TEXTS: Readonly<Record<FortDistance, string>> = {
   at: "At the fort",
@@ -52,45 +56,80 @@ const RANK_NAMES: Readonly<Record<string, string>> = {
 };
 
 const columnsFor = (fort: MapPoint): PlayerColumn<WaitingPlayer>[] => [
+  CLASS_COLUMN,
   HEALTH_COLUMN,
   {
     id: "distance",
     label: "Place",
     value: (player) => DISTANCE_TEXTS[distanceTo(fort, player)],
-    width: 110,
+    width: 90,
   },
   LEVEL_COLUMN,
-  CLASS_COLUMN,
   {
     id: "rank",
     label: "Rank",
     render: ({ rank }) => RANK_NAMES[rank] ?? rank,
     value: ({ rank }) => rank,
-    width: 120,
+    width: 100,
   },
   DAMAGE_COLUMN,
   TOWN_COLUMN,
 ];
 
 const WaitingPlayers = ({
-  fort: { x, y },
-  players,
-}: Pick<Extract<BattleView, { stage: "waiting" }>, "fort" | "players">) => {
+  map,
+  ownId,
+  view: { fort, ownSide, players },
+}: {
+  map: FortMap | null;
+  ownId: number | null;
+  view: WaitingBattle;
+}) => {
+  const highlight = useHighlight();
+  const { pickedId, setRowId, tableIds } = highlight;
   // Every update brings a new `fort` object for the same place.
+  const { x, y } = fort;
   const { columns, warningsOf } = useMemo(() => {
-    const fort = { x, y };
+    const place = { x, y };
     return {
-      columns: columnsFor(fort),
+      columns: columnsFor(place),
       warningsOf: (player: WaitingPlayer) =>
-        waitingPlayerWarnings(player, fort),
+        waitingPlayerWarnings(player, place),
     };
   }, [x, y]);
+  const mapPlayers = useMemo(
+    () => players.map((player) => ({ ...player, side: ownSide })),
+    [ownSide, players]
+  );
   return (
-    <PlayerTable
-      columns={columns}
-      label="Players on your side"
-      players={players}
-      warningsOf={warningsOf}
+    <MapAndTable
+      map={
+        map === null ? null : (
+          <FortMapSection
+            columns={columns}
+            everyone={mapPlayers}
+            highlight={highlight}
+            map={map}
+            ownId={ownId}
+            players={mapPlayers}
+            sides={[ownSide]}
+            warningsOf={warningsOf}
+          />
+        )
+      }
+      table={
+        <Section title="Players">
+          <PlayerTable
+            columns={columns}
+            highlightedIds={tableIds}
+            label="Players on your side"
+            onPoint={setRowId}
+            pickedId={pickedId}
+            players={players}
+            warningsOf={warningsOf}
+          />
+        </Section>
+      }
     />
   );
 };
@@ -103,7 +142,7 @@ export const WaitingView = ({
 }: {
   map: FortMap | null;
   ownId: number | null;
-  view: Extract<BattleView, { stage: "waiting" }>;
+  view: WaitingBattle;
 }) => (
   <>
     <Facts>
@@ -114,24 +153,12 @@ export const WaitingView = ({
     <SideCard
       // More players can sign up than there are places.
       playerCount={`${view.players.length} for ${view.limits[view.ownSide]} places`}
+      side={view.ownSide}
       summary={summarize(view.players)}
       title={`Your side: ${SIDE_NAMES[view.ownSide]}`}
     />
-    <Warnings warnings={waitingWarnings(view.players, view.fort)} />
-    {map === null ? null : (
-      <FortMapSection
-        map={map}
-        ownId={ownId}
-        players={view.players.map((player) => ({
-          ...player,
-          side: view.ownSide,
-        }))}
-        sides={[view.ownSide]}
-      />
-    )}
-    <Section title="Players">
-      <WaitingPlayers fort={view.fort} players={view.players} />
-    </Section>
+    {/* <Warnings warnings={waitingWarnings(view.players, view.fort)} /> */}
+    <WaitingPlayers map={map} ownId={ownId} view={view} />
   </>
 );
 

@@ -14,6 +14,8 @@ import type { PageCollector, PostPageMessage } from "../types.ts";
 import { readFortMap } from "./read-fort-map.ts";
 import { readLiveBattle } from "./read-live-battle.ts";
 import type { RoundClock } from "./read-live-battle.ts";
+import { countRound, resumeCount } from "./shot-stats.ts";
+import type { ShotCount } from "./shot-stats.ts";
 import {
   RESULTS_WINDOW_UID,
   fortIdOf,
@@ -60,12 +62,14 @@ const watchBattle = (
   let characters: readonly FortBattleCharacter[] | undefined;
   let clock: RoundClock | undefined;
   let ownPlayerId: number | undefined;
+  let shots: { count: ShotCount; round: number } | undefined;
 
   const send = (): void => {
     if (
       characters === undefined ||
       clock === undefined ||
-      ownPlayerId === undefined
+      ownPlayerId === undefined ||
+      shots === undefined
     ) {
       return;
     }
@@ -75,6 +79,7 @@ const watchBattle = (
       fortId,
       maxFlagRounds: maxFlagRounds(),
       ownPlayerId,
+      shots: shots.count,
     });
     post({ battle, type: "fort-battle-live" });
   };
@@ -96,6 +101,8 @@ const watchBattle = (
   });
   listen(`${signal}_player_info`, (info: FortBattlePlayerInfo) => {
     ({ characters } = info);
+    const round = clock?.round ?? 0;
+    shots = { count: resumeCount(shots, characters, round), round };
     sendSoon();
   });
   listen(`${signal}_round_info`, (info: FortBattleRoundInfo) => {
@@ -104,6 +111,12 @@ const watchBattle = (
       nextRoundAt: Date.now() + info.nextroundstart,
       round: info.roundnumber,
     };
+    if (shots !== undefined) {
+      shots = {
+        count: countRound(shots.count, info.charinfo),
+        round: info.roundnumber,
+      };
+    }
     sendSoon();
   });
   listen(`${signal}_online_state`, sendSoon);
@@ -120,7 +133,7 @@ const watchWindows = (
   }
   const watchedForts = new Set<number>();
   let windows: string[] = [];
-  let finishedResults: string | undefined;
+  let finished: { fortId: number; results: string } | undefined;
 
   const sendWindows = (): void => {
     post({ type: "fort-battle-windows", windows });
@@ -138,7 +151,7 @@ const watchWindows = (
       post,
       sendMap,
       (results) => {
-        finishedResults = results;
+        finished = { fortId, results };
       }
     );
   };
@@ -154,9 +167,9 @@ const watchWindows = (
       watchFort(fortId);
     }
     // The game opens the results itself when a battle ends, without asking its server.
-    if (uid === RESULTS_WINDOW_UID && finishedResults !== undefined) {
-      post({ results: finishedResults, type: "fort-battle-finished" });
-      finishedResults = undefined;
+    if (uid === RESULTS_WINDOW_UID && finished !== undefined) {
+      post({ ...finished, type: "fort-battle-finished" });
+      finished = undefined;
     }
   });
   EventHandler.listen("WINDOW_CLOSED", (uid: string) => {

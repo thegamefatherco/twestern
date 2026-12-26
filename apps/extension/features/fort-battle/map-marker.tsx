@@ -1,4 +1,5 @@
 import type { BattleSide } from "./battle.ts";
+import { CLASS_ICON_URLS } from "./game-icon.tsx";
 import type { MapPlayer } from "./map-layout.ts";
 
 /** A cell's size in the drawing's own units; the drawing is then scaled to fit the panel. */
@@ -8,9 +9,12 @@ const MARKER_SIZE = 16;
 const MARKER_OFFSET = (CELL_SIZE - MARKER_SIZE) / 2;
 const OUTLINE_GAP = 1.5;
 const CENTER = MARKER_SIZE / 2;
+/** Smaller than the marker, so that the health stays in sight around it. */
+const ICON_SIZE = 12;
+const ICON_OFFSET = (MARKER_SIZE - ICON_SIZE) / 2;
 
 /** The sides also have their own shape, so that color isn't the only difference. */
-const SIDE_CLASSES: Readonly<Record<BattleSide, string>> = {
+export const SIDE_CLASSES: Readonly<Record<BattleSide, string>> = {
   attack: "text-side-attack",
   defense: "text-side-defense",
 };
@@ -55,33 +59,42 @@ export const MarkerShapes = ({ idPrefix }: { idPrefix: string }) => (
 
 /** One player on the grid: the shape and color of their side, filled as far as their health. */
 export const Marker = ({
+  count = 1,
   idPrefix,
   isOwn,
-  letter,
-  player: { health, maxHealth, side },
+  player: { characterClass, health, maxHealth, side },
+  scale = 1,
   x = 0,
   y = 0,
 }: {
+  /** How many players share the cell. More than one are shown as a number instead of an icon. */
+  count?: number;
   /** The same as for the drawing's `MarkerShapes`. */
   idPrefix: string;
   isOwn: boolean;
-  /** Only shown where there is room for it. */
-  letter?: string;
-  player: Pick<MapPlayer, "health" | "maxHealth" | "side">;
+  /** Left without a class in the legend, where the marker stands for a side. */
+  player: Partial<Pick<MapPlayer, "characterClass">> &
+    Pick<MapPlayer, "health" | "maxHealth" | "side">;
+  /** Grows around its middle. */
+  scale?: number;
   /** In cells. */
   x?: number;
   y?: number;
 }) => {
   const share = maxHealth > 0 ? Math.min(1, health / maxHealth) : 0;
+  const iconUrl =
+    characterClass === undefined ? undefined : CLASS_ICON_URLS[characterClass];
+  const shift = MARKER_OFFSET + CENTER * (1 - scale);
   return (
     <g
       className={SIDE_CLASSES[side]}
-      transform={`translate(${x * CELL_SIZE + MARKER_OFFSET} ${y * CELL_SIZE + MARKER_OFFSET})`}
+      transform={`translate(${x * CELL_SIZE + shift} ${y * CELL_SIZE + shift}) scale(${scale})`}
     >
       <Shape className="fill-background" side={side} />
-      <Shape className="fill-current opacity-30" side={side} />
+      {/* Pale enough for the dark icons on top; the outline carries the side's color. */}
+      <Shape className="fill-current opacity-15" side={side} />
       <rect
-        className="fill-current"
+        className="fill-current opacity-55"
         clipPath={`url(#${clipIdOf(idPrefix, side)})`}
         height={MARKER_SIZE * share}
         width={MARKER_SIZE}
@@ -96,15 +109,26 @@ export const Marker = ({
           side={side}
         />
       ) : null}
-      {letter === undefined ? null : (
+      {/* Either is only shown where there is room for it. */}
+      {iconUrl === undefined || count > 1 ? null : (
+        <image
+          className="hidden @min-[30rem]/map:block"
+          height={ICON_SIZE}
+          href={iconUrl}
+          width={ICON_SIZE}
+          x={ICON_OFFSET}
+          y={ICON_OFFSET}
+        />
+      )}
+      {count === 1 ? null : (
         <text
-          className="fill-foreground stroke-background hidden stroke-[3] text-[12px] font-bold [paint-order:stroke] @min-[612px]:block"
+          className="fill-foreground stroke-background hidden stroke-[3] text-[12px] font-bold [paint-order:stroke] @min-[30rem]/map:block"
           dominantBaseline="central"
           textAnchor="middle"
           x={CENTER}
           y={CENTER}
         >
-          {letter}
+          {count}
         </text>
       )}
     </g>

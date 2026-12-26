@@ -357,6 +357,7 @@ export interface WofObject {
 export interface West {
   gui: WestGui;
   item: WestItemUtilities;
+  storage: WestStorage;
   wof: WofObject;
 }
 
@@ -437,6 +438,13 @@ export interface Character {
   maxEnergy: number;
   energyRegen: number;
   charClass: string;
+  charSex: string;
+  /** How far below an item's level the character may be: by slot, and `all`. */
+  itemLevelRequirementDecrease: Record<string, number>;
+  /** Health points for each level, and for each point of the health skill. */
+  lifePointPerHealthSkill: number;
+  /** More health points for each point of the skill, such as for soldiers. */
+  lifePointPerHealthSkillBonus: number;
   level: number;
   experience: number;
   money: number;
@@ -483,8 +491,48 @@ export interface Premium {
   hasBonus: (name: string) => boolean;
 }
 
+/** One bonus of an item or set. */
+export interface ItemBonus {
+  /** Only with `character`: what each level of the character adds. */
+  bonus?: ItemBonus;
+  /** Only with `fortbattle`. */
+  isSector?: boolean;
+  /** Only with `job`: a job's id, or "all". */
+  job?: number | string;
+  /** The skill, the attribute or the fort battle value. */
+  name?: string;
+  /** Only with `character`: "ceil", "round" or "floatceil". */
+  roundingMethod?: string;
+  type: "attribute" | "character" | "fortbattle" | "job" | "skill" | string;
+  /** Unset on the rare bonuses without a number. */
+  value?: number;
+}
+
 export interface Item {
   name: string;
+  /** Script that runs when the item is used; empty for equipment. */
+  action: string;
+  /** Whether players can sell it on the market. Upgraded copies never can be. */
+  auctionable: boolean;
+  /** The game has an empty list in place of an object without keys. */
+  bonus: {
+    attributes: Record<string, number> | never[];
+    fortbattle: Record<string, number>;
+    fortbattlesector: Record<string, number>;
+    item: ItemBonus[];
+    skills: Record<string, number> | never[];
+  };
+  characterClass: string | null;
+  characterSex: string | null;
+  /** Only on weapons. */
+  damage: { damage_max: number; damage_min: number } | null;
+  duelLevel: number | null;
+  image: string;
+  level: number | null;
+  /** The share of the normal travel time; only on animals. */
+  speed: number | null;
+  /** What using the item does; only on things to use up. */
+  usebonus: string[] | null;
   craftitem: number;
   profession_id: number;
   item_id: number;
@@ -503,7 +551,26 @@ export interface ItemManager {
   isLoaded: () => boolean;
   get: (id: number) => Item;
   getByBaseId: (id: number) => Item;
-  getAll: () => Item[];
+  /** By base id. */
+  getAll: () => Record<string, Item>;
+}
+
+export interface ItemSet {
+  /** By the number of items worn. Each adds to the smaller numbers. */
+  bonus: Record<string, ItemBonus[]>;
+  /** Base ids. */
+  items: number[];
+  key: string;
+  name: string;
+}
+
+export interface ItemSetManager {
+  isLoaded: () => boolean;
+  getAll: () => ItemSet[];
+}
+
+export interface WestStorage {
+  ItemSetManager: ItemSetManager;
 }
 
 export interface TheWestApi {
@@ -682,7 +749,7 @@ export type SkillKey =
   | "reflex"
   | "repair"
   | "ride"
-  | "show"
+  | "shot"
   | "swim"
   | "tactic"
   | "tough"
@@ -690,6 +757,8 @@ export type SkillKey =
 
 export interface Skill<T extends SkillKey> {
   name: T;
+  /** With the points from its attribute, without bonuses. */
+  getPoints: () => number;
   getPointsWithBonus: () => number;
   getSkillPMBox: (
     id: string,
@@ -708,7 +777,8 @@ export interface Skill<T extends SkillKey> {
 
 export interface CharacterSkills {
   allSkillKeys: SkillKey[];
-  skills: Record<SkillKey, Skill<SkillKey>>;
+  /** Empty until the game has set up the character. */
+  skills: Partial<Record<SkillKey, Skill<SkillKey>>>;
   getSkill: <T extends SkillKey>(key: T) => Skill<T>;
 }
 
@@ -725,7 +795,8 @@ export type WearSlotKey =
   | "left_arm";
 
 export interface Wear {
-  wear: Record<WearSlotKey, InventoryItem>;
+  /** Only the slots with an item. */
+  wear: Partial<Record<WearSlotKey, InventoryItem>>;
   slots: string[];
   item_ids: number[];
   window: tw2gui.Window;
@@ -919,9 +990,22 @@ export interface EventHandler {
   ) => EventHandler;
 }
 
+/** A player's bonuses in a fort battle. All are 0 for the other side's players. */
+export interface FortBattleBonuses {
+  damagebonus: number;
+  defense: number;
+  /** The leadership bonus of the soldiers around the player. */
+  leadbonus: number;
+  offense: number;
+  resistance: number;
+}
+
 /** One player in a fort battle that has started. The game updates it in place each round. */
 export interface FortBattleCharacter {
+  bonusinfo: FortBattleBonuses;
   causeddamage: number;
+  /** What `shotat` refers to; not the same as `playerid`. */
+  characterid: number;
   /** -1 greenhorn, 0 adventurer, 1 duelist, 2 worker, 3 soldier. */
   characterclass: number;
   damage: { damagemax: number; damagemin: number };
@@ -977,8 +1061,19 @@ export interface FortBattlePlayerInfo {
   characters: FortBattleCharacter[];
 }
 
+/** What one player did in a round. */
+export interface FortBattleRoundAction {
+  bonusinfo: FortBattleBonuses;
+  /** The target's `characterid`; 65535 without a shot. */
+  shotat: number;
+  /** 0 for a miss, 65535 when the target passed out. */
+  shotdmg: number;
+}
+
 /** Signaled as `fort_battle_<fort id>_received_round_info`. */
 export interface FortBattleRoundInfo {
+  /** What each player did, in the order of `FortBattlePlayerInfo.characters`. */
+  charinfo: FortBattleRoundAction[];
   flagroundcounter: number;
   /** Milliseconds until the next round. */
   nextroundstart: number;

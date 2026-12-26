@@ -7,6 +7,10 @@ import {
   fortBattleWindowsMessageSchema,
 } from "./fort-battle/messages.ts";
 import { gameCallMessageSchema } from "./game-calls/messages.ts";
+import {
+  gearMessageSchema,
+  itemCatalogMessageSchema,
+} from "./items/messages.ts";
 import { playerMessageSchema } from "./player/messages.ts";
 import { tasksMessageSchema } from "./tasks/messages.ts";
 
@@ -21,6 +25,8 @@ export const pageMessageSchema = z.discriminatedUnion("type", [
   fortBattleMapMessageSchema,
   fortBattleWindowsMessageSchema,
   gameCallMessageSchema,
+  gearMessageSchema,
+  itemCatalogMessageSchema,
   playerMessageSchema,
   tasksMessageSchema,
 ]);

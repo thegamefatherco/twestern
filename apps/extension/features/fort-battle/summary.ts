@@ -1,6 +1,7 @@
 import { distanceTo } from "./battle.ts";
 import type { MapPoint, WaitingPlayer } from "./battle.ts";
-import type { LiveBattle, LivePlayer } from "./messages.ts";
+import type { LivePlayer } from "./messages.ts";
+import type { BattleRound } from "./replay.ts";
 
 /** Below this share of their health, a player is worth a warning. */
 const LOW_HEALTH_SHARE = 0.5;
@@ -63,6 +64,10 @@ export const summarize = (players: readonly Fighter[]): SideSummary => ({
   maxHealth: sumOf(players, (player) => player.maxHealth),
 });
 
+/** Whether a player is still in the battle. */
+export const isStanding = ({ health }: Pick<Fighter, "health">): boolean =>
+  health > 0;
+
 /** What is wrong with one player, shown next to their name. */
 export type PlayerWarning = "away" | "low-health";
 
@@ -124,7 +129,7 @@ export const waitingWarnings = (
 export const liveWarnings = ({
   ownSide,
   players,
-}: LiveBattle): BattleWarning[] =>
+}: Pick<BattleRound, "ownSide" | "players">): BattleWarning[] =>
   toWarning(
     "offline",
     players.filter(

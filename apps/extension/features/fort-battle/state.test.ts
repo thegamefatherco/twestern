@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import type { LiveBattle } from "./messages.ts";
 import type { BattleReading } from "./read-calls.ts";
 import { LIVE_PLAYER, WAITING_PLAYER } from "./sample.ts";
-import { currentWindow, updateFortBattles } from "./state.ts";
+import { currentWindow, replayOf, updateFortBattles } from "./state.ts";
 import type {
   BattleView,
   FortBattlesChange,
@@ -23,6 +23,7 @@ const WAITING: BattleReading = {
   uid: UID,
 };
 const BATTLE: LiveBattle = {
+  countedFromRound: 1,
   flagRounds: 0,
   fortId: 12,
   maxFlagRounds: 5,
@@ -30,6 +31,7 @@ const BATTLE: LiveBattle = {
   ownSide: "attack",
   players: [LIVE_PLAYER],
   round: 1,
+  shots: [],
 };
 
 const windows = (...uids: string[]): FortBattlesChange => ({
@@ -107,6 +109,37 @@ test("results cover the battle until their window is closed", () => {
   expect(
     currentView(updateFortBattles(open, { type: "results-list" }))?.stage
   ).toBe("waiting");
+});
+
+test("records a battle's rounds, and shows them with its results", () => {
+  const map = { cells: ["a", "b"], height: 1, labels: { a: "N1" }, width: 2 };
+  const past: FortBattlesChange = {
+    results: { outcome: null, players: [] },
+    type: "results",
+  };
+  const finished = run(
+    windows(UID),
+    { fortId: 12, map, type: "fort-map" },
+    { battle: BATTLE, type: "live" },
+    { battle: { ...BATTLE, nextRoundAt: 2000, round: 2 }, type: "live" },
+    windows(UID, "cemetery"),
+    {
+      fortId: 12,
+      results: { outcome: "FLAGLOST", players: [] },
+      type: "finished",
+    }
+  );
+  const [battle, results] = finished;
+  expect(battle?.view).toMatchObject({ nextRoundAt: 2000, stage: "live" });
+  expect(results).toMatchObject({ map, view: { stage: "results" } });
+  const replay = replayOf(results?.view ?? null);
+  expect(replay?.rounds.map(({ round }) => round)).toEqual([1, 2]);
+
+  // Another battle from the cemetery's list has nothing to do with the recorded one.
+  const other = currentWindow(updateFortBattles(finished, past));
+  expect(other?.view?.stage).toBe("results");
+  expect(other?.map).toBeUndefined();
+  expect(replayOf(other?.view ?? null)).toBeNull();
 });
 
 test("shows nothing for a fort without a battle", () => {

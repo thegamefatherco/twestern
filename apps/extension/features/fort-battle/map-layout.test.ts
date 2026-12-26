@@ -3,9 +3,12 @@ import { expect, test } from "bun:test";
 import type { FortMap } from "./battle.ts";
 import {
   cellOfPlayer,
+  gridLines,
+  moveLines,
   occupiedCells,
   sectorBorders,
   sectorLabels,
+  sectorNameAt,
   stepFrom,
 } from "./map-layout.ts";
 import { LIVE_PLAYER } from "./sample.ts";
@@ -77,4 +80,29 @@ test("steps through the players both ways, and starts over at the end", () => {
   expect(stepFrom(occupied, last, 1)).toBe(first);
   expect(stepFrom(occupied, first, -1)).toBe(last);
   expect(stepFrom([], undefined, 1)).toBeUndefined();
+});
+
+test("draws the grid between the cells, but not around it", () => {
+  expect(gridLines(MAP, 10)).toBe("M10 0v20M20 0v20M0 10h30");
+});
+
+test("draws moves from middle to middle, and skips those off the grid", () => {
+  const move = { playerId: 1, side: "attack" as const };
+  expect(
+    moveLines(
+      MAP,
+      [
+        { ...move, from: 0, to: 5 },
+        { ...move, from: 0, to: 6 },
+      ],
+      10
+    )
+  ).toBe("M5 5L25 15");
+});
+
+test("knows the sector of a cell", () => {
+  expect(sectorNameAt(MAP, 0)).toBe("TA");
+  expect(sectorNameAt(MAP, 5)).toBe("N1");
+  expect(sectorNameAt(MAP, 6)).toBeUndefined();
+  expect(sectorNameAt(MAP, null)).toBeUndefined();
 });

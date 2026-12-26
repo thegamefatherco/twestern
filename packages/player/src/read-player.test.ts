@@ -8,6 +8,7 @@ import { playerSnapshotSchema } from "./snapshot-schema.ts";
 
 const character: Character = {
   charClass: "worker",
+  charSex: "female",
   deposit: 900,
   duelLevel: 12,
   energy: 40,
@@ -16,7 +17,10 @@ const character: Character = {
   getMinExperience: () => 1000,
   health: 80,
   homeTown: { town_id: 7, x: 1, y: 2 },
+  itemLevelRequirementDecrease: { all: 0 },
   level: 20,
+  lifePointPerHealthSkill: 10,
+  lifePointPerHealthSkillBonus: 0,
   maxEnergy: 100,
   maxHealth: 160,
   money: 55,

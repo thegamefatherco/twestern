@@ -16,6 +16,27 @@
   --color-side-defense: var(--side-defense);
 }
 
+/*
+ * The players of both sides in one table. On the cells, and never see-through: the names stay in
+ * place while the other columns scroll below them.
+ */
+tr[data-side="attack"] {
+  --side: var(--side-attack);
+}
+
+tr[data-side="defense"] {
+  --side: var(--side-defense);
+}
+
+tr[data-side] > * {
+  background-color: color-mix(in srgb, var(--side) 12%, var(--background));
+}
+
+tr[data-side]:hover > *,
+tr[data-side][data-state="selected"] > * {
+  background-color: color-mix(in srgb, var(--side) 38%, var(--background));
+}
+
 body {
   min-width: 0;
 }

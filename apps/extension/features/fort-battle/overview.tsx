@@ -1,5 +1,5 @@
+import { FlagIcon } from "@phosphor-icons/react/Flag";
 import { EmptyState } from "@western/ui/components/empty-state";
-import { Flag } from "lucide-react";
 
 import type { FortMap } from "./battle.ts";
 import { LiveView } from "./live-view.tsx";
@@ -24,7 +24,7 @@ export const Overview = ({
       return (
         <EmptyState
           description="Open a fort battle in the game, or the results of a past one, and it shows up here."
-          icon={Flag}
+          icon={FlagIcon}
           title="No fort battle open"
         />
       );
@@ -39,16 +39,30 @@ export const Overview = ({
       return (
         <EmptyState
           description="The players show up once the game is connected to the battle."
-          icon={Flag}
+          icon={FlagIcon}
           title="The battle has started"
         />
       );
     }
     case "live": {
-      return <LiveView battle={view.battle} map={map} ownId={ownId} />;
+      return (
+        <LiveView
+          map={map}
+          nextRoundAt={view.nextRoundAt}
+          ownId={ownId}
+          replay={view.replay}
+        />
+      );
     }
     case "results": {
-      return <ResultsView results={view.results} />;
+      return (
+        <ResultsView
+          map={map}
+          ownId={ownId}
+          replay={view.replay ?? null}
+          results={view.results}
+        />
+      );
     }
     default: {
       // A new stage fails type-checking here until it has a case.

@@ -33,6 +33,15 @@ export const TOOLS: readonly [Tool, ...Tool[]] = [
   },
   {
     component: lazy(async () => {
+      const { ItemsTool } = await import("./items/tool.tsx");
+      return { default: ItemsTool };
+    }),
+    description: "The best outfit for your stats or a fort battle.",
+    id: "items",
+    label: "Items",
+  },
+  {
+    component: lazy(async () => {
       const { AlertsTool } = await import("./alerts/tool.tsx");
       return { default: AlertsTool };
     }),

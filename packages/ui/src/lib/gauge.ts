@@ -7,9 +7,11 @@ export interface GaugeValue {
   value: number;
 }
 
-/** "1,130 / 2,860" */
-export const gaugeText = ({ max, value }: GaugeValue): string =>
-  `${formatNumber(value)} / ${formatNumber(max)}`;
+/** "1,130 / 2,860", or shorter with another format. */
+export const gaugeText = (
+  { max, value }: GaugeValue,
+  format: (value: number) => string = formatNumber
+): string => `${format(value)} / ${format(max)}`;
 
 /** How full it is, from 0 to 100; 0 while the maximum is unknown. */
 export const gaugePercent = ({ max, value }: GaugeValue): number =>

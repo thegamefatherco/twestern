@@ -1,33 +1,52 @@
-import { gaugeText } from "@western/ui/lib/gauge";
 import { capitalize } from "@western/ui/lib/text";
-import { memo, useId, useMemo, useState } from "react";
+import { cn } from "@western/ui/lib/utils";
+import { memo, useId, useMemo } from "react";
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 
+import { useStorageItem } from "@/core/use-storage-item";
+
 import { SIDE_NAMES, Section } from "./battle-parts.tsx";
+import { BATTLE_SIDES } from "./battle.ts";
 import type { BattleSide, FortMap } from "./battle.ts";
+import { CLASS_ICON_URLS, ClassIcon } from "./game-icon.tsx";
 import {
   cellOfPlayer,
+  gridLines,
+  moveLines,
   occupiedCells,
   pointOf,
   sectorBorders,
   sectorLabels,
+  sectorNameAt,
   stepFrom,
 } from "./map-layout.ts";
 import type { MapPlayer, OccupiedCell } from "./map-layout.ts";
-import { CELL_SIZE, Marker, MarkerShapes } from "./map-marker.tsx";
+import {
+  CELL_SIZE,
+  Marker,
+  MarkerShapes,
+  SIDE_CLASSES,
+} from "./map-marker.tsx";
+import { MapSwitches } from "./map-switches.tsx";
+import { PlayerDetails } from "./player-details.tsx";
+import type { PlayerColumn } from "./player-table.tsx";
+import type { Move } from "./replay.ts";
+import { fortMapOptionsItem } from "./storage.ts";
+import type { PlayerWarning } from "./summary.ts";
+import type { Highlight } from "./use-highlight.ts";
+
+const SWITCHES_BEFORE = ["hasLabels", "hasGrid"] as const;
+const SWITCHES = [...SWITCHES_BEFORE, "hasMoves"] as const;
 
 /** In the drawing's units, like the size of a cell. */
 const LABEL_SIZE = 18;
 /** How wide a bold letter is, as a share of its height. */
 const LETTER_WIDTH = 0.7;
 
-const CLASS_LETTERS: Readonly<Record<string, string>> = {
-  adventurer: "A",
-  duelist: "D",
-  greenhorn: "G",
-  soldier: "S",
-  worker: "W",
-};
+/** How much larger the marker is that stands out. */
+const HIGHLIGHT_SCALE = 1.6;
+/** The map is never higher than this share of the window, so that all of it is in view. */
+const MAX_HEIGHT = "75dvh";
 
 /** The arrow keys go from player to player, row by row. */
 const KEY_STEPS: Readonly<Record<string, -1 | 1>> = {
@@ -37,38 +56,71 @@ const KEY_STEPS: Readonly<Record<string, -1 | 1>> = {
   ArrowUp: -1,
 };
 
-/** The sectors, which stay the same for the whole battle. */
-const Sectors = memo(({ map }: { map: FortMap }) => (
-  <>
-    <path
-      className="stroke-foreground/35 fill-none stroke-[1.5]"
-      d={sectorBorders(map, CELL_SIZE)}
-      strokeLinecap="square"
-    />
-    {sectorLabels(map).map(({ room, text, x, y }) => (
-      <text
-        className="fill-muted-foreground font-medium"
-        dominantBaseline="central"
-        fontSize={Math.min(
-          LABEL_SIZE,
-          (room * CELL_SIZE) / (text.length * LETTER_WIDTH)
-        )}
-        key={`${x}-${y}`}
-        textAnchor="middle"
-        x={x * CELL_SIZE}
-        y={y * CELL_SIZE}
-      >
-        {text}
-      </text>
-    ))}
-  </>
-));
+/** The grid and the sectors, which stay the same for the whole battle. */
+const Sectors = memo(
+  ({
+    hasGrid,
+    hasLabels,
+    map,
+  }: {
+    hasGrid: boolean;
+    hasLabels: boolean;
+    map: FortMap;
+  }) => (
+    <>
+      {hasGrid ? (
+        <path
+          className="stroke-foreground/12 fill-none"
+          d={gridLines(map, CELL_SIZE)}
+        />
+      ) : null}
+      <path
+        className="stroke-foreground/45 fill-none stroke-[1.5]"
+        d={sectorBorders(map, CELL_SIZE)}
+        strokeLinecap="square"
+      />
+      {hasLabels
+        ? sectorLabels(map).map(({ room, text, x, y }) => (
+            <text
+              className="fill-muted-foreground font-medium"
+              dominantBaseline="central"
+              fontSize={Math.min(
+                LABEL_SIZE,
+                (room * CELL_SIZE) / (text.length * LETTER_WIDTH)
+              )}
+              key={`${x}-${y}`}
+              textAnchor="middle"
+              x={x * CELL_SIZE}
+              y={y * CELL_SIZE}
+            >
+              {text}
+            </text>
+          ))
+        : null}
+    </>
+  )
+);
 Sectors.displayName = "Sectors";
 
-const letterOf = ({ players }: OccupiedCell): string | undefined =>
-  players.length > 1
-    ? String(players.length)
-    : CLASS_LETTERS[players[0].characterClass];
+/** From where to where players went in the round, under their markers. */
+const Moves = memo(({ map, moves }: { map: FortMap; moves: readonly Move[] }) =>
+  BATTLE_SIDES.map((side) => (
+    <path
+      className={cn(
+        "fill-none stroke-current stroke-[2.5] opacity-70",
+        SIDE_CLASSES[side]
+      )}
+      d={moveLines(
+        map,
+        moves.filter((move) => move.side === side),
+        CELL_SIZE
+      )}
+      key={side}
+      strokeLinecap="round"
+    />
+  ))
+);
+Moves.displayName = "Moves";
 
 const Markers = memo(
   ({
@@ -87,9 +139,9 @@ const Markers = memo(
       return (
         <Marker
           idPrefix={idPrefix}
+          count={entry.players.length}
           isOwn={player.id === ownId}
           key={player.id}
-          letter={letterOf(entry)}
           player={player}
           {...pointOf(map, entry.cell)}
         />
@@ -97,43 +149,6 @@ const Markers = memo(
     })
 );
 Markers.displayName = "Markers";
-
-const PlayerDetails = ({
-  isOwn,
-  player,
-  sector,
-}: {
-  isOwn: boolean;
-  player: MapPlayer;
-  sector: string | undefined;
-}) => {
-  const { characterClass, damage, health, isOnline, level, maxHealth, town } =
-    player;
-  const place = [
-    SIDE_NAMES[player.side],
-    ...(sector === undefined ? [] : [sector]),
-    ...(isOnline === false ? ["Offline"] : []),
-  ];
-  const facts = [
-    `${capitalize(characterClass)}, level ${level}`,
-    `${gaugeText({ max: maxHealth, value: health })} health`,
-    `${damage.min}–${damage.max} damage`,
-    ...(town === null ? [] : [town]),
-  ];
-  return (
-    <p>
-      <span className="font-medium">
-        {player.name}
-        {isOwn ? " (you)" : null}
-      </span>{" "}
-      · {place.join(" · ")}
-      <br />
-      <span className="text-muted-foreground tabular-nums">
-        {facts.join(" · ")}
-      </span>
-    </p>
-  );
-};
 
 const LegendItem = ({
   children,
@@ -184,11 +199,15 @@ const Legend = ({
       </LegendItem>
     )}
     <li>The fuller a marker, the more health</li>
-    <li className="hidden @min-[612px]:block">
-      {Object.entries(CLASS_LETTERS)
-        .map(([name, letter]) => `${letter} ${name}`)
-        .join(", ")}
-    </li>
+    {Object.keys(CLASS_ICON_URLS).map((name) => (
+      <li
+        className="hidden items-center gap-1 @min-[30rem]/map:flex"
+        key={name}
+      >
+        <ClassIcon characterClass={name} isDecorative />
+        {capitalize(name)}
+      </li>
+    ))}
   </ul>
 );
 
@@ -203,37 +222,73 @@ const cellAt = (
   return y * width + x;
 };
 
+/** Before a battle, nobody has moved or shot yet. */
+const NO_MOVES: readonly Move[] = [];
+const noText = (): string => "";
+
 /** The fort's grid with everyone on it, and the details of whoever is pointed at or picked. */
-export const FortMapSection = ({
+export const FortMapSection = <T extends MapPlayer>({
+  columns,
+  controls,
+  everyone,
+  highlight,
   map,
+  moves,
   ownId,
   players,
+  roundTextOf = noText,
   sides,
+  warningsOf,
 }: {
+  /** Those of the table of the same players, for the details. */
+  columns: readonly PlayerColumn<T>[];
+  /** Goes right below the map. */
+  controls?: ReactNode;
+  /** Those the table can point at, including players who aren't on the map. */
+  everyone: readonly T[];
+  /** Shared with the table of the same players. */
+  highlight: Highlight;
   map: FortMap;
+  /** Left out before the battle. Keep the same array between renders. */
+  moves?: readonly Move[];
   /** The user's own player; `null` when unknown. */
   ownId: number | null;
-  /** Those to show; the ones without a place on the grid are left out. */
-  players: readonly MapPlayer[];
+  /** Those to show; the ones without a place on the grid are left out. Keep the same array between renders. */
+  players: readonly T[];
+  /** What a player did in the round; empty for nothing. */
+  roundTextOf?: (playerId: number) => string;
   /** The sides the game tells about. */
   sides: readonly BattleSide[];
+  warningsOf: (player: T) => readonly PlayerWarning[];
 }) => {
   const idPrefix = useId();
-  const [pointedCell, setPointedCell] = useState<number | null>(null);
-  // By player, not by cell: the selection follows them from round to round.
-  const [pickedId, setPickedId] = useState<number | null>(null);
+  const options = useStorageItem(fortMapOptionsItem);
+  const { pickedId, pointedCell, rowId, setPickedId, setPointedCell } =
+    highlight;
   const occupied = useMemo(
     () => occupiedCells(map, players, ownId),
     [map, ownId, players]
   );
 
   const picked = cellOfPlayer(occupied, pickedId);
-  const shown = occupied.find(({ cell }) => cell === pointedCell) ?? picked;
-  const shownPoint = shown === undefined ? null : pointOf(map, shown.cell);
+  // Looked up again: the players may have moved since they were pointed at.
+  const pointed = cellOfPlayer(occupied, pointedCell?.players[0].id ?? null);
+  // Whoever passed out has a row in the table, but no marker on the map.
+  const ofRow = everyone.find(({ id }) => id === rowId);
+  const shown =
+    ofRow === undefined
+      ? (pointed ?? picked)
+      : cellOfPlayer(occupied, ofRow.id);
+  const detailed: readonly T[] =
+    ofRow === undefined ? (shown?.players ?? []) : [ofRow];
   const own = cellOfPlayer(occupied, ownId)?.players[0];
 
   const pick = (entry: OccupiedCell | undefined): void => {
     setPickedId(entry?.players[0].id ?? null);
+  };
+  const entryAt = (event: MouseEvent): OccupiedCell | undefined => {
+    const cell = cellAt(map, event);
+    return occupied.find((entry) => entry.cell === cell);
   };
   const onKeyDown = (event: KeyboardEvent): void => {
     const step = KEY_STEPS[event.key];
@@ -246,15 +301,18 @@ export const FortMapSection = ({
 
   return (
     <Section title="Map">
-      <div className="@container flex flex-col gap-2">
+      <div className="@container/map flex flex-col gap-2">
+        <MapSwitches
+          options={options}
+          shown={moves === undefined ? SWITCHES_BEFORE : SWITCHES}
+        />
         <button
           aria-label="Map of the fort. Use the arrow keys to go from player to player."
-          className="focus-visible:ring-ring block w-full cursor-default border outline-none focus-visible:ring-2"
+          className="focus-visible:ring-ring mx-auto block w-full cursor-default border outline-none focus-visible:ring-2"
           onClick={(event) => {
             // Enter and Space click too, but nowhere in particular.
             if (event.detail > 0) {
-              const cell = cellAt(map, event);
-              pick(occupied.find((entry) => entry.cell === cell));
+              pick(entryAt(event));
             }
           }}
           onKeyDown={onKeyDown}
@@ -262,48 +320,71 @@ export const FortMapSection = ({
             setPointedCell(null);
           }}
           onPointerMove={(event) => {
-            setPointedCell(cellAt(map, event));
+            setPointedCell(entryAt(event) ?? null);
+          }}
+          style={{
+            maxWidth: `calc(${MAX_HEIGHT} * ${map.width / map.height})`,
           }}
           type="button"
         >
           <svg
             aria-hidden
-            className="block w-full"
+            className="block w-full overflow-visible"
             viewBox={`0 0 ${map.width * CELL_SIZE} ${map.height * CELL_SIZE}`}
           >
             <MarkerShapes idPrefix={idPrefix} />
-            <Sectors map={map} />
-            {shownPoint === null ? null : (
-              <rect
-                className="fill-foreground/20"
-                height={CELL_SIZE * 2}
-                rx={4}
-                width={CELL_SIZE * 2}
-                x={(shownPoint.x - 0.5) * CELL_SIZE}
-                y={(shownPoint.y - 0.5) * CELL_SIZE}
+            <Sectors
+              hasGrid={options?.hasGrid === true}
+              hasLabels={options?.hasLabels === true}
+              map={map}
+            />
+            {/* From the table, one marker among many is hard to find: the others step back. */}
+            <g
+              className={cn(
+                "transition-opacity motion-reduce:transition-none",
+                ofRow !== undefined && shown !== undefined && "opacity-25"
+              )}
+            >
+              {options?.hasMoves === true ? (
+                <Moves map={map} moves={moves ?? NO_MOVES} />
+              ) : null}
+              <Markers
+                idPrefix={idPrefix}
+                map={map}
+                occupied={occupied}
+                ownId={ownId}
+              />
+            </g>
+            {shown === undefined ? null : (
+              <Marker
+                count={shown.players.length}
+                idPrefix={idPrefix}
+                isOwn={shown.players[0].id === ownId}
+                player={shown.players[0]}
+                scale={HIGHLIGHT_SCALE}
+                {...pointOf(map, shown.cell)}
               />
             )}
-            <Markers
-              idPrefix={idPrefix}
-              map={map}
-              occupied={occupied}
-              ownId={ownId}
-            />
           </svg>
         </button>
-        {/* Always as high, so that the tables below don't jump. */}
-        <output className="flex h-24 flex-col gap-1 overflow-y-auto border p-2 text-xs">
-          {shown === undefined ? (
+        {controls}
+        {/* Always as high, so that what is below doesn't jump. */}
+        <output className="flex h-56 flex-col gap-3 overflow-y-auto border p-2 text-xs @min-[30rem]/map:h-44">
+          {detailed.length === 0 ? (
             <span className="text-muted-foreground">
-              Point at a player to see who it is. Click to keep them here.
+              Point at a player on the map or in the table to see who it is.
+              Click one on the map to keep them here.
             </span>
           ) : (
-            shown.players.map((player) => (
+            detailed.map((player) => (
               <PlayerDetails
+                columns={columns}
                 isOwn={player.id === ownId}
                 key={player.id}
                 player={player}
-                sector={map.labels[map.cells[shown.cell] ?? ""]}
+                roundText={roundTextOf(player.id)}
+                sector={sectorNameAt(map, player.cell)}
+                warnings={warningsOf(player)}
               />
             ))
           )}

@@ -12,7 +12,7 @@ Bun workspaces and Turborepo. Use Bun 1.4.3: older versions fail on `bun install
 - `packages/proxy`: patches `XMLHttpRequest` and `fetch` in the game's page; holds the list of markets.
 - `packages/player`: the player's schema, reader and card. `packages/types`: types of the game's globals, written by hand.
 - `packages/ui`: shadcn/ui on Base UI, not Radix. Add components with `npx shadcn@latest add <name> -c packages/ui`. Also our own shared parts: `Gauge`, `Fact`, `EmptyState`, and `lib/text.ts` for numbers and words.
-- `packages/inventory`: empty.
+- `packages/inventory`: the game's items and sets, and the search for the best outfit.
 - `fixtures`: the game's own script and item data. Large files: search them, don't read them whole.
 
 ## Commands

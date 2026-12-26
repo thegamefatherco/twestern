@@ -20,23 +20,36 @@ export const WAITING_PLAYER: WaitingPlayer = {
 };
 
 export const LIVE_PLAYER: LivePlayer = {
+  biggestHit: null,
   cell: 14,
   characterClass: "soldier",
   damage: { max: 90, min: 40 },
   damageDealt: 0,
   health: 900,
+  hits: 0,
   id: 1,
   isOnline: true,
+  lastHit: null,
+  leadership: 12.5,
   level: 100,
   maxHealth: 1000,
+  misses: 0,
   name: "Ada",
   side: "attack",
   town: "Dry Gulch",
 };
 
 export const GAME_CHARACTER: FortBattleCharacter = {
+  bonusinfo: {
+    damagebonus: 1,
+    defense: 30,
+    leadbonus: 12.5,
+    offense: 40,
+    resistance: 5,
+  },
   causeddamage: 120,
   characterclass: 3,
+  characterid: 0,
   damage: { damagemax: 90, damagemin: 40 },
   health: 900,
   healthmax: 1000,

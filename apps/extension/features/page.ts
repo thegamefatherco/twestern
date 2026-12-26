@@ -1,5 +1,6 @@
 import { collectFortBattles } from "./fort-battle/page.ts";
 import { captureGameCalls } from "./game-calls/page.ts";
+import { collectItems } from "./items/page.ts";
 import { collectPlayer } from "./player/page.ts";
 import { collectTasks } from "./tasks/page.ts";
 import type { PageCollector } from "./types.ts";
@@ -11,6 +12,7 @@ import type { PageCollector } from "./types.ts";
 export const PAGE_COLLECTORS: readonly PageCollector[] = [
   captureGameCalls,
   collectFortBattles,
+  collectItems,
   collectPlayer,
   collectTasks,
 ];

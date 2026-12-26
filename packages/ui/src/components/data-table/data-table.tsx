@@ -41,6 +41,10 @@ import * as React from "react";
 
 const RESULT_STATUS_DELAY_MS = 500;
 
+type GetRowProps<TData> = (
+  row: TData
+) => React.ComponentProps<"tr"> & Record<`data-${string}`, string | undefined>;
+
 interface DataTableProps<
   TData extends RowData,
 > extends React.ComponentProps<"div"> {
@@ -48,6 +52,8 @@ interface DataTableProps<
   actionBar?: React.ReactNode;
   /** Not in Dice UI: hides the page controls, for a table that shows all rows at once. */
   hasPagination?: boolean;
+  /** Not in Dice UI: more props for each row, such as to color it. Keep the same function between renders. */
+  getRowProps?: GetRowProps<TData>;
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
   stickyHeader?: boolean;
 }
@@ -56,6 +62,7 @@ export function DataTable<TData extends RowData>({
   table,
   actionBar,
   hasPagination = true,
+  getRowProps,
   onEscapeKeyDown,
   stickyHeader = false,
   children,
@@ -143,7 +150,7 @@ export function DataTable<TData extends RowData>({
           aria-busy={status === "loading" || status === "refreshing"}
         >
           <DataTableHeader table={table} stickyHeader={stickyHeader} />
-          <DataTableBody table={table} />
+          <DataTableBody table={table} getRowProps={getRowProps} />
         </DataTableLayout>
       </div>
       <DataTableResultStatus table={table} />
@@ -259,10 +266,12 @@ function getCellClassName(pinned: ColumnPinningPosition) {
 
 interface DataTableBodyProps<TData extends RowData> {
   table: ReactTable<DataTableFeatures, TData, unknown>;
+  getRowProps?: GetRowProps<TData>;
 }
 
 function DataTableBody<TData extends RowData>({
   table,
+  getRowProps,
 }: DataTableBodyProps<TData>) {
   const { rows } = table.getRowModel();
   const leafColumns = table.getAllLeafColumns();
@@ -304,7 +313,12 @@ function DataTableBody<TData extends RowData>({
       className={cn(bodyClassName, status === "error" && "opacity-60")}
     >
       {rows.map((row) => (
-        <DataTableRow key={row.id} row={row} leafColumns={leafColumns} />
+        <DataTableRow
+          key={row.id}
+          row={row}
+          leafColumns={leafColumns}
+          getRowProps={getRowProps}
+        />
       ))}
     </TableBody>
   );
@@ -451,6 +465,7 @@ function DataTableActionBar<TData extends RowData>({
 interface DataTableRowProps<TData extends RowData> {
   row: Row<DataTableFeatures, TData>;
   leafColumns: Column<DataTableFeatures, TData>[];
+  getRowProps?: GetRowProps<TData>;
 }
 
 const DataTableRow = React.memo(DataTableRowImpl) as typeof DataTableRowImpl;
@@ -458,6 +473,7 @@ const DataTableRow = React.memo(DataTableRowImpl) as typeof DataTableRowImpl;
 function DataTableRowImpl<TData extends RowData>({
   row,
   leafColumns: _leafColumns,
+  getRowProps,
 }: DataTableRowProps<TData>) {
   // Re-renders on `leafColumns` changes; React Compiler would otherwise skip the unused prop.
   "use no memo";
@@ -481,6 +497,7 @@ function DataTableRowImpl<TData extends RowData>({
           <TableRow
             data-state={isSelected ? "selected" : undefined}
             className="group/row"
+            {...getRowProps?.(row.original)}
           >
             {cells.map((cell) => (
               <DataTableCell

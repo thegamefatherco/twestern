@@ -1,6 +1,8 @@
 import type { BattleResults, FortMap } from "./battle.ts";
 import type { LiveBattle } from "./messages.ts";
 import type { BattleReading } from "./read-calls.ts";
+import { recordRound } from "./replay.ts";
+import type { BattleReplay } from "./replay.ts";
 import { RESULTS_WINDOW_UID, fortIdOf } from "./window-uid.ts";
 
 type Reading<T extends BattleReading["type"]> = Omit<
@@ -16,8 +18,10 @@ export type BattleView =
   | ({ stage: "waiting" } & Reading<"waiting">)
   /** The battle runs, but the game hasn't received its players yet. */
   | { stage: "connecting" }
-  | { battle: LiveBattle; stage: "live" }
-  | { results: BattleResults; stage: "results" };
+  /** The battle itself is the last round of its replay. */
+  | { nextRoundAt: number; replay: BattleReplay; stage: "live" }
+  /** With a replay when the battle ended while its window was open. */
+  | { replay?: BattleReplay; results: BattleResults; stage: "results" };
 
 export interface BattleWindow {
   /** The fort's grid, once the game has it. */
@@ -34,7 +38,9 @@ export type FortBattlesChange =
   | BattleReading
   | { type: "windows"; uids: readonly string[] }
   | { battle: LiveBattle; type: "live" }
-  | { fortId: number; map: FortMap; type: "fort-map" };
+  | { fortId: number; map: FortMap; type: "fort-map" }
+  /** The results of a battle that just ended. */
+  | { fortId: number; results: BattleResults; type: "finished" };
 
 /** Changes one window's view. A window that is already closed stays closed. */
 const withView = (
@@ -52,6 +58,37 @@ const withWindows = (
 ): FortBattlesState =>
   uids.map(
     (uid) => state.find((open) => open.uid === uid) ?? { uid, view: null }
+  );
+
+/** The signals don't say whether it is a maneuver, so this takes the fort's last window. */
+const windowOfFort = (
+  state: FortBattlesState,
+  fortId: number
+): BattleWindow | undefined =>
+  state.findLast((open) => fortIdOf(open.uid) === fortId);
+
+/** Shows one battle's results, with what was recorded of it. */
+const withResults = (
+  state: FortBattlesState,
+  results: BattleResults,
+  /** Left out for a battle from the cemetery's list. */
+  recorded?: BattleWindow
+): FortBattlesState =>
+  state.map((open) =>
+    open.uid === RESULTS_WINDOW_UID
+      ? {
+          map: recorded?.map,
+          uid: open.uid,
+          view: {
+            replay:
+              recorded?.view?.stage === "live"
+                ? recorded.view.replay
+                : undefined,
+            results,
+            stage: "results",
+          },
+        }
+      : open
   );
 
 /** Works out the next state of a server's fort battle windows. */
@@ -87,12 +124,16 @@ export const updateFortBattles = (
       return withView(state, change.uid, () => null);
     }
     case "live": {
-      // The signals don't say whether it is a maneuver, so the last window of the fort gets it.
       const { battle } = change;
-      const uid = state.findLast(
-        (open) => fortIdOf(open.uid) === battle.fortId
-      )?.uid;
-      return withView(state, uid, () => ({ battle, stage: "live" }));
+      const uid = windowOfFort(state, battle.fortId)?.uid;
+      return withView(state, uid, (view) => ({
+        nextRoundAt: battle.nextRoundAt,
+        replay: recordRound(
+          view?.stage === "live" ? view.replay : undefined,
+          battle
+        ),
+        stage: "live",
+      }));
     }
     case "fort-map": {
       // A battle and a maneuver at the same fort have the same grid.
@@ -102,11 +143,11 @@ export const updateFortBattles = (
       );
     }
     case "results": {
-      const { results } = change;
-      return withView(state, RESULTS_WINDOW_UID, () => ({
-        results,
-        stage: "results",
-      }));
+      return withResults(state, change.results);
+    }
+    case "finished": {
+      const { fortId, results } = change;
+      return withResults(state, results, windowOfFort(state, fortId));
     }
     case "results-list": {
       return withView(state, RESULTS_WINDOW_UID, () => null);
@@ -122,3 +163,9 @@ export const updateFortBattles = (
 /** The window opened last, of those with something to show. */
 export const currentWindow = (state: FortBattlesState): BattleWindow | null =>
   state.findLast((open) => open.view !== null) ?? null;
+
+/** What was recorded of the battle a view shows; `null` without a recording. */
+export const replayOf = (view: BattleView | null): BattleReplay | null =>
+  view?.stage === "live" || view?.stage === "results"
+    ? (view.replay ?? null)
+    : null;

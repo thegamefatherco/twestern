@@ -11,13 +11,17 @@ The extension keeps its data in `browser.storage.local`, through [WXT storage](h
 | --- | --- | --- | --- |
 | `local:players` | The last player seen | `Record<host, PlayerSnapshot>` | Background |
 | `local:tasks` | The queue and job motivations | `Record<host, TasksState>` | Background |
-| `session:fort-battles` | The open fort battle windows, what each shows and the fort's grid | `Record<host, FortBattlesState>` | Background |
+| `local:gear` | The character without equipment, and what it owns and wears | `Record<host, StoredGear>` | Background |
+| `local:item-finder` | What the user looks for in the Items tool | `Record<host, FinderChoices>` | Items tool |
+| `session:item-catalogs` | The items and sets of the last two markets, over 2 MB each | `Record<market, StoredCatalog>` | Background |
+| `local:fort-map-options` | What the user shows on the fort's map | `FortMapOptions` | Fort battle tool |
+| `session:fort-battles` | The open fort battle windows, what each shows, the fort's grid and the recorded rounds: about 0.7 MB for a full battle of 50 rounds | `Record<host, FortBattlesState>` | Background |
 | `local:alerts` | The user's alerts | `Record<host, AlertRule[]>` | Alerts tool |
 | `local:alert-state` | Which alerts were already sent, and the last level | `Record<host, AlertState>` | Background |
 | `local:alert-sounds` | The user's sounds, as data URLs | `Record<id, AlertSound>` | Alerts tool |
 | `local:block-faro` | Whether Faro is blocked; `true` by default | `boolean` | Settings tool |
 
-`host` is the world's host name, such as `ro16.the-west.ro`.
+`host` is the world's host name, such as `ro16.the-west.ro`. `market` is its domain, such as `the-west.ro`.
 
 The panel also keeps the last tool in `localStorage`, under `western.extension.tool`. The page needs it before it first renders, and extension storage is asynchronous.
 
@@ -59,6 +63,8 @@ Both resolve to `true` once saved. If an update fails, they log the error, resol
 ## Space
 
 Browsers give extension storage about 10 MB. Sounds may use 8 MB of it, which leaves the rest for everything else. Files are stored as Base64, about a third larger than the file.
+
+Session storage has 10 MB of its own, but Chrome counts the memory a value takes, not its size as text. An object with many small lists can take several times more: the 2 MB of items didn't fit. Store such data as JSON text, as `features/items/catalogs.ts` does.
 
 ## Changing a shape
 

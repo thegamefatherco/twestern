@@ -50,6 +50,7 @@ test("names who isn't ready", () => {
 test("names who is offline on the player's own side only", () => {
   const offline = { ...LIVE_PLAYER, isOnline: false };
   const battle = {
+    countedFromRound: 1,
     flagRounds: 0,
     fortId: 12,
     maxFlagRounds: 5,

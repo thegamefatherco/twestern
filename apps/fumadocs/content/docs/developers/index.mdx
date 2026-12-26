@@ -20,12 +20,12 @@ Western is a TypeScript monorepo, managed with Bun workspaces and Turborepo. The
 | --- | --- | --- |
 | `packages/proxy` | Captures the game's requests; lists the markets | Extension |
 | `packages/player` | Reads, validates and shows a player | Extension, web |
-| `packages/types` | Types of the game's global objects | Extension, player |
+| `packages/types` | Types of the game's global objects | Extension, player, inventory |
 | `packages/ui` | shadcn/ui components and styles | Extension, player, web |
 | `packages/api` | oRPC procedures | Server, web |
 | `packages/auth` | Better Auth setup | Server, API |
 | `packages/config` | Shared TypeScript config | Most packages |
-| `packages/inventory` | Empty: a `package.json` without source code | Nothing |
+| `packages/inventory` | Reads the game's items and finds the best outfit | Extension |
 
 `fixtures/` holds game data from the Romanian market: items, item sets and the game's own script. Use it to look up how the game works. No code imports it.
 

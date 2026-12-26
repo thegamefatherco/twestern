@@ -28,18 +28,21 @@ interface DataTableColumnHeaderProps<
 > extends React.ComponentProps<typeof DropdownMenuTrigger> {
   column: Column<DataTableFeatures, TData, TValue>;
   label?: string;
+  /** Not in Dice UI: shown instead of the label, such as an icon. The label stays as its name. */
+  children?: React.ReactNode;
 }
 
 export function DataTableColumnHeader<TData extends RowData, TValue>({
   column,
   label = getColumnLabel(column),
   className,
+  children,
   ...props
 }: DataTableColumnHeaderProps<TData, TValue>) {
   if (!column.getCanSort() && !column.getCanHide()) {
     return (
       <div title={label} className={cn("truncate", className)}>
-        {label}
+        {children ?? label}
       </div>
     );
   }
@@ -60,7 +63,9 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
           isVisible={headerState.isVisible}
           sortDirection={headerState.sortDirection}
           {...props}
-        />
+        >
+          {children}
+        </DataTableColumnHeaderMenu>
       )}
     </Subscribe>
   );
@@ -81,6 +86,7 @@ function DataTableColumnHeaderMenu<TData extends RowData, TValue>({
   className,
   isVisible,
   sortDirection,
+  children,
   ...props
 }: DataTableColumnHeaderMenuProps<TData, TValue>) {
   const labelRef = React.useRef<HTMLElement>(null);
@@ -112,10 +118,11 @@ function DataTableColumnHeaderMenu<TData extends RowData, TValue>({
           className
         )}
         title={label}
+        aria-label={children === undefined ? undefined : label}
         {...props}
       >
         <bdi ref={labelRef} className="truncate">
-          {label}
+          {children ?? label}
         </bdi>
         {column.getCanSort() &&
           (sortDirection === "desc" ? (

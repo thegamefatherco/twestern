@@ -4,41 +4,30 @@ import { Countdown } from "@/core/countdown";
 
 import {
   Facts,
+  MapAndTable,
   SIDE_NAMES,
   Section,
+  SideBoxes,
   SideCard,
   Warnings,
 } from "./battle-parts.tsx";
-import { BATTLE_SIDES, playersBySide } from "./battle.ts";
+import { playersBySide } from "./battle.ts";
 import type { BattleSide, FortMap } from "./battle.ts";
-import {
-  CLASS_COLUMN,
-  DAMAGE_COLUMN,
-  HEALTH_COLUMN,
-  LEVEL_COLUMN,
-  TOWN_COLUMN,
-} from "./fighter-columns.tsx";
-import { FortMapSection } from "./fort-map.tsx";
-import type { LiveBattle, LivePlayer } from "./messages.ts";
+import { DAMAGE_DEALT_COLUMN } from "./fighter-columns.tsx";
+import { LIVE_COLUMNS } from "./live-columns.tsx";
+import type { LivePlayer } from "./messages.ts";
 import { PlayerTable } from "./player-table.tsx";
-import type { PlayerColumn } from "./player-table.tsx";
-import { livePlayerWarnings, liveWarnings, summarize } from "./summary.ts";
+import { ReplayMap } from "./replay-map.tsx";
+import type { BattleReplay } from "./replay.ts";
+import {
+  isStanding,
+  livePlayerWarnings,
+  liveWarnings,
+  summarize,
+} from "./summary.ts";
+import { useHighlight } from "./use-highlight.ts";
+import { useReplay } from "./use-replay.ts";
 
-const COLUMNS: readonly PlayerColumn<LivePlayer>[] = [
-  HEALTH_COLUMN,
-  {
-    id: "damage-dealt",
-    label: "Damage dealt",
-    value: ({ damageDealt }) => damageDealt,
-    width: 130,
-  },
-  LEVEL_COLUMN,
-  CLASS_COLUMN,
-  DAMAGE_COLUMN,
-  TOWN_COLUMN,
-];
-
-const isStanding = ({ health }: LivePlayer): boolean => health > 0;
 const isPassedOut = (player: LivePlayer): boolean => !isStanding(player);
 
 const LiveSide = ({
@@ -54,68 +43,98 @@ const LiveSide = ({
   return (
     <SideCard
       playerCount={`${standing.length} of ${players.length} standing`}
+      side={side}
       summary={summarize(standing)}
       title={isOwn ? `${SIDE_NAMES[side]} (you)` : SIDE_NAMES[side]}
     />
   );
 };
 
-/** A battle in progress, as of its last round. */
+/**
+ * A battle in progress as of its last round, or a replay. Everything in it is about the round
+ * that is shown.
+ */
 export const LiveView = ({
-  battle,
   map,
+  nextRoundAt,
   ownId,
+  replay,
+  startIndex,
 }: {
-  battle: LiveBattle;
   map: FortMap | null;
+  /** Real time, in milliseconds; `null` for a battle that is over. */
+  nextRoundAt: number | null;
   ownId: number | null;
+  replay: BattleReplay;
+  /** The place of the round to begin with; the latest when left out. */
+  startIndex?: number;
 }) => {
-  const sides = playersBySide(battle.players);
+  const position = useReplay(replay, startIndex);
+  const highlight = useHighlight();
+  const { pickedId, setRowId, tableIds } = highlight;
+  const { battle, isLatest } = position;
+  const { countedFromRound, flagRounds, maxFlagRounds, players } = battle;
+  const isLive = nextRoundAt !== null;
   return (
     <>
       <Facts>
         <Fact label="Round">{battle.round}</Fact>
-        <Fact label="Next round in">
-          <Countdown endsAt={battle.nextRoundAt} />
-        </Fact>
+        {isLive ? (
+          <Fact label="Next round in">
+            <Countdown endsAt={nextRoundAt} />
+          </Fact>
+        ) : null}
         <Fact label="Flag held by attackers">
-          {battle.flagRounds}
-          {battle.maxFlagRounds === null
-            ? null
-            : ` of ${battle.maxFlagRounds}`}{" "}
-          rounds
+          {flagRounds}
+          {maxFlagRounds === null ? null : ` of ${maxFlagRounds}`} rounds
         </Fact>
       </Facts>
-      <div className="flex flex-wrap gap-2">
-        {sides.map(({ players, side }) => (
+      <SideBoxes>
+        {playersBySide(players).map(({ players: ofSide, side }) => (
           <LiveSide
             isOwn={side === battle.ownSide}
             key={side}
-            players={players}
+            players={ofSide}
             side={side}
           />
         ))}
-      </div>
-      <Warnings warnings={liveWarnings(battle)} />
-      {map === null ? null : (
-        <FortMapSection
-          map={map}
-          ownId={ownId}
-          players={battle.players.filter(isStanding)}
-          sides={BATTLE_SIDES}
-        />
-      )}
-      {sides.map(({ players, side }) => (
-        <Section key={side} title={SIDE_NAMES[side]}>
-          <PlayerTable
-            columns={COLUMNS}
-            isFaded={isPassedOut}
-            label={SIDE_NAMES[side]}
-            players={players}
-            warningsOf={livePlayerWarnings}
-          />
-        </Section>
-      ))}
+      </SideBoxes>
+      {/* Only worth a warning while something can still be done about it. */}
+      {/* {isLive && isLatest ? <Warnings warnings={liveWarnings(battle)} /> : null} */}
+      <MapAndTable
+        map={
+          map === null ? null : (
+            <ReplayMap
+              highlight={highlight}
+              isLive={isLive}
+              lastRound={replay.rounds.at(-1)?.round ?? battle.round}
+              map={map}
+              ownId={ownId}
+              position={position}
+            />
+          )
+        }
+        table={
+          <Section title="Players">
+            {countedFromRound > 1 ? (
+              <p className="text-muted-foreground text-xs">
+                Hits and misses counted since round {countedFromRound}.
+              </p>
+            ) : null}
+            <PlayerTable
+              columns={LIVE_COLUMNS}
+              highlightedIds={tableIds}
+              isFaded={isPassedOut}
+              label="Players on both sides"
+              onPoint={setRowId}
+              pickedId={pickedId}
+              players={players}
+              sortedBy={DAMAGE_DEALT_COLUMN.id}
+              warningsOf={livePlayerWarnings}
+            />
+          </Section>
+        }
+      />
     </>
   );
 };

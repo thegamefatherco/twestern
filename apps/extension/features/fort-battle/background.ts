@@ -44,11 +44,12 @@ export const saveLiveBattle = async (
 /** Keeps the results of a battle that ended while its window was open. */
 export const saveFinishedBattle = async (
   server: string,
+  fortId: number,
   json: string
 ): Promise<void> => {
   try {
     const results = readFinishedBattle(json);
-    await applyChange(server, { results, type: "results" });
+    await applyChange(server, { fortId, results, type: "finished" });
   } catch (error) {
     console.error("[western] Could not read a battle's results", error);
   }

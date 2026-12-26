@@ -11,6 +11,8 @@ const battleSideSchema = z.enum(BATTLE_SIDES);
 
 /** One player in a battle that has started. */
 export const livePlayerSchema = z.object({
+  /** Of the shots counted since `countedFromRound`, like the hits and misses. */
+  biggestHit: z.number().nullable(),
   /** The cell the player is on, as in `FortMap.cells`. */
   cell: z.number(),
   /** The game's key for the class: "greenhorn", "worker", "duelist"… */
@@ -19,10 +21,15 @@ export const livePlayerSchema = z.object({
   damageDealt: z.number(),
   /** 0 when passed out. */
   health: z.number(),
+  hits: z.number(),
   id: z.number(),
   isOnline: z.boolean(),
+  lastHit: z.number().nullable(),
+  /** The bonus from the soldiers nearby; `null` for the other side, which the game hides. */
+  leadership: z.number().nullable(),
   level: z.number(),
   maxHealth: z.number(),
+  misses: z.number(),
   name: z.string(),
   side: battleSideSchema,
   /** `null` without a town. */
@@ -31,7 +38,16 @@ export const livePlayerSchema = z.object({
 
 export type LivePlayer = z.infer<typeof livePlayerSchema>;
 
+const shotSchema = z.object({
+  /** `null` for a miss; 0 for a hit on someone who had just passed out. */
+  damage: z.number().nullable(),
+  shooterId: z.number(),
+  targetId: z.number(),
+});
+
 export const liveBattleSchema = z.object({
+  /** The first round whose shots are counted: later than 1 when the window was opened late. */
+  countedFromRound: z.number(),
   /** How many rounds in a row the attackers have held the flag. */
   flagRounds: z.number(),
   fortId: z.number(),
@@ -44,13 +60,15 @@ export const liveBattleSchema = z.object({
   players: z.array(livePlayerSchema),
   /** 0 before the first round. */
   round: z.number(),
+  /** Those of the last round. Empty when the window was opened after it. */
+  shots: z.array(shotSchema),
 });
 
 export type LiveBattle = z.infer<typeof liveBattleSchema>;
 
 const mapSizeSchema = z.number().int().positive().max(MAX_MAP_SIZE);
 
-const fortMapSchema = z
+export const fortMapSchema = z
   .object({
     cells: z.array(z.string()),
     height: mapSizeSchema,
@@ -82,6 +100,7 @@ export const fortBattleLiveMessageSchema = pageMessageOf("fort-battle-live", {
 export const fortBattleFinishedMessageSchema = pageMessageOf(
   "fort-battle-finished",
   {
+    fortId: z.number(),
     /** JSON text, as the game's server sent it. */
     results: z.string(),
   }

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 
+import { sampleBuild, sampleItem } from "@western/inventory/sample";
 import { SAMPLE_PLAYER } from "@western/player/sample";
 
 import { pageMessageSchema } from "./messages.ts";
@@ -15,6 +16,7 @@ const TASK = {
 };
 
 const BATTLE = {
+  countedFromRound: 1,
   flagRounds: 0,
   fortId: 12,
   maxFlagRounds: 5,
@@ -22,6 +24,20 @@ const BATTLE = {
   ownSide: null,
   players: [],
   round: 1,
+  shots: [{ damage: null, shooterId: 1, targetId: 2 }],
+};
+
+const GEAR = {
+  build: sampleBuild(),
+  gear: { owned: [{ id: 1, upgrade: 2 }], worn: [] },
+  source: "western",
+  type: "gear",
+};
+
+const CATALOG = {
+  catalog: { items: [sampleItem({ id: 1, slot: "head" })], sets: [] },
+  source: "western",
+  type: "item-catalog",
 };
 
 test("accepts the extension's own messages", () => {
@@ -36,7 +52,14 @@ test("accepts the extension's own messages", () => {
       windows: ["fortbattle-12", "fortbattle-m12", "cemetery"],
     },
     { battle: BATTLE, source: "western", type: "fort-battle-live" },
-    { results: "{}", source: "western", type: "fort-battle-finished" },
+    {
+      fortId: 12,
+      results: "{}",
+      source: "western",
+      type: "fort-battle-finished",
+    },
+    GEAR,
+    CATALOG,
   ]) {
     expect(pageMessageSchema.safeParse(message).success).toBe(true);
   }
@@ -54,6 +77,16 @@ test("rejects forged or malformed messages", () => {
       type: "tasks",
     },
     { source: "western", type: "fort-battle-windows", windows: ["character"] },
+    { ...GEAR, gear: { owned: [1], worn: [] } },
+    {
+      ...CATALOG,
+      catalog: {
+        items: [
+          { ...CATALOG.catalog.items[0], iconUrl: "http://example.com/a.png" },
+        ],
+        sets: [],
+      },
+    },
     {
       battle: { ...BATTLE, round: "1" },
       source: "western",

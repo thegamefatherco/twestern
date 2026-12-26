@@ -4,6 +4,7 @@ Tools for [The West](https://www.the-west.net) in a side panel next to the game.
 
 - **Player**: your character at a glance
 - **Tasks**: your task queue, with end times and each job's motivation
+- **Items**: the best outfit for the stats you want or for a fort battle, with set bonuses
 - **Alerts**: notifications about your queue, cash, health, energy, motivation and level
 - **Settings**: a switch that blocks the game's telemetry
 
@@ -45,7 +46,7 @@ The web app and API need environment variables first: see [Setup](apps/fumadocs/
 | `packages/api` | oRPC procedures |
 | `packages/auth` | Better Auth setup |
 | `packages/config` | Shared TypeScript config |
-| `packages/inventory` | Empty for now |
+| `packages/inventory` | Reads the game's items and finds the best outfit |
 | `fixtures` | Game data to look things up in; no code imports it |
 
 ## Commands
