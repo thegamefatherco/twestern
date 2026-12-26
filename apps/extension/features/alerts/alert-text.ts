@@ -1,3 +1,5 @@
+import { formatNumber } from "@western/ui/lib/text";
+
 import { formatValue } from "./rules.ts";
 import type { Alert } from "./update-alerts.ts";
 
@@ -6,12 +8,10 @@ export interface AlertText {
   title: string;
 }
 
-const NUMBER = new Intl.NumberFormat("en");
-
 const gaugeText = (
   name: string,
   { current, max }: { current: number; max: number }
-): string => `${name}: ${NUMBER.format(current)} of ${NUMBER.format(max)}.`;
+): string => `${name}: ${formatNumber(current)} of ${formatNumber(max)}.`;
 
 /** The words of an alert's notification. */
 export const textOf = (alert: Alert): AlertText => {

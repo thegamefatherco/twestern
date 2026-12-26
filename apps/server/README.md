@@ -2,8 +2,6 @@
 
 A Hono server on Bun. It serves the oRPC procedures of [`packages/api`](../../packages/api/README.md) and sign-in from [`packages/auth`](../../packages/auth/README.md). The extension doesn't use it.
 
-**It doesn't start at the moment**: see the [known problem](../fumadocs/content/docs/developers/web-and-api.mdx#known-problem-the-api-doesnt-start).
-
 ```bash
 bun run dev          # http://localhost:3000
 bun run check-types

@@ -18,6 +18,20 @@ To add a component, run this from the root:
 npx shadcn@latest add dialog -c packages/ui
 ```
 
+### Our own parts
+
+These aren't from shadcn/ui. Use them instead of writing the same markup again:
+
+| Module | Exports | Use |
+| --- | --- | --- |
+| `components/gauge` | `Gauge` | A labeled bar with a value and its maximum, such as health |
+| `components/fact` | `Fact` | A labeled value, in a `<dl>` |
+| `components/empty-state` | `EmptyState` | What is missing, and what to do about it |
+| `lib/gauge` | `gaugeText()`, `gaugePercent()` | The same words and share, for a bar of your own |
+| `lib/text` | `formatNumber()`, `capitalize()` | Numbers and words for the user |
+
+`lib/text` and `lib/gauge` have no React or DOM, so the extension's background can use them.
+
 ### Data table
 
 `components/data-table`, `hooks/use-data-table.ts` and `lib/data-table-*.ts` are a copy of the [Dice UI data table](https://diceui.com/docs/components/base/data-table), which builds on TanStack Table. The fort battle tool shows how to use it.
@@ -35,7 +49,7 @@ Colors and other design tokens are in `packages/ui/src/styles/globals.css`.
 
 ## Game types
 
-`@western/types` describes the global objects of the game that the project uses, such as `Character`, `TaskQueue` and `EventHandler`. It has types only, no code.
+`@western/types` describes the global objects of the game that the project uses, such as `Character`, `TaskQueue` and `EventHandler`. It has types only, no code. Its `check-types` also checks the `.d.ts` files, which the other workspaces skip.
 
 ```ts
 import type { TheWestWindow } from "@western/types/parent/window.d";

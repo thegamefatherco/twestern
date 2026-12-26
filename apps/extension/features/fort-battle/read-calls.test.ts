@@ -2,11 +2,7 @@ import { expect, test } from "bun:test";
 
 import type { GameCall } from "@western/proxy/game-call-schema";
 
-import {
-  distanceTo,
-  readBattleCall,
-  readFinishedBattle,
-} from "./read-calls.ts";
+import { readBattleCall, readFinishedBattle } from "./read-calls.ts";
 import { RECRUIT_JSON, RESULT_PLAYER_JSON, WAITING_PLAYER } from "./sample.ts";
 
 const NOW = 1_000_000;
@@ -90,7 +86,7 @@ test("reads the players the game asks for every minute", () => {
   const reading = readBattleCall(callOf({ action: "updatechars" }, body), NOW);
   expect(reading).toEqual({
     limits: LIMITS,
-    players: [{ ...WAITING_PLAYER, hasPosition: false, town: null }],
+    players: [{ ...WAITING_PLAYER, cell: null, town: null }],
     type: "players",
     uid: "fortbattle-12",
   });
@@ -108,7 +104,7 @@ test("takes the player's own position from the answer, not the older list", () =
   };
   expect(
     readBattleCall(callOf({ action: "updatechars" }, body), NOW)
-  ).toMatchObject({ players: [{ hasPosition: true }, { hasPosition: false }] });
+  ).toMatchObject({ players: [{ cell: 14 }, { cell: null }] });
 });
 
 test("reads a past battle, with health never below zero", () => {
@@ -154,13 +150,4 @@ test("ignores other requests", () => {
 test("reports an answer with an unknown shape", () => {
   const { playerlist: _, ...body } = WAITING_PAGE;
   expect(() => readBattleCall(callOf({ mode: "index" }, body), NOW)).toThrow();
-});
-
-const at = (x: number, y: number) => ({ coords: { x, y } });
-
-test("measures the distance to the fort like the game does", () => {
-  const fort = { x: 100, y: 200 };
-  expect(distanceTo(fort, at(100, 200))).toBe("at");
-  expect(distanceTo(fort, at(600, 200))).toBe("near");
-  expect(distanceTo(fort, at(100, 701))).toBe("away");
 });

@@ -43,7 +43,7 @@ Keep to this when you add a message. A forged message can still have a valid sha
 
 ### Timing
 
-Both content scripts start at `document_start`, before any of the game's scripts. Request capture needs this, to patch `XMLHttpRequest` and `fetch` before the game uses them. Collectors that read the game's objects wait for `DOMContentLoaded`, then listen to the game's own events.
+Both content scripts start at `document_start`, before any of the game's scripts. Request capture needs this, to patch `XMLHttpRequest` and `fetch` before the game uses them. Collectors that read the game's objects wait for them with `onGameLoaded`, then listen to the game's own events.
 
 ## Folders
 
@@ -99,4 +99,5 @@ Tools don't need to know which one they are in:
 
 - `useGameServer()` gives the world's host, such as `ro16.the-west.ro`, or `null`.
 - `useOpenTool()` gives a function that switches to another tool by its id.
-- `useStorageItem(item)` gives a stored value and keeps it current. It is `undefined` until loaded.
+- `useServerItem(item)` gives what an item holds for that world and keeps it current. It is `undefined` until loaded, and `null` when there is nothing.
+- `useStorageItem(item)` does the same for a whole item.

@@ -1,6 +1,6 @@
+import { distanceTo } from "./battle.ts";
+import type { MapPoint, WaitingPlayer } from "./battle.ts";
 import type { LiveBattle, LivePlayer } from "./messages.ts";
-import { distanceTo } from "./read-calls.ts";
-import type { WaitingPlayer } from "./read-calls.ts";
 
 /** Below this share of their health, a player is worth a warning. */
 const LOW_HEALTH_SHARE = 0.5;
@@ -75,7 +75,7 @@ const isLowHealth = ({
 /** Why a player isn't ready for a battle that hasn't started. */
 export const waitingPlayerWarnings = (
   player: WaitingPlayer,
-  fort: { x: number; y: number }
+  fort: MapPoint
 ): PlayerWarning[] => [
   ...(distanceTo(fort, player) === "at" ? [] : ["away" as const]),
   ...(isLowHealth(player) ? ["low-health" as const] : []),
@@ -100,7 +100,7 @@ const toWarning = (
 /** Who isn't ready for a battle that hasn't started. */
 export const waitingWarnings = (
   players: readonly WaitingPlayer[],
-  fort: { x: number; y: number }
+  fort: MapPoint
 ): BattleWarning[] => [
   ...toWarning(
     "away",
@@ -116,7 +116,7 @@ export const waitingWarnings = (
   ),
   ...toWarning(
     "no-position",
-    players.filter(({ hasPosition }) => !hasPosition)
+    players.filter(({ cell }) => cell === null)
   ),
 ];
 

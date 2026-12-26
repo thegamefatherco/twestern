@@ -11,7 +11,7 @@ The extension keeps its data in `browser.storage.local`, through [WXT storage](h
 | --- | --- | --- | --- |
 | `local:players` | The last player seen | `Record<host, PlayerSnapshot>` | Background |
 | `local:tasks` | The queue and job motivations | `Record<host, TasksState>` | Background |
-| `session:fort-battles` | The open fort battle windows, and what each shows | `Record<host, FortBattlesState>` | Background |
+| `session:fort-battles` | The open fort battle windows, what each shows and the fort's grid | `Record<host, FortBattlesState>` | Background |
 | `local:alerts` | The user's alerts | `Record<host, AlertRule[]>` | Alerts tool |
 | `local:alert-state` | Which alerts were already sent, and the last level | `Record<host, AlertState>` | Background |
 | `local:alert-sounds` | The user's sounds, as data URLs | `Record<id, AlertSound>` | Alerts tool |
@@ -28,12 +28,22 @@ Most items hold all worlds in one object, so a change means reading the object, 
 `createQueuedUpdater` prevents this by running updates one after another:
 
 ```ts
-const updatePlayers = createQueuedUpdater(playersItem, "the players");
+const updateSounds = createQueuedUpdater(alertSoundsItem, "the sounds");
 
-await updatePlayers((players) => ({ ...players, [server]: player }));
+await updateSounds((sounds) => ({ ...sounds, [id]: sound }));
 ```
 
-It resolves to `true` once saved. If an update fails, it logs the error, resolves to `false` and goes on with the next one.
+For an item with a value for each world, `createServerUpdater` does the same and changes only that world's value. Most features use this one:
+
+```ts
+const updateTasksOf = createServerUpdater(tasksItem, "the tasks");
+
+await updateTasksOf(server, (state = EMPTY_TASKS_STATE) => nextState(state));
+```
+
+The current value is `undefined` for a world that has none yet, so give it a default.
+
+Both resolve to `true` once saved. If an update fails, they log the error, resolve to `false` and go on with the next one.
 
 <Callout title="The queue only covers its own page">
   The background and each open panel have their own queue. So let only one of
@@ -43,7 +53,7 @@ It resolves to `true` once saved. If an update fails, it logs the error, resolve
 
 ## Reading
 
-- In React, use `useStorageItem(item)`.
+- In React, use `useServerItem(item)` for the value of the world in this tab, or `useStorageItem(item)` for the whole item.
 - In the background, use `item.getValue()`, and `item.watch()` to react to changes.
 
 ## Space

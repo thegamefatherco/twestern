@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { PAGE_SOURCE } from "../../core/page-source.ts";
+import { pageMessageOf } from "../../core/page-message.ts";
 
 /** One task in the character's queue. */
 export const gameTaskSchema = z.object({
@@ -31,8 +31,6 @@ export const gameTaskSchema = z.object({
 export type GameTask = z.infer<typeof gameTaskSchema>;
 
 /** The whole task queue, read from the game's own objects. */
-export const tasksMessageSchema = z.object({
-  source: z.literal(PAGE_SOURCE),
+export const tasksMessageSchema = pageMessageOf("tasks", {
   tasks: z.array(gameTaskSchema),
-  type: z.literal("tasks"),
 });

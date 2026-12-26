@@ -7,14 +7,14 @@ description: How the game's requests are captured, and the one kind that is chan
 
 Despite its name, it isn't a server. It patches `XMLHttpRequest` and `fetch` in the page, and all requests still go straight to the game.
 
-| Module             | Exports                                                 |
-| ------------------ | ------------------------------------------------------- |
-| `domains`          | `GAME_DOMAINS`, match patterns, `gameServerOf()`        |
-| `proxy`            | `initializeProxy()`, `onCapture()`, `setBodyRewriter()` |
-| `body`             | Reads request and response bodies as text               |
-| `game-call`        | `isGameCallUrl()`, `toGameCall()`, `withoutToken()`     |
-| `game-call-schema` | `gameCallSchema` and the `GameCall` type                |
-| `chat-vars`        | `withoutScriptVars()`                                   |
+| Module | Exports |
+| --- | --- |
+| `domains` | `GAME_DOMAINS`, match patterns, `gameServerOf()` |
+| `proxy` | `initializeProxy()`, `onCapture()`, `setBodyRewriter()` |
+| `body` | Reads request and response bodies as text |
+| `game-call` | `isGameCallUrl()`, `fortMapIdOf()`, `toGameCall()`, `withoutToken()` |
+| `game-call-schema` | `gameCallSchema` and the `GameCall` type |
+| `chat-vars` | `withoutScriptVars()` |
 
 ## Capture
 
@@ -25,7 +25,8 @@ const stop = onCapture((captured) => {
 });
 ```
 
-- `initializeProxy` takes a filter. Answers that it rejects are never read. The extension accepts `/game.php` on the page's own host, with a `window` parameter.
+- `initializeProxy` takes a filter. Answers that it rejects are never read. The extension accepts `/game.php` on the page's own host, with a `window` parameter, and the address of a fort's map (`fortMapIdOf`).
+- Every handler gets every capture, so check the address in it. Only `/game.php` calls go to the background as they are. `features/fort-battle/page.ts` reads the maps in the page and sends just the grid.
 - Call it before the game's scripts run. Calling it again only replaces the filter.
 - The game never waits for a capture, and an error in a handler is logged instead of reaching the game.
 - Only text is captured. Blobs, documents and form data are left out.

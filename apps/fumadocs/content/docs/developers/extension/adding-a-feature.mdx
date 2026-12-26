@@ -26,11 +26,11 @@ WXT provides `storage` and `browser` without an import. Keep data for each world
 ### Collect the data in the background
 
 ```ts title="features/requests/background.ts"
-import { createQueuedUpdater } from "../../core/queued-update.ts";
+import { createServerUpdater } from "../../core/queued-update.ts";
 import type { BackgroundFeature } from "../types.ts";
 import { requestCountsItem } from "./storage.ts";
 
-const updateCounts = createQueuedUpdater(
+const updateCount = createServerUpdater(
   requestCountsItem,
   "the request counts"
 );
@@ -39,15 +39,12 @@ const updateCounts = createQueuedUpdater(
 export const requestCounter: BackgroundFeature = {
   id: "requests",
   onGameCall: async (_call, server) => {
-    await updateCounts((counts) => ({
-      ...counts,
-      [server]: (counts[server] ?? 0) + 1,
-    }));
+    await updateCount(server, (count = 0) => count + 1);
   },
 };
 ```
 
-`onGameCall` runs for every request the game makes. Always write through [`createQueuedUpdater`](/docs/developers/extension/storage#writing), because requests arrive in bursts.
+`onGameCall` runs for every request the game makes. Always write through [`createServerUpdater`](/docs/developers/extension/storage#writing), because requests arrive in bursts.
 
 For alarms, notifications or other listeners, add a `setup` function. It runs each time the background starts.
 
@@ -57,29 +54,25 @@ For alarms, notifications or other listeners, add a `setup` function. It runs ea
 ### Show it
 
 ```tsx title="features/requests/tool.tsx"
-import { useStorageItem } from "@/core/use-storage-item";
-import { useGameServer } from "@/shell/game-server";
+import { useServerItem } from "@/shell/use-server-item";
 
 import { requestCountsItem } from "./storage.ts";
 
 export const RequestsTool = () => {
-  const server = useGameServer();
-  const counts = useStorageItem(requestCountsItem);
+  const count = useServerItem(requestCountsItem);
   // Still loading: an empty state here would flash.
-  if (counts === undefined) {
+  if (count === undefined) {
     return null;
   }
   return (
     <p className="p-3 text-sm">
-      {server === null
-        ? "Open a world in The West."
-        : `${counts[server] ?? 0} requests on ${server}`}
+      {count === null ? "Open a world in The West." : `${count} requests`}
     </p>
   );
 };
 ```
 
-Take components from `@western/ui/components/*`, so the tool looks like the others.
+Take components from `@western/ui/components/*`, so the tool looks like the others. For a screen without anything to show yet, use `EmptyState`.
 
 </Step>
 <Step>
@@ -132,15 +125,16 @@ bun run check-types && bun run test
 
 If the game's requests don't have what you need, read its objects with a collector. This takes three more parts:
 
-1. **A schema** in `features/<name>/messages.ts`, with `source: z.literal(PAGE_SOURCE)` and its own `type`. Add it to the union in `features/messages.ts`.
+1. **A schema** in `features/<name>/messages.ts`, made with `pageMessageOf("<type>", { … })` from `core/page-message.ts`. Add it to the union in `features/messages.ts`.
 2. **A collector** in `features/<name>/page.ts`. It gets a `post` function and sends messages with it. Add it to `features/page.ts`.
 3. **A case** in `routePageMessage` in `features/background.ts`. Type-checking fails until you add it.
 
 `features/player` is the shortest example. In your collector:
 
-- Wait for `DOMContentLoaded`, then check that the game's objects exist. Visitors who are logged out get a page without them.
+- Wait for the game with `onGameLoaded` from `core/game-page.ts`, then check that its objects exist. Visitors who are logged out get a page without them.
 - Listen to the game's `EventHandler` instead of polling.
-- Group bursts with a short delay. The player and task collectors wait 100 ms.
+- Group bursts with `createDelayedSend`, also from `core/game-page.ts`. The player and task collectors wait 100 ms.
+- Don't import zod, or a file that does. It would be loaded in the game's page.
 - Turn HTML from the game into plain text. It can hold names chosen by other players.
 
 ## Add only a setting

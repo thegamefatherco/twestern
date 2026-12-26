@@ -11,7 +11,7 @@ Bun workspaces and Turborepo. Use Bun 1.4.3: older versions fail on `bun install
 - `apps/web`: TanStack Start. `apps/server`: Hono and oRPC. Procedures are in `packages/api`, auth in `packages/auth`.
 - `packages/proxy`: patches `XMLHttpRequest` and `fetch` in the game's page; holds the list of markets.
 - `packages/player`: the player's schema, reader and card. `packages/types`: types of the game's globals, written by hand.
-- `packages/ui`: shadcn/ui on Base UI, not Radix. Add components with `npx shadcn@latest add <name> -c packages/ui`.
+- `packages/ui`: shadcn/ui on Base UI, not Radix. Add components with `npx shadcn@latest add <name> -c packages/ui`. Also our own shared parts: `Gauge`, `Fact`, `EmptyState`, and `lib/text.ts` for numbers and words.
 - `packages/inventory`: empty.
 - `fixtures`: the game's own script and item data. Large files: search them, don't read them whole.
 
@@ -36,12 +36,7 @@ cd apps/fumadocs && bun run types:check
 
 There is no CI. Before you call a change done, run `check`, `test` and `check-types` for the workspaces you changed.
 
-**`check-types` fails in the root, and not because of you:**
-
-- `server`: imports modules that the installed oRPC 2.0 beta doesn't have, so the API doesn't start either.
-- `web`: needs `VITE_SERVER_URL` in `apps/web/.env`.
-
-Use `bunx turbo run check-types -F <workspace>`. When you fix one of these, remove it here and in `apps/fumadocs/content/docs/developers/web-and-api.mdx`.
+`check-types` in the root needs `VITE_SERVER_URL` in `apps/web/.env`, or `web` fails. For one workspace, use `bunx turbo run check-types -F <workspace>`.
 
 ## Rules
 
@@ -53,7 +48,7 @@ Use `bunx turbo run check-types -F <workspace>`. When you fix one of these, remo
 - **Secrets.** Never commit `.env` or `.har` files, or print what is in them. HAR files hold session cookies.
 - **Generated files.** Never edit `src/env.ts`, `routeTree.gen.ts`, `.wxt`, `.output` or `dist`. After changing an `.env.schema`, run `bun run env:generate`.
 - **Environment.** Import `ENV`; don't read `process.env`.
-- **Dependencies** that several workspaces share have their version in `workspaces.catalog` in the root `package.json`. Refer to them as `"catalog:"`.
+- **Dependencies** that several workspaces share have their version in `workspaces.catalog` in the root `package.json`. Refer to them as `"catalog:"`. Keep all `@orpc/*` packages on the same version.
 
 ## Code style
 

@@ -7,34 +7,43 @@ const syncTab = async (
   tabId: number,
   url: string | undefined
 ): Promise<void> => {
-  if (gameServerOf(url) === null) {
+  try {
+    if (gameServerOf(url) === null) {
+      await Promise.all([
+        browser.sidePanel.setOptions({ enabled: false, tabId }),
+        browser.action.disable(tabId),
+      ]);
+      return;
+    }
     await Promise.all([
-      browser.sidePanel.setOptions({ enabled: false, tabId }),
-      browser.action.disable(tabId),
+      browser.sidePanel.setOptions({ enabled: true, path: PANEL_PATH, tabId }),
+      browser.action.enable(tabId),
     ]);
-    return;
+  } catch (error) {
+    // Such as when the tab was closed in the meantime.
+    console.error("[western] Could not update the panel of a tab", error);
   }
-  await Promise.all([
-    browser.sidePanel.setOptions({ enabled: true, path: PANEL_PATH, tabId }),
-    browser.action.enable(tabId),
-  ]);
 };
 
 /** Off by default everywhere; game tabs opt in. */
 const configure = async (): Promise<void> => {
-  await Promise.all([
-    browser.sidePanel.setOptions({ enabled: false }),
-    browser.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }),
-    browser.action.disable(),
-  ]);
-  const gameTabs = await browser.tabs.query({ url: GAME_PAGE_PATTERNS });
-  await Promise.all(
-    gameTabs.map(async (tab) => {
-      if (tab.id !== undefined) {
-        await syncTab(tab.id, tab.url);
-      }
-    })
-  );
+  try {
+    await Promise.all([
+      browser.sidePanel.setOptions({ enabled: false }),
+      browser.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }),
+      browser.action.disable(),
+    ]);
+    const gameTabs = await browser.tabs.query({ url: GAME_PAGE_PATTERNS });
+    await Promise.all(
+      gameTabs.map(async (tab) => {
+        if (tab.id !== undefined) {
+          await syncTab(tab.id, tab.url);
+        }
+      })
+    );
+  } catch (error) {
+    console.error("[western] Could not set up the side panel", error);
+  }
 };
 
 /** Offers the side panel on game tabs only. Runs in the background. */

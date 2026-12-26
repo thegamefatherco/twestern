@@ -3,8 +3,12 @@ import { expect, test } from "bun:test";
 import type { LiveBattle } from "./messages.ts";
 import type { BattleReading } from "./read-calls.ts";
 import { LIVE_PLAYER, WAITING_PLAYER } from "./sample.ts";
-import { currentView, updateFortBattles } from "./state.ts";
-import type { FortBattlesChange, FortBattlesState } from "./state.ts";
+import { currentWindow, updateFortBattles } from "./state.ts";
+import type {
+  BattleView,
+  FortBattlesChange,
+  FortBattlesState,
+} from "./state.ts";
 
 const UID = "fortbattle-12";
 const LIMITS = { attack: 120, defense: 100 };
@@ -39,6 +43,9 @@ const run = (...changes: FortBattlesChange[]): FortBattlesState => {
   }
   return state;
 };
+
+const currentView = (state: FortBattlesState): BattleView | null =>
+  currentWindow(state)?.view ?? null;
 
 test("shows a battle while its window is open, and forgets it after", () => {
   expect(currentView(run(windows(UID), WAITING))?.stage).toBe("waiting");
@@ -106,4 +113,22 @@ test("shows nothing for a fort without a battle", () => {
   expect(
     currentView(run(windows(UID), WAITING, { type: "none", uid: UID }))
   ).toBeNull();
+});
+
+test("keeps a fort's grid from before the battle until its window is closed", () => {
+  const map = { cells: ["a", "b"], height: 1, labels: { a: "N1" }, width: 2 };
+  const uid = "fortbattle-3";
+  const state = run(
+    windows(UID, uid),
+    { fortId: 12, map, type: "fort-map" },
+    WAITING,
+    { type: "started", uid: UID },
+    { battle: BATTLE, type: "live" },
+    windows(uid, UID)
+  );
+  expect(currentWindow(state)).toMatchObject({ map, view: { stage: "live" } });
+  expect(state.find((open) => open.uid === uid)?.map).toBeUndefined();
+  expect(
+    run(windows(UID), windows(), { fortId: 12, map, type: "fort-map" })
+  ).toEqual([]);
 });

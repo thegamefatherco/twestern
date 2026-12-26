@@ -5,18 +5,6 @@ description: What the starter apps do today, and how to extend them.
 
 The web app and API are a base with little of their own yet. The extension doesn't use either of them.
 
-## Known problem: the API doesn't start
-
-`apps/server/src/index.ts` was written for oRPC 1.x, but version 2.0 beta is installed. Two imports no longer exist there: `@orpc/zod/zod4`, and `OpenAPIReferencePlugin` from `@orpc/openapi/plugins`.
-
-Until this is fixed:
-
-- `bun run dev:server` stops with "Cannot find module '@orpc/zod/zod4'".
-- `bun run check-types` in the root fails on the `server` workspace.
-- The web app opens, but shows the API as disconnected, and nobody can sign in.
-
-The rest of this page describes what the code is meant to do.
-
 <Callout type="warn" title="Accounts are lost on restart">
   No database is set up, so Better Auth keeps users and sessions in memory. Add
   a database in `packages/auth` before you use accounts for anything real.
@@ -73,7 +61,11 @@ const greeting = useQuery(
 );
 ```
 
-The client packages of oRPC are still on 1.x, so check that both sides work together when you fix or upgrade the server.
+Keep all `@orpc/*` packages on the same version: the client and server have to match. After you upgrade them, run `bunx tsc -b --clean` in `packages/api`. Its built types aren't renewed by themselves, and the old ones cause type errors in the web app.
+
+## Add a form
+
+`src/components/form.tsx` has `useAppForm`, which is TanStack Form's `useForm` with a `TextField` and a `SubmitButton`. The sign-in form shows how to use it.
 
 ## Logging
 

@@ -1,55 +1,41 @@
+import { Fact } from "@western/ui/components/fact";
+
 import { Countdown } from "@/core/countdown";
 
 import {
-  CLASS_FILTER,
-  Fact,
   Facts,
-  PlayerHealth,
   SIDE_NAMES,
   Section,
   SideCard,
   Warnings,
-  capitalize,
 } from "./battle-parts.tsx";
-import { battleSideSchema } from "./messages.ts";
-import type { BattleSide, LiveBattle, LivePlayer } from "./messages.ts";
+import { BATTLE_SIDES, playersBySide } from "./battle.ts";
+import type { BattleSide, FortMap } from "./battle.ts";
+import {
+  CLASS_COLUMN,
+  DAMAGE_COLUMN,
+  HEALTH_COLUMN,
+  LEVEL_COLUMN,
+  TOWN_COLUMN,
+} from "./fighter-columns.tsx";
+import { FortMapSection } from "./fort-map.tsx";
+import type { LiveBattle, LivePlayer } from "./messages.ts";
 import { PlayerTable } from "./player-table.tsx";
 import type { PlayerColumn } from "./player-table.tsx";
 import { livePlayerWarnings, liveWarnings, summarize } from "./summary.ts";
 
 const COLUMNS: readonly PlayerColumn<LivePlayer>[] = [
-  {
-    id: "health",
-    label: "Health",
-    render: ({ health, maxHealth }) => (
-      <PlayerHealth health={health} maxHealth={maxHealth} />
-    ),
-    value: ({ health }) => health,
-    width: 140,
-  },
+  HEALTH_COLUMN,
   {
     id: "damage-dealt",
     label: "Damage dealt",
     value: ({ damageDealt }) => damageDealt,
     width: 130,
   },
-  { id: "level", label: "Level", value: ({ level }) => level, width: 80 },
-  {
-    filter: CLASS_FILTER,
-    id: "class",
-    label: "Class",
-    render: ({ characterClass }) => capitalize(characterClass),
-    value: ({ characterClass }) => characterClass,
-    width: 120,
-  },
-  {
-    id: "damage",
-    label: "Weapon damage",
-    render: ({ damage }) => `${damage.min}–${damage.max}`,
-    value: ({ damage }) => damage.max,
-    width: 140,
-  },
-  { id: "town", label: "Town", value: ({ town }) => town, width: 140 },
+  LEVEL_COLUMN,
+  CLASS_COLUMN,
+  DAMAGE_COLUMN,
+  TOWN_COLUMN,
 ];
 
 const isStanding = ({ health }: LivePlayer): boolean => health > 0;
@@ -75,11 +61,16 @@ const LiveSide = ({
 };
 
 /** A battle in progress, as of its last round. */
-export const LiveView = ({ battle }: { battle: LiveBattle }) => {
-  const sides = battleSideSchema.options.map((side) => ({
-    players: battle.players.filter((player) => player.side === side),
-    side,
-  }));
+export const LiveView = ({
+  battle,
+  map,
+  ownId,
+}: {
+  battle: LiveBattle;
+  map: FortMap | null;
+  ownId: number | null;
+}) => {
+  const sides = playersBySide(battle.players);
   return (
     <>
       <Facts>
@@ -106,6 +97,14 @@ export const LiveView = ({ battle }: { battle: LiveBattle }) => {
         ))}
       </div>
       <Warnings warnings={liveWarnings(battle)} />
+      {map === null ? null : (
+        <FortMapSection
+          map={map}
+          ownId={ownId}
+          players={battle.players.filter(isStanding)}
+          sides={BATTLE_SIDES}
+        />
+      )}
       {sides.map(({ players, side }) => (
         <Section key={side} title={SIDE_NAMES[side]}>
           <PlayerTable

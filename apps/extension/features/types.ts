@@ -26,8 +26,14 @@ export interface BackgroundFeature {
   setup?: () => void;
 }
 
-/** Sends a message from the game page to the background, through entrypoints/content.ts. */
-export type PostPageMessage = (message: PageMessage) => void;
+/** Each kind of message on its own: a plain `Omit` would mix their fields. */
+type WithoutSource<T> = T extends unknown ? Omit<T, "source"> : never;
+
+/**
+ * Sends a message from the game page to the background, through entrypoints/content.ts. It is
+ * tagged with its source on the way.
+ */
+export type PostPageMessage = (message: WithoutSource<PageMessage>) => void;
 
 /** A feature's part in the game page's own world (see features/page.ts). */
 export type PageCollector = (post: PostPageMessage) => void;

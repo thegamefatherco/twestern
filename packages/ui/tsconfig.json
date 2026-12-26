@@ -3,7 +3,8 @@
   "compilerOptions": {
     "jsx": "react-jsx",
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
-    "types": [],
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
     "paths": {
       "@western/ui/*": ["./src/*"]
     }

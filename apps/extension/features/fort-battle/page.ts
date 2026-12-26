@@ -1,13 +1,17 @@
+import { fortMapIdOf } from "@western/proxy/game-call";
+import { onCapture } from "@western/proxy/proxy";
 import type {
   FortBattleCharacter,
   FortBattleGameInfo,
+  FortBattleMapInfo,
   FortBattlePlayerInfo,
   FortBattleRoundInfo,
   TheWestWindow,
 } from "@western/types/parent/window.d";
 
-import { PAGE_SOURCE } from "../../core/page-source.ts";
+import { createDelayedSend, onGameLoaded } from "../../core/game-page.ts";
 import type { PageCollector, PostPageMessage } from "../types.ts";
+import { readFortMap } from "./read-fort-map.ts";
 import { readLiveBattle } from "./read-live-battle.ts";
 import type { RoundClock } from "./read-live-battle.ts";
 import {
@@ -21,18 +25,41 @@ const LIVE_DELAY_MS = 100;
 
 type Listen = TheWestWindow["EventHandler"]["listen"];
 
+/** Sends a fort's grid, with the names the game gives its sectors. */
+type SendMap = (fortId: number, info: FortBattleMapInfo) => void;
+
+const createSendMap =
+  (game: Partial<TheWestWindow>, post: PostPageMessage): SendMap =>
+  (fortId, info) => {
+    const map = readFortMap(
+      info,
+      (sourceId) => game.FortBattleWindow?.getSectorLabelText(sourceId) ?? false
+    );
+    post({ fortId, map, type: "fort-battle-map" });
+  };
+
+/** Before a battle, the game asks its server for the map instead of its connection. */
+const watchMapRequests = (sendMap: SendMap): void => {
+  onCapture(({ response, url }) => {
+    const fortId = fortMapIdOf(url);
+    if (fortId !== null) {
+      sendMap(fortId, JSON.parse(response) as FortBattleMapInfo);
+    }
+  });
+};
+
 /** Follows one fort's battle through the signals its connection gives. */
 const watchBattle = (
   fortId: number,
   listen: Listen,
   maxFlagRounds: () => number | null,
   post: PostPageMessage,
+  sendMap: SendMap,
   onFinish: (results: string) => void
 ): void => {
   let characters: readonly FortBattleCharacter[] | undefined;
   let clock: RoundClock | undefined;
   let ownPlayerId: number | undefined;
-  let timer: number | undefined;
 
   const send = (): void => {
     if (
@@ -49,12 +76,9 @@ const watchBattle = (
       maxFlagRounds: maxFlagRounds(),
       ownPlayerId,
     });
-    post({ battle, source: PAGE_SOURCE, type: "fort-battle-live" });
+    post({ battle, type: "fort-battle-live" });
   };
-  const sendSoon = (): void => {
-    window.clearTimeout(timer);
-    timer = window.setTimeout(send, LIVE_DELAY_MS);
-  };
+  const sendSoon = createDelayedSend(send, LIVE_DELAY_MS);
 
   const signal = `fort_battle_${fortId}_received`;
   listen(`${signal}_game_info`, (info: FortBattleGameInfo) => {
@@ -66,6 +90,9 @@ const watchBattle = (
       round: info.roundnumber,
     };
     ownPlayerId = info.playerid;
+  });
+  listen(`${signal}_map_info`, (info: FortBattleMapInfo) => {
+    sendMap(fortId, info);
   });
   listen(`${signal}_player_info`, (info: FortBattlePlayerInfo) => {
     ({ characters } = info);
@@ -83,9 +110,11 @@ const watchBattle = (
   listen(`${signal}_finish_msg`, onFinish);
 };
 
-const watchWindows = (post: PostPageMessage): void => {
-  const { EventHandler, Game } = window as unknown as Partial<TheWestWindow>;
-  // Logged-out visits get a page without the game.
+const watchWindows = (
+  { EventHandler, Game }: Partial<TheWestWindow>,
+  post: PostPageMessage,
+  sendMap: SendMap
+): void => {
   if (EventHandler === undefined || Game === undefined) {
     return;
   }
@@ -94,7 +123,7 @@ const watchWindows = (post: PostPageMessage): void => {
   let finishedResults: string | undefined;
 
   const sendWindows = (): void => {
-    post({ source: PAGE_SOURCE, type: "fort-battle-windows", windows });
+    post({ type: "fort-battle-windows", windows });
   };
   const watchFort = (fortId: number): void => {
     // The game drops its own listeners with the window; these stay for the next time.
@@ -107,6 +136,7 @@ const watchWindows = (post: PostPageMessage): void => {
       EventHandler.listen,
       () => Game.maxFlagHoldCount ?? null,
       post,
+      sendMap,
       (results) => {
         finishedResults = results;
       }
@@ -125,11 +155,7 @@ const watchWindows = (post: PostPageMessage): void => {
     }
     // The game opens the results itself when a battle ends, without asking its server.
     if (uid === RESULTS_WINDOW_UID && finishedResults !== undefined) {
-      post({
-        results: finishedResults,
-        source: PAGE_SOURCE,
-        type: "fort-battle-finished",
-      });
+      post({ results: finishedResults, type: "fort-battle-finished" });
       finishedResults = undefined;
     }
   });
@@ -143,13 +169,11 @@ const watchWindows = (post: PostPageMessage): void => {
   sendWindows();
 };
 
-/** Sends which fort battle windows are open, and the battles in progress in them. */
+/** Sends which fort battle windows are open, their forts' grids and the battles in progress. */
 export const collectFortBattles: PageCollector = (post) => {
-  document.addEventListener(
-    "DOMContentLoaded",
-    () => {
-      watchWindows(post);
-    },
-    { once: true }
-  );
+  onGameLoaded((game) => {
+    const sendMap = createSendMap(game, post);
+    watchMapRequests(sendMap);
+    watchWindows(game, post, sendMap);
+  });
 };

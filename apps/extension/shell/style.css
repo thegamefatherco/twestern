@@ -1,5 +1,21 @@
 @import "@western/ui/globals.css";
 
+/* The sides of a fort battle, as in the game: also told apart by shape, and checked for color blindness. */
+:root {
+  --side-attack: #dc2626;
+  --side-defense: #2563eb;
+}
+
+.dark {
+  --side-attack: #e5484d;
+  --side-defense: #3b82f6;
+}
+
+@theme inline {
+  --color-side-attack: var(--side-attack);
+  --color-side-defense: var(--side-defense);
+}
+
 body {
   min-width: 0;
 }

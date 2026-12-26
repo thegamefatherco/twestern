@@ -1,5 +1,6 @@
+import type { BattleResults, FortMap } from "./battle.ts";
 import type { LiveBattle } from "./messages.ts";
-import type { BattleReading, BattleResults } from "./read-calls.ts";
+import type { BattleReading } from "./read-calls.ts";
 import { RESULTS_WINDOW_UID, fortIdOf } from "./window-uid.ts";
 
 type Reading<T extends BattleReading["type"]> = Omit<
@@ -19,6 +20,8 @@ export type BattleView =
   | { results: BattleResults; stage: "results" };
 
 export interface BattleWindow {
+  /** The fort's grid, once the game has it. */
+  map?: FortMap;
   uid: string;
   /** `null` while there is nothing to show, such as at a fort without a battle. */
   view: BattleView | null;
@@ -30,7 +33,8 @@ export type FortBattlesState = readonly BattleWindow[];
 export type FortBattlesChange =
   | BattleReading
   | { type: "windows"; uids: readonly string[] }
-  | { battle: LiveBattle; type: "live" };
+  | { battle: LiveBattle; type: "live" }
+  | { fortId: number; map: FortMap; type: "fort-map" };
 
 /** Changes one window's view. A window that is already closed stays closed. */
 const withView = (
@@ -46,10 +50,9 @@ const withWindows = (
   state: FortBattlesState,
   uids: readonly string[]
 ): FortBattlesState =>
-  uids.map((uid) => ({
-    uid,
-    view: state.find((open) => open.uid === uid)?.view ?? null,
-  }));
+  uids.map(
+    (uid) => state.find((open) => open.uid === uid) ?? { uid, view: null }
+  );
 
 /** Works out the next state of a server's fort battle windows. */
 export const updateFortBattles = (
@@ -91,6 +94,13 @@ export const updateFortBattles = (
       )?.uid;
       return withView(state, uid, () => ({ battle, stage: "live" }));
     }
+    case "fort-map": {
+      // A battle and a maneuver at the same fort have the same grid.
+      const { fortId, map } = change;
+      return state.map((open) =>
+        fortIdOf(open.uid) === fortId ? { ...open, map } : open
+      );
+    }
     case "results": {
       const { results } = change;
       return withView(state, RESULTS_WINDOW_UID, () => ({
@@ -109,6 +119,6 @@ export const updateFortBattles = (
   }
 };
 
-/** The view of the window opened last, of those with something to show. */
-export const currentView = (state: FortBattlesState): BattleView | null =>
-  state.findLast((open) => open.view !== null)?.view ?? null;
+/** The window opened last, of those with something to show. */
+export const currentWindow = (state: FortBattlesState): BattleWindow | null =>
+  state.findLast((open) => open.view !== null) ?? null;

@@ -20,6 +20,17 @@ export const isGameCallUrl = (url: URL): boolean =>
   url.origin === location.origin &&
   url.searchParams.has("window");
 
+const FORT_MAP_PATH = /\/getfortmap\/(?<fortId>\d+)\/?$/u;
+
+/** The fort whose map a URL asks for, before its battle starts; null for every other URL. */
+export const fortMapIdOf = (url: URL): number | null => {
+  if (url.origin !== location.origin) {
+    return null;
+  }
+  const fortId = FORT_MAP_PATH.exec(url.pathname)?.groups?.fortId;
+  return fortId === undefined ? null : Number(fortId);
+};
+
 export const toGameCall = (captured: CapturedResponse): GameCall => {
   const { searchParams } = captured.url;
   return {

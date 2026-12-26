@@ -35,7 +35,7 @@ entrypoints/   thin WXT entrypoints: they only run what the registries list
   offscreen/         plays the alerts' sounds (Chrome only)
   sidepanel/         <ToolShell mode="panel" />
   tools/             <ToolShell mode="tab" />  (tools.html?server=<host>#<tool>)
-core/          feature-agnostic helpers: queued storage updates, game-call dispatch, side panel
+core/          feature-agnostic helpers: queued storage updates, page messages, game-call dispatch, side panel
 shell/         tool menu, "Open in tab", the current game server (useGameServer), navigation
 features/      one folder per feature, plus one registry per runtime:
   tools.ts           UI: the tool menu (lazy components)
@@ -50,11 +50,11 @@ The registries are split by runtime: the background never imports React, and the
 ## Adding a feature
 
 1. Create `features/<name>/`. Use only the files the feature needs:
-   - `tool.tsx` for a screen; read the server with `useGameServer()` and storage with `useStorageItem()`.
-   - `storage.ts` for its `storage.defineItem(...)` items; write through `createQueuedUpdater()`.
+   - `tool.tsx` for a screen; read what is stored for this tab's world with `useServerItem()`.
+   - `storage.ts` for its `storage.defineItem(...)` items; write through `createServerUpdater()`.
    - `background.ts` exporting a `BackgroundFeature` with `setup` and/or `onGameCall`.
-   - `page.ts` exporting a `PageCollector`, when it reads the game page itself.
-   - `messages.ts` with a zod schema, when that collector posts a new kind of message.
+   - `page.ts` exporting a `PageCollector`, when it reads the game page itself; start with `onGameLoaded()`.
+   - `messages.ts` with a schema made by `pageMessageOf()`, when that collector posts a new kind of message.
 2. Add one line to each registry it uses: `features/tools.ts`, `features/background.ts`, `features/page.ts`, `features/settings/sections.ts`.
 3. For a new message type, add its schema to `features/messages.ts`. Type-checking then fails until `routePageMessage` in `features/background.ts` has a case for it.
 

@@ -1,22 +1,27 @@
+import { Fact } from "@western/ui/components/fact";
+import { Gauge } from "@western/ui/components/gauge";
+import { formatNumber } from "@western/ui/lib/text";
+
 import {
-  Fact,
   Facts,
-  HealthBar,
   PlayerHealth,
   SIDE_NAMES,
   Section,
-  formatNumber,
+  SideBox,
 } from "./battle-parts.tsx";
-import { battleSideSchema } from "./messages.ts";
-import type { BattleSide } from "./messages.ts";
+import { playersBySide } from "./battle.ts";
+import type {
+  BattleOutcome,
+  BattleResults,
+  BattleSide,
+  ResultPlayer,
+} from "./battle.ts";
+import { TOWN_COLUMN } from "./fighter-columns.tsx";
 import { PlayerTable } from "./player-table.tsx";
 import type { PlayerColumn } from "./player-table.tsx";
-import type { BattleResults, ResultPlayer } from "./read-calls.ts";
 import { sumOf } from "./summary.ts";
 
-const OUTCOME_TEXTS: Readonly<
-  Record<NonNullable<BattleResults["outcome"]>, string>
-> = {
+const OUTCOME_TEXTS: Readonly<Record<BattleOutcome, string>> = {
   ATTACKER_WIPED: "The fort was held: every attacker passed out.",
   DEFENDER_WIPED: "The fort fell: every defender passed out.",
   FINALROUND: "The fort was held until the last round.",
@@ -54,7 +59,7 @@ const COLUMNS: readonly PlayerColumn<ResultPlayer>[] = [
     value: ({ roundsOnline }) => roundsOnline,
     width: 130,
   },
-  { id: "town", label: "Town", value: ({ town }) => town, width: 140 },
+  TOWN_COLUMN,
 ];
 
 const isOut = ({ endHealth }: ResultPlayer): boolean => endHealth === 0;
@@ -66,8 +71,7 @@ const ResultSide = ({
   players: readonly ResultPlayer[];
   side: BattleSide;
 }) => (
-  <section className="flex min-w-0 flex-1 basis-56 flex-col gap-3 border p-3">
-    <h2 className="text-sm font-medium">{SIDE_NAMES[side]}</h2>
+  <SideBox title={SIDE_NAMES[side]}>
     <Facts>
       <Fact label="Players">{players.length}</Fact>
       <Fact label="Passed out">{players.filter(isOut).length}</Fact>
@@ -75,19 +79,17 @@ const ResultSide = ({
         {formatNumber(sumOf(players, ({ damageDealt }) => damageDealt))}
       </Fact>
     </Facts>
-    <HealthBar
-      health={sumOf(players, ({ endHealth }) => endHealth)}
-      maxHealth={sumOf(players, ({ startHealth }) => startHealth)}
+    <Gauge
+      label="Health"
+      max={sumOf(players, ({ startHealth }) => startHealth)}
+      value={sumOf(players, ({ endHealth }) => endHealth)}
     />
-  </section>
+  </SideBox>
 );
 
 /** A battle that is over. The game doesn't send its players' classes or levels. */
 export const ResultsView = ({ results }: { results: BattleResults }) => {
-  const sides = battleSideSchema.options.map((side) => ({
-    players: results.players.filter((player) => player.side === side),
-    side,
-  }));
+  const sides = playersBySide(results.players);
   return (
     <>
       {results.outcome === null ? null : (

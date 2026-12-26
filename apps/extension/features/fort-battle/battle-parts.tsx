@@ -1,30 +1,19 @@
-import { Progress, ProgressLabel } from "@western/ui/components/progress";
+import { Fact } from "@western/ui/components/fact";
+import { Gauge } from "@western/ui/components/gauge";
+import { Progress } from "@western/ui/components/progress";
+import { gaugePercent, gaugeText } from "@western/ui/lib/gauge";
+import { capitalize } from "@western/ui/lib/text";
 import { TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
-import type { BattleSide } from "./messages.ts";
+import type { BattleSide } from "./battle.ts";
 import type { BattleWarning, PlayerWarning, SideSummary } from "./summary.ts";
 
 const PERCENT = 100;
-const NUMBER = new Intl.NumberFormat("en");
 
 export const SIDE_NAMES: Readonly<Record<BattleSide, string>> = {
   attack: "Attackers",
   defense: "Defenders",
-};
-
-export const formatNumber = (value: number): string => NUMBER.format(value);
-
-/** The game's keys for classes, as words. */
-export const capitalize = (text: string): string =>
-  text.charAt(0).toUpperCase() + text.slice(1);
-
-/** For the filter above a table; the game has no others. */
-export const CLASS_FILTER = {
-  options: ["adventurer", "duelist", "greenhorn", "soldier", "worker"].map(
-    (value) => ({ label: capitalize(value), value })
-  ),
-  variant: "select" as const,
 };
 
 const WARNING_TEXTS: Readonly<Record<BattleWarning["id"], string>> = {
@@ -51,59 +40,22 @@ export const Facts = ({ children }: { children: ReactNode }) => (
   <dl className="grid grid-cols-2 gap-2 text-xs">{children}</dl>
 );
 
-export const Fact = ({
-  children,
-  label,
+/** The health of one player, for a table cell. */
+export const PlayerHealth = ({
+  health,
+  maxHealth,
 }: {
-  children: ReactNode;
-  label: string;
-}) => (
-  <div className="flex min-w-0 flex-col">
-    <dt className="text-muted-foreground">{label}</dt>
-    <dd className="text-sm font-medium tabular-nums">{children}</dd>
-  </div>
-);
-
-interface HealthProps {
   health: number;
   maxHealth: number;
-}
-
-const healthText = ({ health, maxHealth }: HealthProps): string =>
-  `${formatNumber(health)} / ${formatNumber(maxHealth)}`;
-
-const healthPercent = ({ health, maxHealth }: HealthProps): number =>
-  maxHealth > 0 ? Math.min(health / maxHealth, 1) * PERCENT : 0;
-
-/** The health of a whole side. */
-export const HealthBar = (props: HealthProps) => {
-  const text = healthText(props);
-  return (
-    <Progress
-      className="gap-x-3 gap-y-1.5"
-      getAriaValueText={() => text}
-      value={healthPercent(props)}
-    >
-      <ProgressLabel>Health</ProgressLabel>
-      <span
-        aria-hidden
-        className="text-muted-foreground ml-auto text-xs tabular-nums"
-      >
-        {text}
-      </span>
-    </Progress>
-  );
-};
-
-/** The health of one player, for a table cell. */
-export const PlayerHealth = (props: HealthProps) => {
-  const text = props.health === 0 ? "Passed out" : healthText(props);
+}) => {
+  const gauge = { max: maxHealth, value: health };
+  const text = health === 0 ? "Passed out" : gaugeText(gauge);
   return (
     <Progress
       aria-label="Health"
       className="gap-1"
       getAriaValueText={() => text}
-      value={healthPercent(props)}
+      value={gaugePercent(gauge)}
     >
       <span aria-hidden className="w-full truncate">
         {text}
@@ -134,6 +86,20 @@ export const WarningSign = ({
   );
 };
 
+/** The box of one side; they are next to each other when there is room. */
+export const SideBox = ({
+  children,
+  title,
+}: {
+  children: ReactNode;
+  title: string;
+}) => (
+  <section className="flex min-w-0 flex-1 basis-56 flex-col gap-3 border p-3">
+    <h2 className="text-sm font-medium">{title}</h2>
+    {children}
+  </section>
+);
+
 /** One side at a glance: its players, health and classes. */
 export const SideCard = ({
   playerCount,
@@ -145,13 +111,12 @@ export const SideCard = ({
   summary: SideSummary;
   title: string;
 }) => (
-  <section className="flex min-w-0 flex-1 basis-56 flex-col gap-3 border p-3">
-    <h2 className="text-sm font-medium">{title}</h2>
+  <SideBox title={title}>
     <Facts>
       <Fact label="Players">{playerCount}</Fact>
       <Fact label="Average level">{summary.averageLevel}</Fact>
     </Facts>
-    <HealthBar health={summary.health} maxHealth={summary.maxHealth} />
+    <Gauge label="Health" max={summary.maxHealth} value={summary.health} />
     <ul className="flex flex-col gap-1 text-xs">
       {summary.classes.map(({ characterClass, count, health }) => (
         <li className="flex justify-between gap-2" key={characterClass}>
@@ -168,7 +133,7 @@ export const SideCard = ({
         </li>
       ))}
     </ul>
-  </section>
+  </SideBox>
 );
 
 /** Who needs attention; each line opens to the names. */

@@ -1,4 +1,4 @@
-import { createQueuedUpdater } from "../../core/queued-update.ts";
+import { createServerUpdater } from "../../core/queued-update.ts";
 import { createServerIds } from "../../core/server-id.ts";
 import { checkTaskAlerts } from "../alerts/background.ts";
 import { alertRulesItem } from "../alerts/storage.ts";
@@ -12,7 +12,7 @@ import { tasksItem } from "./storage.ts";
 /** Leaves an open game tab the time to report a finished task itself. */
 const ALARM_DELAY_MS = 2000;
 
-const updateAllTasks = createQueuedUpdater(tasksItem, "the tasks");
+const updateServerTasks = createServerUpdater(tasksItem, "the tasks");
 
 const alarmIds = createServerIds("tasks");
 
@@ -39,14 +39,10 @@ const applyChange = async (
   change: TasksChange
 ): Promise<void> => {
   const updates: TasksUpdate[] = [];
-  await updateAllTasks((servers) => {
-    const update = updateTasks(
-      servers[server] ?? EMPTY_TASKS_STATE,
-      change,
-      Date.now()
-    );
+  await updateServerTasks(server, (state = EMPTY_TASKS_STATE) => {
+    const update = updateTasks(state, change, Date.now());
     updates.push(update);
-    return { ...servers, [server]: update.state };
+    return update.state;
   });
   // None when the stored tasks couldn't be read: the alarm that is already set stays.
   for (const update of updates) {

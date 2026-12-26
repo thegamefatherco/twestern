@@ -1,21 +1,24 @@
-import { useStorageItem } from "@/core/use-storage-item";
-import { useGameServer } from "@/shell/game-server";
+import { playersItem } from "@/features/player/storage";
+import { useServerItem } from "@/shell/use-server-item";
 
 import { Overview } from "./overview.tsx";
-import { currentView } from "./state.ts";
+import { currentWindow } from "./state.ts";
 import { fortBattlesItem } from "./storage.ts";
 
 export const FortBattleTool = () => {
-  const server = useGameServer();
-  const servers = useStorageItem(fortBattlesItem);
+  const state = useServerItem(fortBattlesItem);
+  const player = useServerItem(playersItem);
   // Nothing to show yet: an empty state here would flash before the battle.
-  if (servers === undefined) {
+  if (state === undefined) {
     return null;
   }
+  const current = currentWindow(state ?? []);
   return (
     <div className="flex flex-col gap-4 p-3">
       <Overview
-        view={server === null ? null : currentView(servers[server] ?? [])}
+        map={current?.map ?? null}
+        ownId={player?.id ?? null}
+        view={current?.view ?? null}
       />
     </div>
   );

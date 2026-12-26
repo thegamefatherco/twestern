@@ -10,9 +10,13 @@ export const useStorageItem = <T>(
   useEffect(() => {
     let isActive = true;
     const load = async (): Promise<void> => {
-      const stored = await item.getValue();
-      if (isActive) {
-        setValue(() => stored);
+      try {
+        const stored = await item.getValue();
+        if (isActive) {
+          setValue(() => stored);
+        }
+      } catch (error) {
+        console.error(`[western] Could not read ${item.key}`, error);
       }
     };
     void load();

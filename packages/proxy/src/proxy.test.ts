@@ -1,6 +1,11 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 
-import { isGameCallUrl, toGameCall, withoutToken } from "./game-call.ts";
+import {
+  fortMapIdOf,
+  isGameCallUrl,
+  toGameCall,
+  withoutToken,
+} from "./game-call.ts";
 import { initializeProxy, onCapture } from "./proxy.ts";
 import type { CapturedResponse } from "./proxy.ts";
 
@@ -137,6 +142,15 @@ test("a game call never carries the session token", () => {
   const call = toGameCall(data);
   expect(call).toMatchObject({ action: "add", request: "a=1", window: "task" });
   expect(JSON.stringify(call)).not.toContain("secret");
+});
+
+test("knows the address of a fort's map on the page's own host only", () => {
+  const path = "/gameservice/getfortmap/12";
+  expect(fortMapIdOf(new URL(path, PAGE))).toBe(12);
+  expect(fortMapIdOf(new URL(`https://other.test${path}`))).toBeNull();
+  expect(fortMapIdOf(new URL("/gameservice/getfortmap/", PAGE))).toBeNull();
+  expect(fortMapIdOf(new URL("/gameservice/getfortfog/12", PAGE))).toBeNull();
+  expect(fortMapIdOf(new URL(CALL))).toBeNull();
 });
 
 test("a body without a token is kept exactly", () => {

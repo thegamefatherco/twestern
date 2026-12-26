@@ -3,7 +3,8 @@ import type {
   FortBattleGameInfo,
 } from "@western/types/parent/window.d";
 
-import type { BattleSide, LiveBattle, LivePlayer } from "./messages.ts";
+import type { BattleSide } from "./battle.ts";
+import type { LiveBattle, LivePlayer } from "./messages.ts";
 
 const CLASS_NAMES: Readonly<Record<string, string>> = {
   "-1": "greenhorn",
@@ -35,6 +36,7 @@ const sideOf = ({ team }: FortBattleCharacter): BattleSide =>
   team > 0 ? "attack" : "defense";
 
 const readLivePlayer = (character: FortBattleCharacter): LivePlayer => ({
+  cell: character.position,
   characterClass:
     CLASS_NAMES[String(character.characterclass)] ?? UNKNOWN_CLASS,
   damage: {

@@ -1,3 +1,5 @@
+import { formatNumber } from "@western/ui/lib/text";
+
 /** Alerts for one moment, so there is nothing to set. */
 export type EventAlertKind = "empty-queue" | "level-up";
 
@@ -54,7 +56,6 @@ interface ValueAlertKindInfo extends AlertKindInfo {
 
 export const MIN_VALUE = 1;
 const MAX_PERCENT = 100;
-const NUMBER = new Intl.NumberFormat("en");
 
 export const EVENT_ALERTS: Record<EventAlertKind, AlertKindInfo> = {
   "empty-queue": {
@@ -148,7 +149,7 @@ export const parseValue = (
 
 /** "$1,000" or "30%". */
 export const formatValue = (kind: ValueAlertKind, value: number): string => {
-  const number = NUMBER.format(value);
+  const number = formatNumber(value);
   return VALUE_ALERTS[kind].unit === "$" ? `$${number}` : `${number}%`;
 };
 

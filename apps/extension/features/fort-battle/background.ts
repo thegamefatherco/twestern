@@ -1,21 +1,19 @@
-import { createQueuedUpdater } from "../../core/queued-update.ts";
+import { createServerUpdater } from "../../core/queued-update.ts";
 import type { BackgroundFeature } from "../types.ts";
+import type { FortMap } from "./battle.ts";
 import type { LiveBattle } from "./messages.ts";
 import { readBattleCall, readFinishedBattle } from "./read-calls.ts";
 import { updateFortBattles } from "./state.ts";
 import type { FortBattlesChange } from "./state.ts";
 import { fortBattlesItem } from "./storage.ts";
 
-const updateServers = createQueuedUpdater(fortBattlesItem, "the fort battles");
+const updateBattles = createServerUpdater(fortBattlesItem, "the fort battles");
 
 const applyChange = async (
   server: string,
   change: FortBattlesChange
 ): Promise<void> => {
-  await updateServers((servers) => ({
-    ...servers,
-    [server]: updateFortBattles(servers[server] ?? [], change),
-  }));
+  await updateBattles(server, (state = []) => updateFortBattles(state, change));
 };
 
 /** Keeps which fort battle windows are open, and forgets the battles of the others. */
@@ -24,6 +22,15 @@ export const saveBattleWindows = async (
   uids: readonly string[]
 ): Promise<void> => {
   await applyChange(server, { type: "windows", uids });
+};
+
+/** Keeps the grid of a fort whose battle window is open. */
+export const saveFortMap = async (
+  server: string,
+  fortId: number,
+  map: FortMap
+): Promise<void> => {
+  await applyChange(server, { fortId, map, type: "fort-map" });
 };
 
 /** Keeps the latest round of a battle in progress. */

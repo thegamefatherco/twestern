@@ -25,12 +25,9 @@ To run a task in one workspace, filter by its package name:
 bunx turbo run test -F extension
 ```
 
-Two things to know about `check-types` in the root:
+In the root, `check-types` fails on `web` without `VITE_SERVER_URL`, because it builds the app first. See [Setup](/docs/developers/setup#run-the-web-app-and-api).
 
-- It fails on `server`, because of a [known problem](/docs/developers/web-and-api#known-problem-the-api-doesnt-start).
-- It fails on `web` without `VITE_SERVER_URL`, because it builds the app first. See [Setup](/docs/developers/setup#run-the-web-app-and-api).
-
-So check only what you changed. This also checks the packages it depends on:
+To check only what you changed, and the packages it depends on:
 
 ```bash
 bunx turbo run check-types -F extension
@@ -40,7 +37,7 @@ The docs site names its script `types:check`, so the root `check-types` skips it
 
 ## Tests
 
-Tests use Bun's test runner and sit next to the code they cover, as `*.test.ts`. The extension, `packages/proxy` and `packages/player` have them.
+Tests use Bun's test runner and sit next to the code they cover, as `*.test.ts`. The extension, `packages/player`, `packages/proxy` and `packages/ui` have them.
 
 The logic that is worth testing is kept in plain functions, apart from browser APIs. For example, `features/tasks/state.ts` takes the old state, a change and the time, and returns the new state. Its test needs no browser and no mocks. Follow this when you add logic.
 

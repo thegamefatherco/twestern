@@ -1,13 +1,10 @@
 {
   "extends": "@western/config/tsconfig.base.json",
   "compilerOptions": {
-    "composite": true,
-    "declaration": true,
-    "declarationMap": true,
-    "emitDeclarationOnly": true,
-    "outDir": "dist",
-    "lib": ["ES2022", "DOM", "DOM.Iterable", "ScriptHost"]
+    "lib": ["ES2022", "DOM", "DOM.Iterable", "ScriptHost"],
+    "noEmit": true,
+    // Everything here is a .d.ts file, which `skipLibCheck` would leave out.
+    "skipLibCheck": false
   },
-  "include": ["src/**/*.ts"],
-  "references": []
+  "include": ["src/**/*.ts"]
 }

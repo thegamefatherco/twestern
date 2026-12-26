@@ -12,6 +12,6 @@ It needs `VITE_SERVER_URL` in `apps/web/.env`, and [the API](../server/README.md
 
 - `src/routes`: pages. Those in `_auth` need a session.
 - `src/utils/orpc.ts`: the typed API client.
-- `src/components`: components of this app. Shared ones are in [`packages/ui`](../../packages/ui/README.md).
+- `src/components`: components of this app, with the forms' shared fields in `form.tsx`. Shared ones are in [`packages/ui`](../../packages/ui/README.md).
 
 More: [Web app and API](../fumadocs/content/docs/developers/web-and-api.mdx).

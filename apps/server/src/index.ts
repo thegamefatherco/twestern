@@ -30,7 +30,7 @@ const app = new Hono<EvlogVariables>();
 
 app.use(
   evlog({
-    drain: process.env.NODE_ENV === "production" ? undefined : createFsDrain(),
+    drain: ENV.NODE_ENV === "production" ? undefined : createFsDrain(),
   })
 );
 app.use("*", async (c, next) => {

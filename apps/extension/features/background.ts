@@ -5,6 +5,7 @@ import {
   fortBattleTracking,
   saveBattleWindows,
   saveFinishedBattle,
+  saveFortMap,
   saveLiveBattle,
 } from "./fort-battle/background.ts";
 import { gameCallLog } from "./game-calls/dev-log.ts";
@@ -49,6 +50,10 @@ export const routePageMessage = async (
     }
     case "fort-battle-live": {
       await saveLiveBattle(server, message.battle);
+      return;
+    }
+    case "fort-battle-map": {
+      await saveFortMap(server, message.fortId, message.map);
       return;
     }
     case "fort-battle-windows": {

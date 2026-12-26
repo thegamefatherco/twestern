@@ -37,7 +37,7 @@ test("names who isn't ready", () => {
   const players = [
     WAITING_PLAYER,
     { ...WAITING_PLAYER, coords: { x: 101, y: 200 }, name: "Bo" },
-    { ...WAITING_PLAYER, hasPosition: false, health: 499, name: "Cy" },
+    { ...WAITING_PLAYER, cell: null, health: 499, name: "Cy" },
   ];
   expect(waitingWarnings(players, fort)).toEqual([
     { id: "away", names: ["Bo"] },

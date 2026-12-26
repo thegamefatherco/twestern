@@ -1,14 +1,18 @@
 import { z } from "zod";
 
-import { PAGE_SOURCE } from "../../core/page-source.ts";
+import { pageMessageOf } from "../../core/page-message.ts";
+import { BATTLE_SIDES } from "./battle.ts";
 import { isFortBattleWindow } from "./window-uid.ts";
 
-export const battleSideSchema = z.enum(["attack", "defense"]);
+/** Far more than any fort has; the panel draws every cell. */
+const MAX_MAP_SIZE = 200;
 
-export type BattleSide = z.infer<typeof battleSideSchema>;
+const battleSideSchema = z.enum(BATTLE_SIDES);
 
 /** One player in a battle that has started. */
 export const livePlayerSchema = z.object({
+  /** The cell the player is on, as in `FortMap.cells`. */
+  cell: z.number(),
   /** The game's key for the class: "greenhorn", "worker", "duelist"… */
   characterClass: z.string(),
   damage: z.object({ max: z.number(), min: z.number() }),
@@ -44,24 +48,41 @@ export const liveBattleSchema = z.object({
 
 export type LiveBattle = z.infer<typeof liveBattleSchema>;
 
-/** Every fort battle window open in the game, in the order they were opened. */
-export const fortBattleWindowsMessageSchema = z.object({
-  source: z.literal(PAGE_SOURCE),
-  type: z.literal("fort-battle-windows"),
-  windows: z.array(z.string().refine(isFortBattleWindow)),
+const mapSizeSchema = z.number().int().positive().max(MAX_MAP_SIZE);
+
+const fortMapSchema = z
+  .object({
+    cells: z.array(z.string()),
+    height: mapSizeSchema,
+    labels: z.record(z.string(), z.string()),
+    width: mapSizeSchema,
+  })
+  .refine(({ cells, height, width }) => cells.length === width * height);
+
+/** The grid of a fort whose battle window is open. */
+export const fortBattleMapMessageSchema = pageMessageOf("fort-battle-map", {
+  fortId: z.number(),
+  map: fortMapSchema,
 });
 
+/** Every fort battle window open in the game, in the order they were opened. */
+export const fortBattleWindowsMessageSchema = pageMessageOf(
+  "fort-battle-windows",
+  {
+    windows: z.array(z.string().refine(isFortBattleWindow)),
+  }
+);
+
 /** A battle in progress, read from the game's own objects. */
-export const fortBattleLiveMessageSchema = z.object({
+export const fortBattleLiveMessageSchema = pageMessageOf("fort-battle-live", {
   battle: liveBattleSchema,
-  source: z.literal(PAGE_SOURCE),
-  type: z.literal("fort-battle-live"),
 });
 
 /** The results the game shows when a battle ends while its window is open. */
-export const fortBattleFinishedMessageSchema = z.object({
-  /** JSON text, as the game's server sent it. */
-  results: z.string(),
-  source: z.literal(PAGE_SOURCE),
-  type: z.literal("fort-battle-finished"),
-});
+export const fortBattleFinishedMessageSchema = pageMessageOf(
+  "fort-battle-finished",
+  {
+    /** JSON text, as the game's server sent it. */
+    results: z.string(),
+  }
+);

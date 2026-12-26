@@ -1,13 +1,7 @@
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@western/ui/components/empty";
+import { EmptyState } from "@western/ui/components/empty-state";
 import { Bell } from "lucide-react";
 
-import { createQueuedUpdater } from "@/core/queued-update";
+import { createServerUpdater } from "@/core/queued-update";
 import { useStorageItem } from "@/core/use-storage-item";
 import { useGameServer } from "@/shell/game-server";
 
@@ -18,34 +12,18 @@ import type { SoundLibrary } from "./sound-library.ts";
 import { SoundList } from "./sound-list.tsx";
 import { alertRulesItem, alertSoundsItem } from "./storage.ts";
 
-const updateAllRules = createQueuedUpdater(alertRulesItem, "the alerts");
-
-const updateRules = (
-  server: string,
-  update: (rules: AlertRule[]) => AlertRule[]
-): void => {
-  void updateAllRules((servers) => ({
-    ...servers,
-    [server]: update(servers[server] ?? []),
-  }));
-};
+const updateRules = createServerUpdater(alertRulesItem, "the alerts");
 
 const NoAlerts = ({ server }: { server: string | null }) => (
-  <Empty>
-    <EmptyHeader>
-      <EmptyMedia variant="icon">
-        <Bell aria-hidden />
-      </EmptyMedia>
-      <EmptyTitle>
-        {server === null ? "No world open" : "No alerts yet"}
-      </EmptyTitle>
-      <EmptyDescription>
-        {server === null
-          ? "Each world has its own alerts. Open one in The West to set them up."
-          : "Add one to get a notification when it happens."}
-      </EmptyDescription>
-    </EmptyHeader>
-  </Empty>
+  <EmptyState
+    description={
+      server === null
+        ? "Each world has its own alerts. Open one in The West to set them up."
+        : "Add one to get a notification when it happens."
+    }
+    icon={Bell}
+    title={server === null ? "No world open" : "No alerts yet"}
+  />
 );
 
 const AlertList = ({
@@ -70,17 +48,17 @@ const AlertList = ({
           <AlertRow
             key={rule.id}
             onChange={(next) => {
-              updateRules(server, (current) =>
+              void updateRules(server, (current = []) =>
                 current.map((entry) => (entry.id === next.id ? next : entry))
               );
             }}
             onDelete={() => {
-              updateRules(server, (current) =>
+              void updateRules(server, (current = []) =>
                 current.filter(({ id }) => id !== rule.id)
               );
             }}
             onSoundChange={(soundId) => {
-              updateRules(server, (current) =>
+              void updateRules(server, (current = []) =>
                 current.map((entry) =>
                   entry.id === rule.id ? { ...entry, soundId } : entry
                 )
@@ -94,7 +72,7 @@ const AlertList = ({
     )}
     <NewAlert
       onAdd={(rule) => {
-        updateRules(server, (current) => [...current, rule]);
+        void updateRules(server, (current = []) => [...current, rule]);
       }}
       usedKinds={new Set(rules.map(({ kind }) => kind))}
     />

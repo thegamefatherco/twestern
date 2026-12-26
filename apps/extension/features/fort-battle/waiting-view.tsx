@@ -1,22 +1,32 @@
+import { Fact } from "@western/ui/components/fact";
 import { useMemo } from "react";
 
 import { Countdown } from "@/core/countdown";
 
 import {
-  CLASS_FILTER,
-  Fact,
   Facts,
-  PlayerHealth,
   SIDE_NAMES,
   Section,
   SideCard,
   Warnings,
-  capitalize,
 } from "./battle-parts.tsx";
+import { distanceTo } from "./battle.ts";
+import type {
+  FortDistance,
+  FortMap,
+  MapPoint,
+  WaitingPlayer,
+} from "./battle.ts";
+import {
+  CLASS_COLUMN,
+  DAMAGE_COLUMN,
+  HEALTH_COLUMN,
+  LEVEL_COLUMN,
+  TOWN_COLUMN,
+} from "./fighter-columns.tsx";
+import { FortMapSection } from "./fort-map.tsx";
 import { PlayerTable } from "./player-table.tsx";
 import type { PlayerColumn } from "./player-table.tsx";
-import { distanceTo } from "./read-calls.ts";
-import type { FortDistance, WaitingPlayer } from "./read-calls.ts";
 import type { BattleView } from "./state.ts";
 import {
   summarize,
@@ -41,34 +51,16 @@ const RANK_NAMES: Readonly<Record<string, string>> = {
   5: "General",
 };
 
-const columnsFor = (fort: {
-  x: number;
-  y: number;
-}): PlayerColumn<WaitingPlayer>[] => [
-  {
-    id: "health",
-    label: "Health",
-    render: ({ health, maxHealth }) => (
-      <PlayerHealth health={health} maxHealth={maxHealth} />
-    ),
-    value: ({ health }) => health,
-    width: 140,
-  },
+const columnsFor = (fort: MapPoint): PlayerColumn<WaitingPlayer>[] => [
+  HEALTH_COLUMN,
   {
     id: "distance",
     label: "Place",
     value: (player) => DISTANCE_TEXTS[distanceTo(fort, player)],
     width: 110,
   },
-  { id: "level", label: "Level", value: ({ level }) => level, width: 80 },
-  {
-    filter: CLASS_FILTER,
-    id: "class",
-    label: "Class",
-    render: ({ characterClass }) => capitalize(characterClass),
-    value: ({ characterClass }) => characterClass,
-    width: 120,
-  },
+  LEVEL_COLUMN,
+  CLASS_COLUMN,
   {
     id: "rank",
     label: "Rank",
@@ -76,14 +68,8 @@ const columnsFor = (fort: {
     value: ({ rank }) => rank,
     width: 120,
   },
-  {
-    id: "damage",
-    label: "Weapon damage",
-    render: ({ damage }) => `${damage.min}–${damage.max}`,
-    value: ({ damage }) => damage.max,
-    width: 140,
-  },
-  { id: "town", label: "Town", value: ({ town }) => town, width: 140 },
+  DAMAGE_COLUMN,
+  TOWN_COLUMN,
 ];
 
 const WaitingPlayers = ({
@@ -111,8 +97,12 @@ const WaitingPlayers = ({
 
 /** A battle the player joined, before it starts. The game only sends the player's own side. */
 export const WaitingView = ({
+  map,
+  ownId,
   view,
 }: {
+  map: FortMap | null;
+  ownId: number | null;
   view: Extract<BattleView, { stage: "waiting" }>;
 }) => (
   <>
@@ -128,6 +118,17 @@ export const WaitingView = ({
       title={`Your side: ${SIDE_NAMES[view.ownSide]}`}
     />
     <Warnings warnings={waitingWarnings(view.players, view.fort)} />
+    {map === null ? null : (
+      <FortMapSection
+        map={map}
+        ownId={ownId}
+        players={view.players.map((player) => ({
+          ...player,
+          side: view.ownSide,
+        }))}
+        sides={[view.ownSide]}
+      />
+    )}
     <Section title="Players">
       <WaitingPlayers fort={view.fort} players={view.players} />
     </Section>

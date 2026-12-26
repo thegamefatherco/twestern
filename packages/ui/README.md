@@ -13,4 +13,6 @@ To add a component, run this from the root of the repository:
 npx shadcn@latest add dialog -c packages/ui
 ```
 
+`Gauge`, `Fact`, `EmptyState` and `lib/text.ts` are our own. See [UI and game types](../../apps/fumadocs/content/docs/developers/packages/ui-and-types.mdx).
+
 Colors and other design tokens are in `src/styles/globals.css`.

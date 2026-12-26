@@ -5,7 +5,7 @@ import {
   gameServerOf,
 } from "@western/proxy/domains";
 
-import { createQueuedUpdater } from "../../core/queued-update.ts";
+import { createServerUpdater } from "../../core/queued-update.ts";
 import { createServerIds } from "../../core/server-id.ts";
 import { playersItem } from "../player/storage.ts";
 import type { TasksUpdate } from "../tasks/state.ts";
@@ -18,7 +18,7 @@ import type { Alert, AlertChange } from "./update-alerts.ts";
 
 const notificationIds = createServerIds("alerts");
 
-const updateAllStates = createQueuedUpdater(alertStateItem, "the alerts");
+const updateState = createServerUpdater(alertStateItem, "the alerts' state");
 
 /** Plays each of the alerts' sounds once. Resolves to the ids of those that started. */
 const playSounds = async (
@@ -80,14 +80,10 @@ const checkAlerts = async (
   try {
     const rules = (await alertRulesItem.getValue())[server] ?? [];
     const alerts: Alert[] = [];
-    await updateAllStates((servers) => {
-      const update = updateAlerts(
-        servers[server] ?? EMPTY_ALERT_STATE,
-        rules,
-        change
-      );
+    await updateState(server, (state = EMPTY_ALERT_STATE) => {
+      const update = updateAlerts(state, rules, change);
       alerts.push(...update.alerts);
-      return { ...servers, [server]: update.state };
+      return update.state;
     });
     // First, so an alert whose sound doesn't play still makes the browser's own.
     const started = await playSounds(alerts);

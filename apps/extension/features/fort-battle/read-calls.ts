@@ -2,12 +2,18 @@ import type { GameCall } from "@western/proxy/game-call-schema";
 import { z } from "zod";
 
 import { numeric, parseJson } from "../../core/game-json.ts";
-import type { BattleSide } from "./messages.ts";
+import { BATTLE_OUTCOMES } from "./battle.ts";
+import type {
+  BattleResults,
+  BattleSide,
+  MapPoint,
+  PlayerLimits,
+  ResultPlayer,
+  WaitingPlayer,
+} from "./battle.ts";
 import { battleWindowUid } from "./window-uid.ts";
 
 const MS_PER_SECOND = 1000;
-/** Whoever is farther away than this on either axis isn't near the fort, as the game sees it. */
-const NEAR_DISTANCE = 500;
 
 const pointSchema = z.object({ x: numeric, y: numeric });
 
@@ -80,10 +86,7 @@ const resultListsSchema = z.object({
   defenderlist: z.array(resultPlayerSchema),
 });
 
-const outcomeSchema = z
-  .enum(["ATTACKER_WIPED", "DEFENDER_WIPED", "FINALROUND", "FLAGLOST"])
-  .nullable()
-  .catch(null);
+const outcomeSchema = z.enum(BATTLE_OUTCOMES).nullable().catch(null);
 
 const pastBattleSchema = z.object({
   stats: z.object({ battle_outcome: outcomeSchema, result: resultListsSchema }),
@@ -93,54 +96,10 @@ const finishedBattleSchema = resultListsSchema.extend({
   outcome: outcomeSchema,
 });
 
-/** How far a player is from the fort, in the game's own three steps. */
-export type FortDistance = "at" | "near" | "away";
-
-/** One player who joined a battle that hasn't started. */
-export interface WaitingPlayer {
-  characterClass: string;
-  coords: { x: number; y: number };
-  damage: { max: number; min: number };
-  hasPosition: boolean;
-  health: number;
-  id: number;
-  level: number;
-  maxHealth: number;
-  name: string;
-  /** From -2, traitor, to 5, general. */
-  rank: number;
-  town: string | null;
-}
-
-/** The most players each side takes. */
-export type PlayerLimits = Record<BattleSide, number>;
-
-/** One player in a battle that is over. */
-export interface ResultPlayer {
-  damageDealt: number;
-  damageTaken: number;
-  dodges: number;
-  endHealth: number;
-  hits: number;
-  id: number;
-  misses: number;
-  name: string;
-  roundsOnline: number;
-  side: BattleSide;
-  startHealth: number;
-  town: string | null;
-}
-
-export interface BattleResults {
-  /** `null` when the game doesn't say. */
-  outcome: z.infer<typeof outcomeSchema>;
-  players: ResultPlayer[];
-}
-
 /** What an answer from the game says about a fort battle. */
 export type BattleReading =
   | {
-      fort: { x: number; y: number };
+      fort: MapPoint;
       limits: PlayerLimits;
       ownSide: BattleSide;
       players: WaitingPlayer[];
@@ -171,10 +130,10 @@ export type BattleReading =
 const toWaitingPlayer = (
   player: z.infer<typeof waitingPlayerSchema>
 ): WaitingPlayer => ({
+  cell: player.idx >= 0 ? player.idx : null,
   characterClass: player.class,
   coords: player.coords,
   damage: player.weapon_damage,
-  hasPosition: player.idx >= 0,
   health: player.currhealth,
   id: player.player_id,
   level: player.level,
@@ -340,19 +299,4 @@ export const readBattleCall = (
 export const readFinishedBattle = (json: string): BattleResults => {
   const battle = finishedBattleSchema.parse(parseJson(json));
   return toResults(battle, battle.outcome);
-};
-
-/** The same steps as in the game's list of recruits. */
-export const distanceTo = (
-  fort: { x: number; y: number },
-  { coords }: Pick<WaitingPlayer, "coords">
-): FortDistance => {
-  const distance = Math.max(
-    Math.abs(fort.x - coords.x),
-    Math.abs(fort.y - coords.y)
-  );
-  if (distance === 0) {
-    return "at";
-  }
-  return distance <= NEAR_DISTANCE ? "near" : "away";
 };

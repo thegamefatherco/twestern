@@ -38,3 +38,20 @@ export const createQueuedUpdater = <T>(
     return await pending;
   };
 };
+
+/** The same for an item with a value for each world, by host: updates one world's value. */
+export const createServerUpdater = <T>(
+  item: UpdatableItem<Record<string, T>>,
+  label: string
+): ((
+  server: string,
+  /** Gets `undefined` for a world without a stored value. */
+  update: (current: T | undefined) => T
+) => Promise<boolean>) => {
+  const updateServers = createQueuedUpdater(item, label);
+  return async (server, update) =>
+    await updateServers((servers) => ({
+      ...servers,
+      [server]: update(servers[server]),
+    }));
+};

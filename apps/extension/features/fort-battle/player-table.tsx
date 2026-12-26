@@ -4,11 +4,12 @@ import { DataTableToolbar } from "@western/ui/components/data-table/data-table-t
 import { useDataTable } from "@western/ui/hooks/use-data-table";
 import type { UseDataTableProps } from "@western/ui/hooks/use-data-table";
 import type { DataTableColumnMeta } from "@western/ui/lib/data-table-types";
+import { formatNumber } from "@western/ui/lib/text";
 import { cn } from "@western/ui/lib/utils";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 
-import { WarningSign, formatNumber } from "./battle-parts.tsx";
+import { WarningSign } from "./battle-parts.tsx";
 import type { PlayerWarning } from "./summary.ts";
 
 const NAME_COLUMN_ID = "name";

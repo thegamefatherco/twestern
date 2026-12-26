@@ -1,25 +1,18 @@
 import { Button } from "@western/ui/components/button";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@western/ui/components/empty";
+import { EmptyState } from "@western/ui/components/empty-state";
+import { formatNumber } from "@western/ui/lib/text";
 import { Bell, ListTodo } from "lucide-react";
 
 import { Countdown } from "@/core/countdown";
 import { formatDuration } from "@/core/format-duration";
-import { useStorageItem } from "@/core/use-storage-item";
-import { useGameServer } from "@/shell/game-server";
 import { useOpenTool } from "@/shell/tool-navigation";
+import { useServerItem } from "@/shell/use-server-item";
 
 import type { GameTask } from "./messages.ts";
 import type { TasksState } from "./state.ts";
 import { tasksItem } from "./storage.ts";
 
 const ICON_SIZE = 40;
-const NUMBER = new Intl.NumberFormat("en");
 /** Jobs can take 15 seconds, and a full queue can run past midnight. */
 const TIME = new Intl.DateTimeFormat(undefined, {
   hour: "2-digit",
@@ -60,7 +53,7 @@ const TaskRow = ({
       {task.job === undefined ? null : (
         <span className="text-muted-foreground text-xs">
           Work: {formatDuration(task.job.duration)} · Skill points:{" "}
-          {NUMBER.format(task.job.skillPoints)} · Motivation:{" "}
+          {formatNumber(task.job.skillPoints)} · Motivation:{" "}
           {motivation === undefined ? "Unknown" : `≈ ${motivation}%`}
         </span>
       )}
@@ -74,24 +67,20 @@ const TaskRow = ({
 );
 
 const NoTasks = ({ isKnown }: { isKnown: boolean }) => (
-  <Empty>
-    <EmptyHeader>
-      <EmptyMedia variant="icon">
-        <ListTodo aria-hidden />
-      </EmptyMedia>
-      <EmptyTitle>{isKnown ? "The queue is empty" : "No tasks yet"}</EmptyTitle>
-      <EmptyDescription>
-        {isKnown
-          ? "Start something in the game and it shows up here."
-          : "Open a world in The West, or reload its page if it is already open."}
-      </EmptyDescription>
-    </EmptyHeader>
-  </Empty>
+  <EmptyState
+    description={
+      isKnown
+        ? "Start something in the game and it shows up here."
+        : "Open a world in The West, or reload its page if it is already open."
+    }
+    icon={ListTodo}
+    title={isKnown ? "The queue is empty" : "No tasks yet"}
+  />
 );
 
-const TaskList = ({ state }: { state: TasksState | undefined }) => {
-  if (state === undefined || state.tasks.length === 0) {
-    return <NoTasks isKnown={state !== undefined} />;
+const TaskList = ({ state }: { state: TasksState | null }) => {
+  if (state === null || state.tasks.length === 0) {
+    return <NoTasks isKnown={state !== null} />;
   }
   return (
     <ol className="flex flex-col gap-2">
@@ -113,15 +102,14 @@ const TaskList = ({ state }: { state: TasksState | undefined }) => {
 
 export const TasksTool = () => {
   const openTool = useOpenTool();
-  const server = useGameServer();
-  const servers = useStorageItem(tasksItem);
+  const state = useServerItem(tasksItem);
   // Nothing to show yet: an empty state here would flash before the tasks.
-  if (servers === undefined) {
+  if (state === undefined) {
     return null;
   }
   return (
     <div className="flex flex-col gap-4 p-3">
-      <TaskList state={server === null ? undefined : servers[server]} />
+      <TaskList state={state} />
       <Button
         className="self-start"
         onClick={() => {

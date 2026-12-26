@@ -26,7 +26,7 @@ page collector → content script → background → storage → panel
 ## What may run where
 
 - **Background** (`features/*/background.ts`): no React and no DOM. In Chrome it is a service worker that can stop at any time, so keep state in storage and use alarms, not timers.
-- **Game page** (`features/*/page.ts`): no `browser` or `storage`, only `post()`. It starts before the game's scripts, so wait for `DOMContentLoaded` before you read the game's objects, and expect them to be missing when logged out. The game replaces `String.prototype.replaceAll`, so there use it with regular expressions only.
+- **Game page** (`features/*/page.ts`): no `browser` or `storage`, only `post()`. It starts before the game's scripts, so read the game's objects in `onGameLoaded`, and expect them to be missing when logged out. Group bursts of signals with `createDelayedSend`. Don't import zod here, or a file that does. The game replaces `String.prototype.replaceAll`, so there use it with regular expressions only.
 - **Panel** (`features/*/tool.tsx`): loaded with `lazy()`.
 - Check that an API exists (`browser.sidePanel === undefined`) instead of checking which browser it is.
 
@@ -34,7 +34,8 @@ page collector → content script → background → storage → panel
 
 - Define items in the feature's `storage.ts`, keyed by the world's host when they belong to a world.
 - Let only the background **or** the panel write an item, never both: the queue in `createQueuedUpdater` doesn't reach across pages.
-- Use `createQueuedUpdater` whenever the next value depends on the current one.
+- Write one world's value with `createServerUpdater`. For other items, use `createQueuedUpdater` whenever the next value depends on the current one.
+- Read this tab's world in a tool with `useServerItem`.
 - There are no migrations. Make new fields optional, or add one.
 - Stay within about 10 MB in total. Sounds may use 8 MB of it.
 
@@ -42,7 +43,7 @@ page collector → content script → background → storage → panel
 
 1. Create `features/<name>/` with only the files it needs: `storage.ts`, `background.ts`, `page.ts`, `messages.ts`, `tool.tsx`.
 2. Add it to each registry it uses: `features/tools.ts`, `features/background.ts`, `features/page.ts`, `features/settings/sections.ts`.
-3. For a new page message, add its schema to `features/messages.ts` and a case to `routePageMessage`.
+3. For a new page message, make its schema with `pageMessageOf` and add it to `features/messages.ts` and a case to `routePageMessage`.
 
 Leaving out a registry isn't an error: the feature just doesn't run.
 

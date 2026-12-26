@@ -47,7 +47,7 @@ bun run test
 bunx turbo run check-types -F extension
 ```
 
-`bun run check-types` checks every workspace at once, but fails for now because of a [known problem in the API](apps/fumadocs/content/docs/developers/web-and-api.mdx#known-problem-the-api-doesnt-start).
+`bun run check-types` checks every workspace at once. The web app needs `VITE_SERVER_URL` for it: see [Setup](apps/fumadocs/content/docs/developers/setup.mdx#run-the-web-app-and-api).
 
 If you changed the docs site, also run this in `apps/fumadocs`:
 

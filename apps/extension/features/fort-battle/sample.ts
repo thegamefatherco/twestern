@@ -1,15 +1,15 @@
 import type { FortBattleCharacter } from "@western/types/parent/window.d";
 
+import type { WaitingPlayer } from "./battle.ts";
 import type { LivePlayer } from "./messages.ts";
-import type { WaitingPlayer } from "./read-calls.ts";
 
 /** Made-up players and answers for the tests, in the shapes the game uses. */
 
 export const WAITING_PLAYER: WaitingPlayer = {
+  cell: 14,
   characterClass: "soldier",
   coords: { x: 100, y: 200 },
   damage: { max: 90, min: 40 },
-  hasPosition: true,
   health: 900,
   id: 1,
   level: 100,
@@ -20,6 +20,7 @@ export const WAITING_PLAYER: WaitingPlayer = {
 };
 
 export const LIVE_PLAYER: LivePlayer = {
+  cell: 14,
   characterClass: "soldier",
   damage: { max: 90, min: 40 },
   damageDealt: 0,
@@ -43,6 +44,7 @@ export const GAME_CHARACTER: FortBattleCharacter = {
   name: "Ada",
   online: 1,
   playerid: 7,
+  position: 14,
   team: 1,
   town: "Dry Gulch",
   westPlayerId: 1,

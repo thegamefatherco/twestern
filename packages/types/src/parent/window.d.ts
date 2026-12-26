@@ -934,6 +934,8 @@ export interface FortBattleCharacter {
   online?: number;
   /** The player's id within the battle. */
   playerid: number;
+  /** The cell the player is on, counted row by row. */
+  position: number;
   /** 0 for the defenders. */
   team: number;
   /** Empty without a town. */
@@ -950,6 +952,24 @@ export interface FortBattleGameInfo {
   roundnumber: number;
   /** Milliseconds until the next round. */
   starttime: number;
+}
+
+/**
+ * The grid of a fort. Signaled as `fort_battle_<fort id>_received_map_info`, before the players;
+ * before a battle, `getfortmap` answers with the same fields.
+ */
+export interface FortBattleMapInfo {
+  /** The sector of each cell, row by row: one character each, or a list before the battle. */
+  cells: string | readonly (number | string)[];
+  height: number;
+  /** By the sector's id in `cells`; a list before the battle. */
+  sectors: Readonly<Record<string, { sourceId: number }>>;
+  width: number;
+}
+
+export interface FortBattleWindow {
+  /** A sector's short name in the market's language, such as "N1"; `false` when it has none. */
+  getSectorLabelText: (sourceId: number) => string | false;
 }
 
 /** Signaled as `fort_battle_<fort id>_received_player_info`. */
@@ -976,7 +996,7 @@ export interface CharacterWindow {
   window: tw2gui.Window;
 }
 
-export interface TheWestWindow<T extends TheEastScriptApi = TheEastScriptApi> {
+export interface TheWestWindow {
   console: Console;
   Game: Game;
   $: JQueryStatic;
@@ -1015,6 +1035,7 @@ export interface TheWestWindow<T extends TheEastScriptApi = TheEastScriptApi> {
   Quest: QuestConstructor;
   MinimapWindow: MinimapWindow;
   EventHandler: EventHandler;
+  FortBattleWindow: FortBattleWindow;
   ItemPopup: ItemPopupConstructor;
   CharacterWindow: CharacterWindow;
 }

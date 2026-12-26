@@ -37,7 +37,7 @@ The web app and API need environment variables first: see [Setup](apps/fumadocs/
 | `apps/extension` | The browser extension: the product |
 | `apps/fumadocs` | The documentation site |
 | `apps/web` | Web app, still mostly starter code |
-| `apps/server` | API, still mostly starter code; [doesn't start at the moment](apps/fumadocs/content/docs/developers/web-and-api.mdx#known-problem-the-api-doesnt-start) |
+| `apps/server` | API, still mostly starter code |
 | `packages/proxy` | Captures the game's requests; lists the supported markets |
 | `packages/player` | Reads, validates and shows a player |
 | `packages/types` | Types of the game's global objects |
@@ -52,14 +52,14 @@ The web app and API need environment variables first: see [Setup](apps/fumadocs/
 
 Run these from the root:
 
-| Command | What it does |
-| --- | --- |
-| `bun run dev` | Starts all apps |
-| `bun run build` | Builds everything; needs the web app's `.env` |
-| `bun run test` | Runs all tests |
-| `bun run check-types` | Checks types, except in the docs site; [fails for now](CONTRIBUTING.md#before-you-push) |
-| `bun run check` | Checks formatting and lint rules |
-| `bun run fix` | Fixes what it can of both |
+| Command               | What it does                                  |
+| --------------------- | --------------------------------------------- |
+| `bun run dev`         | Starts all apps                               |
+| `bun run build`       | Builds everything; needs the web app's `.env` |
+| `bun run test`        | Runs all tests                                |
+| `bun run check-types` | Checks types, except in the docs site         |
+| `bun run check`       | Checks formatting and lint rules              |
+| `bun run fix`         | Fixes what it can of both                     |
 
 ## Documentation
 

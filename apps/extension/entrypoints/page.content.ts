@@ -1,10 +1,11 @@
 import { GAME_PAGE_PATTERNS } from "@western/proxy/domains";
 
-import type { PageMessage } from "@/features/messages";
+import { PAGE_SOURCE } from "@/core/page-source";
 import { PAGE_COLLECTORS } from "@/features/page";
+import type { PostPageMessage } from "@/features/types";
 
-const post = (message: PageMessage): void => {
-  window.postMessage(message, location.origin);
+const post: PostPageMessage = (message) => {
+  window.postMessage({ ...message, source: PAGE_SOURCE }, location.origin);
 };
 
 /** Runs in the game's own JavaScript world, before any of the game's scripts. */
