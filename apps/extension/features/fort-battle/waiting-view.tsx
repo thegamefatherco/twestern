@@ -9,7 +9,6 @@ import {
   SIDE_NAMES,
   Section,
   SideCard,
-  Warnings,
 } from "./battle-parts.tsx";
 import { distanceTo } from "./battle.ts";
 import type {
@@ -29,11 +28,7 @@ import { FortMapSection } from "./fort-map.tsx";
 import { PlayerTable } from "./player-table.tsx";
 import type { PlayerColumn } from "./player-table.tsx";
 import type { BattleView } from "./state.ts";
-import {
-  summarize,
-  waitingPlayerWarnings,
-  waitingWarnings,
-} from "./summary.ts";
+import { summarize, waitingPlayerWarnings } from "./summary.ts";
 import { useHighlight } from "./use-highlight.ts";
 
 type WaitingBattle = Extract<BattleView, { stage: "waiting" }>;

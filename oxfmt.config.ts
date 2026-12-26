@@ -7,6 +7,7 @@ export default defineConfig({
     ...(ultracite.ignorePatterns ?? []),
     "**/turbo/generators/templates/**",
     "fixtures/**/*.js",
+    "fixtures/**/*.json",
     ".agents/**",
     ".claude/**",
     ".grok/**",

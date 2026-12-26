@@ -9,7 +9,6 @@ import {
   Section,
   SideBoxes,
   SideCard,
-  Warnings,
 } from "./battle-parts.tsx";
 import { playersBySide } from "./battle.ts";
 import type { BattleSide, FortMap } from "./battle.ts";
@@ -19,12 +18,7 @@ import type { LivePlayer } from "./messages.ts";
 import { PlayerTable } from "./player-table.tsx";
 import { ReplayMap } from "./replay-map.tsx";
 import type { BattleReplay } from "./replay.ts";
-import {
-  isStanding,
-  livePlayerWarnings,
-  liveWarnings,
-  summarize,
-} from "./summary.ts";
+import { isStanding, livePlayerWarnings, summarize } from "./summary.ts";
 import { useHighlight } from "./use-highlight.ts";
 import { useReplay } from "./use-replay.ts";
 
@@ -72,7 +66,7 @@ export const LiveView = ({
   const position = useReplay(replay, startRound);
   const highlight = useHighlight();
   const { pickedId, setRowId, tableIds } = highlight;
-  const { battle, isLatest } = position;
+  const { battle } = position;
   const { countedFromRound, flagRounds, maxFlagRounds, players } = battle;
   const isLive = nextRoundAt !== null;
   return (
