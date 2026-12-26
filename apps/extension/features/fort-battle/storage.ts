@@ -1,9 +1,9 @@
 import type { FortBattlesState } from "./state.ts";
 
 /**
- * The fort battle windows open on each game server, by host, with the rounds recorded so far.
- * Kept in memory only: they are full of other players' details, and of no use once the browser
- * is closed.
+ * The fort battle windows open on each game server, by host, with the latest round of a battle.
+ * In memory only, as the windows are gone once the browser is closed. All rounds are on the disk:
+ * see `battle-store.ts`.
  */
 export const fortBattlesItem = storage.defineItem<
   Record<string, FortBattlesState>

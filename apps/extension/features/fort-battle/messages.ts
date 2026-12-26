@@ -6,6 +6,10 @@ import { isFortBattleWindow } from "./window-uid.ts";
 
 /** Far more than any fort has; the panel draws every cell. */
 const MAX_MAP_SIZE = 200;
+/** Far more than any battle has; the panel shows every one, recorded or not. */
+const MAX_ROUND = 1000;
+
+export const roundNumberSchema = z.number().int().nonnegative().max(MAX_ROUND);
 
 const battleSideSchema = z.enum(BATTLE_SIDES);
 
@@ -59,7 +63,7 @@ export const liveBattleSchema = z.object({
   ownSide: battleSideSchema.nullable(),
   players: z.array(livePlayerSchema),
   /** 0 before the first round. */
-  round: z.number(),
+  round: roundNumberSchema,
   /** Those of the last round. Empty when the window was opened after it. */
   shots: z.array(shotSchema),
 });

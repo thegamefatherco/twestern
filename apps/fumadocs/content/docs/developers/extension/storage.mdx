@@ -15,7 +15,7 @@ The extension keeps its data in `browser.storage.local`, through [WXT storage](h
 | `local:item-finder` | What the user looks for in the Items tool | `Record<host, FinderChoices>` | Items tool |
 | `session:item-catalogs` | The items and sets of the last two markets, over 2 MB each | `Record<market, StoredCatalog>` | Background |
 | `local:fort-map-options` | What the user shows on the fort's map | `FortMapOptions` | Fort battle tool |
-| `session:fort-battles` | The open fort battle windows, what each shows, the fort's grid and the recorded rounds: about 0.7 MB for a full battle of 50 rounds | `Record<host, FortBattlesState>` | Background |
+| `session:fort-battles` | The open fort battle windows, what each shows, the fort's grid and the latest round of a battle | `Record<host, FortBattlesState>` | Background |
 | `local:alerts` | The user's alerts | `Record<host, AlertRule[]>` | Alerts tool |
 | `local:alert-state` | Which alerts were already sent, and the last level | `Record<host, AlertState>` | Background |
 | `local:alert-sounds` | The user's sounds, as data URLs | `Record<id, AlertSound>` | Alerts tool |
@@ -24,6 +24,24 @@ The extension keeps its data in `browser.storage.local`, through [WXT storage](h
 `host` is the world's host name, such as `ro16.the-west.ro`. `market` is its domain, such as `the-west.ro`.
 
 The panel also keeps the last tool in `localStorage`, under `western.extension.tool`. The page needs it before it first renders, and extension storage is asynchronous.
+
+## Fort battles
+
+Recorded battles are in IndexedDB, in the database `fort-battles`. A full battle of 50 rounds is about 0.7 MB as text, and in session storage it would take several times more. Only `features/fort-battle/battle-store.ts` opens the database.
+
+| Store | Holds |
+| --- | --- |
+| `battles` | A `SavedBattle` each: the world, the grid and every round |
+| `summaries` | A `BattleSummary` each, so that the list doesn't have to load the battles |
+
+Two things differ from extension storage:
+
+- **The background and the panel both write.** The background adds rounds, and the panel adds files and deletes. Each change reads and writes in one transaction, so none is lost. Inside a transaction, wait only for its own requests: it ends by itself when there are none.
+- **A `BroadcastChannel` tells the panels what changed**, because IndexedDB has no `watch()`.
+
+New rounds, a recording that goes on after a reload and other players' files are all put together by `combineReplays`. It has to stay safe to repeat: adding the same thing again changes nothing.
+
+The permission `unlimitedStorage` keeps the browser from deleting the database when the disk fills up.
 
 ## Writing
 

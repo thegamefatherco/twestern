@@ -3,7 +3,9 @@ import { EmptyState } from "@western/ui/components/empty-state";
 
 import type { FortMap } from "./battle.ts";
 import { LiveView } from "./live-view.tsx";
+import { toReplay } from "./replay.ts";
 import { ResultsView } from "./results-view.tsx";
+import type { SavedBattle } from "./saved-battle.ts";
 import type { BattleView } from "./state.ts";
 import { OpenView, WaitingView } from "./waiting-view.tsx";
 
@@ -11,12 +13,15 @@ import { OpenView, WaitingView } from "./waiting-view.tsx";
 export const Overview = ({
   map,
   ownId,
+  saved,
   view,
 }: {
   /** `null` until the game has it. */
   map: FortMap | null;
   /** The user's own player; `null` when unknown. */
   ownId: number | null;
+  /** The battle in the view with all its rounds; `null` until it has loaded, or without one. */
+  saved: SavedBattle | null;
   view: BattleView | null;
 }) => {
   switch (view?.stage) {
@@ -46,12 +51,21 @@ export const Overview = ({
     }
     case "live": {
       return (
-        <LiveView
-          map={map}
-          nextRoundAt={view.nextRoundAt}
-          ownId={ownId}
-          replay={view.replay}
-        />
+        <>
+          {view.savedId === null ? (
+            <p className="text-destructive text-xs" role="alert">
+              Western can&apos;t save this battle, so you only see its latest
+              round. Check that your disk isn&apos;t full.
+            </p>
+          ) : null}
+          <LiveView
+            map={map}
+            nextRoundAt={view.battle.nextRoundAt}
+            ownId={ownId}
+            // Only the latest round until the others have loaded.
+            replay={saved?.replay ?? toReplay(view.battle)}
+          />
+        </>
       );
     }
     case "results": {
@@ -59,7 +73,7 @@ export const Overview = ({
         <ResultsView
           map={map}
           ownId={ownId}
-          replay={view.replay ?? null}
+          replay={saved?.replay ?? null}
           results={view.results}
         />
       );

@@ -123,10 +123,10 @@ const ResultsMap = ({
     <ReplayMap
       highlight={highlight}
       isLive={false}
-      lastRound={replay.rounds.at(-1)?.round ?? position.battle.round}
       map={map}
       ownId={ownId}
       position={position}
+      replay={replay}
     />
   );
 };

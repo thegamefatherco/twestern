@@ -5,6 +5,7 @@ import type { FortMap } from "./battle.ts";
 import { FortMapSection } from "./fort-map.tsx";
 import { LIVE_COLUMNS } from "./live-columns.tsx";
 import { ReplayControls } from "./replay-controls.tsx";
+import type { BattleReplay } from "./replay.ts";
 import { roundText } from "./round-text.ts";
 import { isStanding, livePlayerWarnings } from "./summary.ts";
 import type { Highlight } from "./use-highlight.ts";
@@ -14,18 +15,18 @@ import type { ReplayPosition } from "./use-replay.ts";
 export const ReplayMap = ({
   highlight,
   isLive,
-  lastRound,
   map,
   ownId,
   position,
+  replay,
 }: {
   /** Shared with the table of the same players. */
   highlight: Highlight;
   isLive: boolean;
-  lastRound: number;
   map: FortMap;
   ownId: number | null;
   position: ReplayPosition;
+  replay: BattleReplay;
 }) => {
   const { battle, moves } = position;
   const { players } = battle;
@@ -34,11 +35,7 @@ export const ReplayMap = ({
     <FortMapSection
       columns={LIVE_COLUMNS}
       controls={
-        <ReplayControls
-          isLive={isLive}
-          lastRound={lastRound}
-          position={position}
-        />
+        <ReplayControls isLive={isLive} position={position} replay={replay} />
       }
       everyone={players}
       highlight={highlight}

@@ -33,11 +33,11 @@ page collector → content script → background → storage → panel
 ## Storage
 
 - Define items in the feature's `storage.ts`, keyed by the world's host when they belong to a world.
-- Let only the background **or** the panel write an item, never both: the queue in `createQueuedUpdater` doesn't reach across pages.
+- Let only the background **or** the panel write an item, never both: the queue in `createQueuedUpdater` doesn't reach across pages. Recorded fort battles are the exception: they are in IndexedDB, and `features/fort-battle/battle-store.ts` changes them in transactions.
 - Write one world's value with `createServerUpdater`. For other items, use `createQueuedUpdater` whenever the next value depends on the current one.
 - Read this tab's world in a tool with `useServerItem`.
 - There are no migrations. Make new fields optional, or add one.
-- Stay within about 10 MB in total. Sounds may use 8 MB of it.
+- Stay within about 10 MB in total, although `unlimitedStorage` allows more in `local:`. Sounds may use 8 MB of it. Session storage always ends at 10 MB.
 
 ## Add a feature
 

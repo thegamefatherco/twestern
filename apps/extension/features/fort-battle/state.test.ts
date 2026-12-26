@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import type { LiveBattle } from "./messages.ts";
 import type { BattleReading } from "./read-calls.ts";
 import { LIVE_PLAYER, WAITING_PLAYER } from "./sample.ts";
-import { currentWindow, replayOf, updateFortBattles } from "./state.ts";
+import { currentWindow, updateFortBattles } from "./state.ts";
 import type {
   BattleView,
   FortBattlesChange,
@@ -111,35 +111,53 @@ test("results cover the battle until their window is closed", () => {
   ).toBe("waiting");
 });
 
-test("records a battle's rounds, and shows them with its results", () => {
+test("keeps the latest round and where all of them are, also with the results", () => {
   const map = { cells: ["a", "b"], height: 1, labels: { a: "N1" }, width: 2 };
-  const past: FortBattlesChange = {
-    results: { outcome: null, players: [] },
-    type: "results",
-  };
-  const finished = run(
+  const live = run(
     windows(UID),
     { fortId: 12, map, type: "fort-map" },
     { battle: BATTLE, type: "live" },
-    { battle: { ...BATTLE, nextRoundAt: 2000, round: 2 }, type: "live" },
-    windows(UID, "cemetery"),
-    {
-      fortId: 12,
-      results: { outcome: "FLAGLOST", players: [] },
-      type: "finished",
-    }
+    { fortId: 12, savedId: "saved-1", type: "saved" },
+    { battle: { ...BATTLE, round: 2 }, type: "live" }
   );
-  const [battle, results] = finished;
-  expect(battle?.view).toMatchObject({ nextRoundAt: 2000, stage: "live" });
-  expect(results).toMatchObject({ map, view: { stage: "results" } });
-  const replay = replayOf(results?.view ?? null);
-  expect(replay?.rounds.map(({ round }) => round)).toEqual([1, 2]);
+  expect(currentView(live)).toMatchObject({
+    battle: { round: 2 },
+    savedId: "saved-1",
+  });
 
-  // Another battle from the cemetery's list has nothing to do with the recorded one.
-  const other = currentWindow(updateFortBattles(finished, past));
-  expect(other?.view?.stage).toBe("results");
+  let state = updateFortBattles(live, windows(UID, "cemetery"));
+  state = updateFortBattles(state, {
+    fortId: 12,
+    results: { outcome: "FLAGLOST", players: [] },
+    type: "finished",
+  });
+  expect(currentWindow(state)).toMatchObject({
+    map,
+    view: { savedId: "saved-1", stage: "results" },
+  });
+
+  // Another battle from the cemetery's list has nothing to do with the saved one.
+  const other = currentWindow(
+    updateFortBattles(state, {
+      results: { outcome: null, players: [] },
+      type: "results",
+    })
+  );
   expect(other?.map).toBeUndefined();
-  expect(replayOf(other?.view ?? null)).toBeNull();
+  expect(other?.view).toEqual({
+    results: { outcome: null, players: [] },
+    stage: "results",
+  });
+});
+
+test("a battle that was saved after its window was closed doesn't come back", () => {
+  const saved: FortBattlesChange = {
+    fortId: 12,
+    savedId: "saved-1",
+    type: "saved",
+  };
+  expect(run(windows(UID), windows(), saved)).toEqual([]);
+  expect(currentView(run(windows(UID), WAITING, saved))?.stage).toBe("waiting");
 });
 
 test("shows nothing for a fort without a battle", () => {

@@ -47,6 +47,8 @@ export default defineConfig({
       // Plays the alerts' sounds; Firefox's background can do that itself.
       ...(browser === "firefox" ? [] : ["offscreen"]),
       "storage",
+      // Keeps the browser from deleting saved fort battles when the disk fills up.
+      "unlimitedStorage",
     ],
   }),
   // Content scripts in the page's own world need Manifest V3, in Firefox too.

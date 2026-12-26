@@ -59,17 +59,17 @@ export const LiveView = ({
   nextRoundAt,
   ownId,
   replay,
-  startIndex,
+  startRound,
 }: {
   map: FortMap | null;
   /** Real time, in milliseconds; `null` for a battle that is over. */
   nextRoundAt: number | null;
   ownId: number | null;
   replay: BattleReplay;
-  /** The place of the round to begin with; the latest when left out. */
-  startIndex?: number;
+  /** The round to begin with; the latest when left out. */
+  startRound?: number;
 }) => {
-  const position = useReplay(replay, startIndex);
+  const position = useReplay(replay, startRound);
   const highlight = useHighlight();
   const { pickedId, setRowId, tableIds } = highlight;
   const { battle, isLatest } = position;
@@ -107,10 +107,10 @@ export const LiveView = ({
             <ReplayMap
               highlight={highlight}
               isLive={isLive}
-              lastRound={replay.rounds.at(-1)?.round ?? battle.round}
               map={map}
               ownId={ownId}
               position={position}
+              replay={replay}
             />
           )
         }

@@ -5,7 +5,11 @@
 import { z } from "zod";
 
 import { BATTLE_SIDES } from "./battle.ts";
-import { fortMapSchema, livePlayerSchema } from "./messages.ts";
+import {
+  fortMapSchema,
+  livePlayerSchema,
+  roundNumberSchema,
+} from "./messages.ts";
 import { REPLAY_FORMAT, REPLAY_VERSION } from "./replay-file.ts";
 import type { ReplayFile } from "./replay-file.ts";
 
@@ -49,9 +53,10 @@ const stateSchema = z.tuple([
 const placeSchema = z.number().int().nonnegative();
 
 const roundSchema = z.object({
+  at: z.number().optional(),
   countedFromRound: z.number(),
   flagRounds: z.number(),
-  round: z.number(),
+  round: roundNumberSchema,
   shots: z.array(z.tuple([placeSchema, placeSchema, z.number().nullable()])),
   states: z.array(stateSchema.nullable()),
 });
@@ -60,6 +65,7 @@ const replaySchema = z
   .object({
     fighters: z.array(fighterSchema).max(MAX_FIGHTERS),
     fortId: z.number(),
+    isFinished: z.boolean().optional(),
     maxFlagRounds: z.number().nullable(),
     ownSide: z.enum(BATTLE_SIDES).nullable(),
     rounds: z.tuple([roundSchema], roundSchema),
@@ -67,6 +73,13 @@ const replaySchema = z
   .refine(
     ({ fighters }) =>
       new Set(fighters.map(({ id }) => id)).size === fighters.length
+  )
+  // Each round once, the oldest first.
+  .refine(({ rounds }) =>
+    rounds.every(
+      ({ round }, index) =>
+        index === 0 || round > (rounds[index - 1]?.round ?? 0)
+    )
   )
   .refine(({ fighters, rounds }) =>
     rounds.every(

@@ -5,100 +5,130 @@ import { PlayIcon } from "@phosphor-icons/react/Play";
 import { Button } from "@western/ui/components/button";
 import { Slider } from "@western/ui/components/slider";
 import { useId } from "react";
+import type { ReactNode } from "react";
 
+import type { BattleReplay } from "./replay.ts";
+import { RoundStrip } from "./round-strip.tsx";
+import { gapsText, timelineOf } from "./timeline.ts";
 import type { ReplayPosition } from "./use-replay.ts";
 
-/** Goes through the recorded rounds. Nothing while there is only one. */
+const IconButton = ({
+  children,
+  isDisabled = false,
+  label,
+  onClick,
+}: {
+  children: ReactNode;
+  isDisabled?: boolean;
+  label: string;
+  onClick: () => void;
+}) => (
+  <Button
+    aria-label={label}
+    disabled={isDisabled}
+    onClick={onClick}
+    size="icon-sm"
+    title={label}
+    variant="ghost"
+  >
+    {children}
+  </Button>
+);
+
+/** Goes through the rounds of a battle, and says which of them are missing. */
 export const ReplayControls = ({
   isLive,
-  lastRound,
   position: {
     battle,
-    index,
+    isFirst,
     isLatest,
     isPlaying,
-    lastIndex,
-    show,
+    showRound,
+    step,
     togglePlaying,
   },
+  replay,
 }: {
   /** Whether the battle goes on, with new rounds coming in. */
   isLive: boolean;
-  /** The number of the last recorded round. */
-  lastRound: number;
   position: ReplayPosition;
+  replay: BattleReplay;
 }) => {
   const labelId = useId();
-  if (lastIndex === 0) {
+  const lastRound = replay.rounds.at(-1)?.round ?? battle.round;
+  const spans = timelineOf(replay);
+  const hasGaps = spans.some(({ coverage }) => coverage !== "complete");
+  const gaps = gapsText(replay, isLive);
+  const hasRounds = replay.rounds.length > 1;
+  if (!hasRounds && gaps === "") {
     return null;
   }
   return (
-    <div className="flex flex-col gap-1.5 border p-2">
-      <div className="flex items-center gap-1">
-        <Button
-          aria-label="Previous round"
-          disabled={index === 0}
-          onClick={() => {
-            show(index - 1);
-          }}
-          size="icon-sm"
-          title="Previous round"
-          variant="ghost"
-        >
-          <CaretLeftIcon aria-hidden weight="bold" />
-        </Button>
-        <Button
-          aria-label={isPlaying ? "Pause" : "Play"}
-          onClick={togglePlaying}
-          size="icon-sm"
-          title={isPlaying ? "Pause" : "Play"}
-          variant="ghost"
-        >
-          {isPlaying ? (
-            <PauseIcon aria-hidden weight="fill" />
-          ) : (
-            <PlayIcon aria-hidden weight="fill" />
-          )}
-        </Button>
-        <Button
-          aria-label="Next round"
-          disabled={isLatest}
-          onClick={() => {
-            show(index + 1);
-          }}
-          size="icon-sm"
-          title="Next round"
-          variant="ghost"
-        >
-          <CaretRightIcon aria-hidden weight="bold" />
-        </Button>
-        <span className="text-xs tabular-nums" id={labelId}>
-          Round {battle.round} of {lastRound}
-        </span>
-        {isLive && !isLatest ? (
-          <Button
-            className="ml-auto"
-            onClick={() => {
-              show(lastIndex);
+    <div className="flex flex-col gap-1.5 border p-2 text-xs">
+      {hasRounds ? (
+        <>
+          <div className="flex items-center gap-1">
+            <IconButton
+              isDisabled={isFirst}
+              label="Previous round"
+              onClick={() => {
+                step(-1);
+              }}
+            >
+              <CaretLeftIcon aria-hidden weight="bold" />
+            </IconButton>
+            <IconButton
+              label={isPlaying ? "Pause" : "Play"}
+              onClick={togglePlaying}
+            >
+              {isPlaying ? (
+                <PauseIcon aria-hidden weight="fill" />
+              ) : (
+                <PlayIcon aria-hidden weight="fill" />
+              )}
+            </IconButton>
+            <IconButton
+              isDisabled={isLatest}
+              label="Next round"
+              onClick={() => {
+                step(1);
+              }}
+            >
+              <CaretRightIcon aria-hidden weight="bold" />
+            </IconButton>
+            <span className="tabular-nums" id={labelId}>
+              Round {battle.round} of {lastRound}
+            </span>
+            {isLive && !isLatest ? (
+              <Button
+                className="ml-auto"
+                onClick={() => {
+                  showRound(lastRound);
+                }}
+                size="sm"
+                variant="outline"
+              >
+                Back to live
+              </Button>
+            ) : null}
+          </div>
+          <Slider
+            aria-labelledby={labelId}
+            max={lastRound}
+            onValueChange={(value) => {
+              const [next] = [value].flat();
+              if (next !== undefined) {
+                showRound(next);
+              }
             }}
-            size="sm"
-            variant="outline"
-          >
-            Back to live
-          </Button>
-        ) : null}
-      </div>
-      <Slider
-        aria-labelledby={labelId}
-        max={lastIndex}
-        onValueChange={(value) => {
-          const [next] = [value].flat();
-          if (next !== undefined) {
-            show(next);
-          }
-        }}
-        value={[index]}
-      />
+            value={[battle.round]}
+          />
+        </>
+      ) : null}
+      {hasGaps ? <RoundStrip spans={spans} /> : null}
+      {gaps === "" ? null : (
+        <p className="text-muted-foreground tabular-nums">{gaps}</p>
+      )}
     </div>
   );
 };

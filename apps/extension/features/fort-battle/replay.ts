@@ -1,6 +1,6 @@
 /**
  * A battle round by round, so that any round can be shown again. The game never sends a round
- * twice: only those that ended while the battle's window was open are in here.
+ * twice: only those that ended while a player had the battle's window open are in here.
  */
 import type { BattleSide } from "./battle.ts";
 import type { LiveBattle, LivePlayer } from "./messages.ts";
@@ -42,6 +42,8 @@ export type ReplayShot = [
 ];
 
 export interface ReplayRound {
+  /** When it was received: real time, in milliseconds. Not in the first files players saved. */
+  at?: number;
   countedFromRound: number;
   flagRounds: number;
   round: number;
@@ -53,6 +55,8 @@ export interface ReplayRound {
 export interface BattleReplay {
   fighters: ReplayFighter[];
   fortId: number;
+  /** Whether the last round is the battle's last. Left out when unknown. */
+  isFinished?: boolean;
   maxFlagRounds: number | null;
   /** `null` for spectators. */
   ownSide: BattleSide | null;
@@ -129,18 +133,6 @@ const toPlayer = (
   misses,
 });
 
-/** The earlier players keep their places, which the earlier rounds refer to. */
-const mergeFighters = (
-  earlier: readonly ReplayFighter[],
-  players: readonly LivePlayer[]
-): ReplayFighter[] => {
-  const known = new Set(earlier.map(({ id }) => id));
-  return [
-    ...earlier,
-    ...players.filter(({ id }) => !known.has(id)).map(toFighter),
-  ];
-};
-
 const toRound = (
   { countedFromRound, flagRounds, players, round, shots }: BattleRound,
   fighters: readonly ReplayFighter[]
@@ -165,48 +157,21 @@ const toRound = (
   };
 };
 
-const startReplay = (battle: BattleRound): BattleReplay => {
+/** A recording of one round. */
+export const toReplay = (
+  battle: BattleRound,
+  /** When the round was received; left out when it doesn't matter. */
+  at?: number
+): BattleReplay => {
   const fighters = battle.players.map(toFighter);
   return {
     fighters,
     fortId: battle.fortId,
     maxFlagRounds: battle.maxFlagRounds,
     ownSide: battle.ownSide,
-    rounds: [toRound(battle, fighters)],
-  };
-};
-
-/** Adds the latest round, or brings it up to date when it is there already. */
-export const recordRound = (
-  replay: BattleReplay | undefined,
-  battle: BattleRound
-): BattleReplay => {
-  const last = replay?.rounds.at(-1);
-  // Rounds only go back when another battle starts in the same window.
-  if (
-    replay === undefined ||
-    last === undefined ||
-    battle.round < last.round ||
-    battle.fortId !== replay.fortId
-  ) {
-    return startReplay(battle);
-  }
-  const isSameRound = battle.round === last.round;
-  // Whoever started counting later, such as a second tab, knows less about this round.
-  if (isSameRound && battle.countedFromRound > last.countedFromRound) {
-    return replay;
-  }
-  const fighters = mergeFighters(replay.fighters, battle.players);
-  const [first, ...others] = replay.rounds;
-  const next = toRound(battle, fighters);
-  const earlier = isSameRound ? others.slice(0, -1) : others;
-  return {
-    ...replay,
-    fighters,
-    maxFlagRounds: battle.maxFlagRounds,
-    ownSide: battle.ownSide,
-    rounds:
-      isSameRound && others.length === 0 ? [next] : [first, ...earlier, next],
+    rounds: [
+      { ...toRound(battle, fighters), ...(at === undefined ? {} : { at }) },
+    ],
   };
 };
 

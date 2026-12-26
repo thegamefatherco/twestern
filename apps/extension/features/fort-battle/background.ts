@@ -1,10 +1,11 @@
 import { createServerUpdater } from "../../core/queued-update.ts";
 import type { BackgroundFeature } from "../types.ts";
+import { changeBattle, saveRound } from "./battle-store.ts";
 import type { FortMap } from "./battle.ts";
 import type { LiveBattle } from "./messages.ts";
 import { readBattleCall, readFinishedBattle } from "./read-calls.ts";
-import { updateFortBattles } from "./state.ts";
-import type { FortBattlesChange } from "./state.ts";
+import { updateFortBattles, windowOfFort } from "./state.ts";
+import type { FortBattlesChange, FortBattlesState, SavedId } from "./state.ts";
 import { fortBattlesItem } from "./storage.ts";
 
 const updateBattles = createServerUpdater(fortBattlesItem, "the fort battles");
@@ -33,12 +34,54 @@ export const saveFortMap = async (
   await applyChange(server, { fortId, map, type: "fort-map" });
 };
 
-/** Keeps the latest round of a battle in progress. */
+const stateOf = async (server: string): Promise<FortBattlesState> => {
+  const servers = await fortBattlesItem.getValue();
+  return servers[server] ?? [];
+};
+
+/** Adds a round to the battle on the disk; `null` when that fails. */
+const saveToDisk = async (
+  server: string,
+  battle: LiveBattle
+): Promise<SavedId> => {
+  try {
+    const state = await stateOf(server);
+    return await saveRound({
+      at: Date.now(),
+      battle,
+      map: windowOfFort(state, battle.fortId)?.map ?? null,
+      server,
+    });
+  } catch (error) {
+    console.error("[western] Could not save a fort battle", error);
+    return null;
+  }
+};
+
+/** Shows the latest round of a battle in progress, and saves it. */
 export const saveLiveBattle = async (
   server: string,
   battle: LiveBattle
 ): Promise<void> => {
+  // Shown first, so that a problem with the disk doesn't hide it.
   await applyChange(server, { battle, type: "live" });
+  const savedId = await saveToDisk(server, battle);
+  await applyChange(server, {
+    fortId: battle.fortId,
+    savedId,
+    type: "saved",
+  });
+};
+
+/** The rounds in the saved battle are then known to be all there are. */
+const markFinished = async (server: string, fortId: number): Promise<void> => {
+  const view = windowOfFort(await stateOf(server), fortId)?.view;
+  if (view?.stage === "live" && typeof view.savedId === "string") {
+    await changeBattle(view.savedId, (saved) => ({
+      ...saved,
+      replay: { ...saved.replay, isFinished: true },
+    }));
+  }
 };
 
 /** Keeps the results of a battle that ended while its window was open. */
@@ -50,6 +93,7 @@ export const saveFinishedBattle = async (
   try {
     const results = readFinishedBattle(json);
     await applyChange(server, { fortId, results, type: "finished" });
+    await markFinished(server, fortId);
   } catch (error) {
     console.error("[western] Could not read a battle's results", error);
   }

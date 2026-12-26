@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
 
+import { combineReplays } from "./combine-replays.ts";
 import { parseReplay } from "./read-replay-file.ts";
 import { replayFileName, toReplayText } from "./replay-file.ts";
 import type { SavedReplay } from "./replay-file.ts";
-import { recordRound } from "./replay.ts";
+import { toReplay } from "./replay.ts";
 import { LIVE_PLAYER } from "./sample.ts";
 
 const BATTLE = {
@@ -18,14 +19,17 @@ const BATTLE = {
 } as const;
 
 /** With a player who joins late, so that the rounds don't all have as many. */
-const REPLAY = recordRound(
-  recordRound(undefined, { ...BATTLE, players: [LIVE_PLAYER], shots: [] }),
-  {
-    ...BATTLE,
-    players: [...BATTLE.players],
-    round: 1,
-    shots: [{ damage: null, shooterId: 1, targetId: 2 }],
-  }
+const REPLAY = combineReplays(
+  toReplay({ ...BATTLE, players: [LIVE_PLAYER], shots: [] }, 1000),
+  toReplay(
+    {
+      ...BATTLE,
+      players: [...BATTLE.players],
+      round: 1,
+      shots: [{ damage: null, shooterId: 1, targetId: 2 }],
+    },
+    2000
+  )
 );
 
 const SAVED: SavedReplay = {
@@ -43,6 +47,16 @@ const withReplay = (changes: object): string =>
 
 test("reads back what it saved", () => {
   expect(parseReplay(toReplayText(SAVED))).toMatchObject({ file: SAVED });
+});
+
+test("reads files from before rounds had a time", () => {
+  // JSON leaves out what is undefined.
+  const text = withReplay({
+    isFinished: undefined,
+    rounds: REPLAY.rounds.map((round) => ({ ...round, at: undefined })),
+  });
+  const result = parseReplay(text);
+  expect("file" in result && result.file.replay.rounds).toHaveLength(2);
 });
 
 test("names the file after the fort and the time", () => {
@@ -65,6 +79,9 @@ test("refuses anything else", () => {
     withReplay({ rounds: [{ ...round, shots: [[0, 2, 5]] }] }),
     withReplay({ rounds: [{ ...round, states: [null, null, null] }] }),
     withReplay({ fighters: [fighter, fighter] }),
+    // The same round twice, and one so late that marking those before it would take forever.
+    withReplay({ rounds: [round, round] }),
+    withReplay({ rounds: [{ ...round, round: 1e9 }] }),
   ]) {
     expect(parseReplay(text)).toEqual({
       problem: "That file isn't a saved battle.",

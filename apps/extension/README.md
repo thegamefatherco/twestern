@@ -23,7 +23,7 @@ Shows the fort battle window that is open in the game. The three stages come fro
 - **During:** the game's own signals (`fort_battle_<id>_received_…`), because the battle runs over a WebSocket, which isn't captured. The collector keeps the game's list of characters and reads it once the game has applied a round.
 - **After:** the answer to `fort_battleresultpage`, or the signal the game gives when a battle ends.
 
-Each round is added to a recording (`replay.ts`), which the map can play and the user can save as a file (`replay-file.ts`). The game never sends a round twice, so it begins when the window is opened.
+Each round is added to a recording on the user's disk (`battle-store.ts`), which goes on after the game is loaded again. The map can play it, and the user can save it as a file (`replay-file.ts`). The game never sends a round twice, so rounds that ended while the window was closed are missing. Other players' files can fill them in (`combine-replays.ts`).
 
 The stages during and after a battle were written from the game's script, without a recording of one.
 

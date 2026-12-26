@@ -49,9 +49,9 @@ A shot that knocks someone out counts for the health they had left, as in the ga
 <Callout title="Open the battle before it starts">
   The game doesn't send totals of the hits and misses during a battle, so
   Western counts them, round by round, while the battle's window is open. If you
-  open it later, load the game again or lose the connection for a round, a line
-  above the table says from which round on it counted. The damage dealt is
-  always complete. The [replay](#replay) begins when you open the window too.
+  open it later or miss a round, a line above the table says from which round on
+  it counted. The damage dealt is always complete. The [replay](#replay) begins
+  when you open the window too.
 </Callout>
 
 **Needs attention** lists players on your side who are offline. If you only watch the battle, you have no side, so it isn't shown.
@@ -105,20 +105,44 @@ Western records each round of a battle while its window is open in the game. Use
 
 During the battle, everything in the tool is about the round you picked, except the time until the next one. After the battle, the replay is next to the results: the map and the details are about the round, and the table is about the whole battle.
 
-<Callout title="What is in a replay">
-  The game sends each round only once, so a replay begins with the round in
-  which you opened the battle, and rounds are missing if you lost the
-  connection. Loading the game again starts it over. Past battles from the
-  cemetery have no replay.
+### If you load the game again
+
+Each round is saved to your disk as it comes in. If you load the game again, or the browser closes, open the battle's window in the game again: Western goes on with the same recording.
+
+The game sends each round only once, though. Rounds that end while the battle isn't open are missing, and so are those before you opened it. Below the slider, a strip shows what there is:
+
+| Strip | Meaning |
+| --- | --- |
+| **Solid** | Everything about the round is there. |
+| **Pale** | You opened the battle right after this round. Everyone's place and health are there, but not who shot whom. |
+| **Striped** | The round is missing. |
+
+The text below it has the numbers of these rounds. **The end may be missing** means that you closed the battle before it was over. If you go to a missing round, you see the closest one there is.
+
+### Fill the gaps with other players
+
+Someone else in the battle may have the rounds you miss. Ask them to click **Save as file** and send you the file. Then:
+
+1. Show your own battle, during it or under **Saved battles**.
+2. Click **Add files** and pick their file, or several at once.
+
+Western adds what you don't have and tells you what that was. Rounds you both have aren't added twice, and it doesn't matter in which order you add files. With the missing rounds back, hits and misses are counted for the whole battle again.
+
+A file has to be from the same battle: the same world, fort, time and players. Western names those that aren't, and still adds the others.
+
+If you didn't record the battle yourself, click **Open files** and pick the files of several players together. Click **Save as file** to keep the result: files you open aren't saved to **Saved battles**.
+
+<Callout title="Files show what their player saw">
+  A file has the names, towns, health and shots of the players on both sides,
+  and the leadership bonus of its player's own side. Combine files from both
+  sides, and you see the bonus of both. Keep that in mind before you share one.
 </Callout>
 
-### Save a replay
+### Saved battles
 
-A replay is gone once you close the battle and its results in the game, load the game again or close the browser. To keep it, click **Save replay**. You get a `.json` file with the map and every round, of less than 1 MB for most battles.
+**Saved battles** lists every battle you recorded, on all worlds, with what is missing. **Open** shows one from its first round, and **Close** goes back to the battle in the game.
 
-To see it again, click **Open replay** and pick the file. This works on any world, and without a battle open. Click **Close replay** to go back to the game's own battle.
-
-The file has the names, towns, health and shots of the players on both sides, and the leadership bonus of your own side. Keep that in mind before you share it.
+They stay until you delete them with the bin next to them. A full battle takes less than 1 MB. Past battles from the cemetery aren't in the list unless you recorded them.
 
 ## The table
 

@@ -30,18 +30,19 @@ All of it is in the extension's storage in your browser:
 | Your items, skill points, class and sex | One for each world |
 | What you look for in the Items tool | One for each world |
 | The game's list of items and sets | For the last two markets you opened; deleted when you close the browser |
-| The fort battles you have open, with their players, the fort's map and each round since you opened them | One for each open window; deleted when you close it in the game, and at the latest when you close the browser |
+| Which fort battles you have open, with their players, the fort's map and the latest round | One for each open window; deleted when you close it in the game, and at the latest when you close the browser |
+| Fort battles you had open while they ran, with their players, the fort's map and every round | On your disk, until you delete them under **Saved battles** in the Fort battle tool |
 | What you show on the fort's map | One for all worlds |
 | Your alerts | For each world, with a note of which were already sent |
 | Your sounds | The audio files you added, shared by all worlds |
 | The Block Faro switch | One for all worlds |
 | The last tool you used | One for all worlds |
 
-Fort battles hold details of other players, so Western keeps them in memory only and never writes them to your disk by itself.
+Fort battles hold details of other players: their name, town, level, health, shots and where they stood. Western saves each battle by itself, so that you don't lose it when you load the game again. Delete the ones you don't need.
 
-When you click **Save replay**, your browser saves the battle as a file, like any download. The file is yours to keep, share or delete: Western doesn't keep track of it. When you open such a file, Western shows it without storing it.
+When you click **Save as file**, your browser saves the battle as a file, like any download. The file is yours to keep, share or delete: Western doesn't keep track of it. When you add a file to a saved battle, its rounds are saved with it. A file you only open isn't stored.
 
-Removing the extension deletes everything, except the replays you saved as files.
+Removing the extension deletes everything, except the battles you saved as files.
 
 ## Blocked telemetry
 
@@ -70,6 +71,7 @@ InnoGames decides which tools and scripts are allowed. Read the rules of your ma
 | --- | --- |
 | Access to the 15 The West sites | To run on the game page and to know which tab has which world. |
 | Storage | To keep the data listed above. |
+| Unlimited storage | To keep your saved fort battles when the disk fills up. Browsers may otherwise delete them. |
 | Notifications | To send your alerts. |
 | Alarms | To wake up when a task ends, even if the game is closed. |
 | Block content (`declarativeNetRequest`) | To block Faro. The browser does the blocking itself. |

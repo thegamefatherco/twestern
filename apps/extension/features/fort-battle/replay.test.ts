@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 
+import { combineReplays } from "./combine-replays.ts";
 import type { LivePlayer } from "./messages.ts";
-import { battleAt, movesAt, recordRound } from "./replay.ts";
+import { battleAt, movesAt, toReplay } from "./replay.ts";
 import type { BattleReplay, BattleRound } from "./replay.ts";
 import { LIVE_PLAYER } from "./sample.ts";
 
@@ -33,9 +34,9 @@ const roundOf = (
 });
 
 const record = (first: BattleRound, ...others: BattleRound[]): BattleReplay => {
-  let replay = recordRound(undefined, first);
+  let replay = toReplay(first);
   for (const battle of others) {
-    replay = recordRound(replay, battle);
+    replay = combineReplays(replay, toReplay(battle));
   }
   return replay;
 };
@@ -64,35 +65,6 @@ test("gives back every round as it was", () => {
   const replay = record(...rounds);
   expect(battleAt(replay, 0)).toEqual(rounds[0]);
   expect(battleAt(replay, 1)).toEqual(rounds[1]);
-});
-
-test("brings the last round up to date, such as when someone goes online", () => {
-  const offline = { ...ADA, isOnline: false };
-  const start = record(roundOf(0, [offline]), roundOf(0, [ADA]));
-  expect(roundsOf(start)).toEqual([0]);
-  expect(battleAt(start, 0).players).toEqual([ADA]);
-
-  const later = record(
-    roundOf(0, [ADA]),
-    roundOf(1, [ADA]),
-    roundOf(1, [offline])
-  );
-  expect(roundsOf(later)).toEqual([0, 1]);
-  expect(battleAt(later, 1).players).toEqual([offline]);
-});
-
-test("a later count of the same round doesn't replace a better one", () => {
-  const shots = [{ damage: 80, shooterId: 1, targetId: 2 }];
-  const replay = record(
-    roundOf(1, [ADA, BO], { shots }),
-    roundOf(1, [ADA, BO], { countedFromRound: 2 })
-  );
-  expect(battleAt(replay, 0).shots).toEqual(shots);
-});
-
-test("starts over with another battle", () => {
-  const replay = record(roundOf(7, [ADA, BO]), roundOf(0, [BO]));
-  expect(replay).toEqual(recordRound(undefined, roundOf(0, [BO])));
 });
 
 test("keeps players in place when the game changes their order or leaves some out", () => {
