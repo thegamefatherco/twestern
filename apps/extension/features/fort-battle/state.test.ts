@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 
 import type { LiveBattle } from "./messages.ts";
+import type { PastBattle } from "./past-battle.ts";
 import type { BattleReading } from "./read-calls.ts";
 import { LIVE_PLAYER, WAITING_PLAYER } from "./sample.ts";
 import { currentWindow, updateFortBattles } from "./state.ts";
@@ -32,6 +33,16 @@ const BATTLE: LiveBattle = {
   players: [LIVE_PLAYER],
   round: 1,
   shots: [],
+};
+
+const PAST: PastBattle = {
+  endedAt: 1000,
+  fighters: [],
+  fortId: 12,
+  id: "ro16.the-west.ro/723",
+  log: [0, 2],
+  logTypes: ["ROUNDSTART"],
+  server: "ro16.the-west.ro",
 };
 
 const windows = (...uids: string[]): FortBattlesChange => ({
@@ -147,6 +158,43 @@ test("keeps the latest round and where all of them are, also with the results", 
   expect(other?.view).toEqual({
     results: { outcome: null, players: [] },
     stage: "results",
+  });
+});
+
+test("shows a past battle with its own map and log", () => {
+  const map = { cells: ["a", "b"], height: 1, labels: {}, width: 2 };
+  const state = run(windows("cemetery"), {
+    map,
+    past: PAST,
+    results: { outcome: null, players: [] },
+    savedId: "saved-1",
+    type: "results",
+  });
+  expect(currentWindow(state)).toMatchObject({
+    map,
+    view: { past: PAST, savedId: "saved-1" },
+  });
+});
+
+test("a battle that just ended is the recorded one, or can be saved from its log", () => {
+  const finished: FortBattlesChange = {
+    fortId: 12,
+    past: PAST,
+    results: { outcome: null, players: [] },
+    type: "finished",
+  };
+  const live: FortBattlesChange = { battle: BATTLE, type: "live" };
+  const saved: FortBattlesChange = {
+    fortId: 12,
+    savedId: "saved-1",
+    type: "saved",
+  };
+  const both = windows(UID, "cemetery");
+  expect(currentView(run(both, live, saved, finished))).toMatchObject({
+    savedId: "saved-1",
+  });
+  expect(currentView(run(both, live, finished))).toMatchObject({
+    savedId: PAST.id,
   });
 });
 

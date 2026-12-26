@@ -58,6 +58,13 @@ test("accepts the extension's own messages", () => {
       source: "western",
       type: "fort-battle-finished",
     },
+    // Without a grid that can be read, there are still the results.
+    {
+      map: { cells: [], height: 1, labels: {}, width: 1 },
+      response: "{}",
+      source: "western",
+      type: "fort-battle-past",
+    },
     GEAR,
     CATALOG,
   ]) {
@@ -92,6 +99,7 @@ test("rejects forged or malformed messages", () => {
       source: "western",
       type: "fort-battle-live",
     },
+    { map: null, source: "western", type: "fort-battle-past" },
     { source: "western", type: "unknown" },
   ]) {
     expect(pageMessageSchema.safeParse(message).success).toBe(false);

@@ -15,8 +15,9 @@ export interface TimelineSpan {
 
 /** Every round from the start to the last one that was recorded. */
 export const timelineOf = ({
+  firstRound = 0,
   rounds,
-}: Pick<BattleReplay, "rounds">): TimelineSpan[] => {
+}: Pick<BattleReplay, "firstRound" | "rounds">): TimelineSpan[] => {
   const spans: TimelineSpan[] = [];
   const add = (coverage: RoundCoverage, first: number, last: number): void => {
     const previous = spans.at(-1);
@@ -26,7 +27,7 @@ export const timelineOf = ({
       spans.push({ coverage, first, last });
     }
   };
-  let next = 0;
+  let next = firstRound;
   for (const round of rounds) {
     if (round.round > next) {
       add("missing", next, round.round - 1);
@@ -70,7 +71,7 @@ const roundsText = (
 
 /** What a recording lacks, in words; empty when it has everything. */
 export const gapsText = (
-  replay: Pick<BattleReplay, "isFinished" | "rounds">,
+  replay: Pick<BattleReplay, "firstRound" | "isFinished" | "rounds">,
   /** Whether more rounds are coming in. */
   isLive: boolean
 ): string => {

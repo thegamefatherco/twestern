@@ -132,8 +132,8 @@ const ResultsMap = ({
 };
 
 /**
- * A battle that is over. The game doesn't send its players' classes, levels or places: only a
- * battle that was recorded has a map.
+ * A battle that is over. The map needs its rounds, from a recording or the game's log: without
+ * them, there are only the results.
  */
 export const ResultsView = ({
   map,

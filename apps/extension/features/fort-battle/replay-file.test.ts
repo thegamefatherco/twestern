@@ -59,6 +59,22 @@ test("reads files from before rounds had a time", () => {
   expect("file" in result && result.file.replay.rounds).toHaveLength(2);
 });
 
+test("reads files of the first version", () => {
+  const text = JSON.stringify({
+    ...JSON.parse(toReplayText(SAVED)),
+    version: 1,
+  });
+  expect(parseReplay(text)).toMatchObject({ file: { replay: REPLAY } });
+});
+
+test("keeps what the log of a past battle leaves open", () => {
+  const [round] = REPLAY.rounds;
+  const past = { firstRound: 1, rounds: [{ ...round, flagRounds: null }] };
+  expect(parseReplay(withReplay(past))).toMatchObject({
+    file: { replay: past },
+  });
+});
+
 test("names the file after the fort and the time", () => {
   const savedAt = new Date(2026, 0, 5, 8, 3).getTime();
   expect(replayFileName({ replay: REPLAY, savedAt })).toBe(
@@ -90,7 +106,7 @@ test("refuses anything else", () => {
 });
 
 test("says so when the file is from a newer version", () => {
-  const text = JSON.stringify({ format: "western-fort-battle", version: 2 });
+  const text = JSON.stringify({ format: "western-fort-battle", version: 3 });
   expect(parseReplay(text)).toMatchObject({
     problem: expect.stringContaining("newer version"),
   });

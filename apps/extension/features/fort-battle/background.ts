@@ -1,9 +1,17 @@
 import { createServerUpdater } from "../../core/queued-update.ts";
 import type { BackgroundFeature } from "../types.ts";
-import { changeBattle, saveRound } from "./battle-store.ts";
+import { changeBattle, fillSavedBattle, saveRound } from "./battle-store.ts";
 import type { FortMap } from "./battle.ts";
 import type { LiveBattle } from "./messages.ts";
-import { readBattleCall, readFinishedBattle } from "./read-calls.ts";
+import { toSavedBattle } from "./past-battle.ts";
+import type { PastBattle } from "./past-battle.ts";
+import {
+  readBattleCall,
+  readFinishedBattle,
+  readPastResults,
+} from "./read-calls.ts";
+import { readPastBattle } from "./read-past-battle.ts";
+import { fillBattle } from "./saved-battle.ts";
 import { updateFortBattles, windowOfFort } from "./state.ts";
 import type { FortBattlesChange, FortBattlesState, SavedId } from "./state.ts";
 import { fortBattlesItem } from "./storage.ts";
@@ -73,15 +81,36 @@ export const saveLiveBattle = async (
   });
 };
 
-/** The rounds in the saved battle are then known to be all there are. */
-const markFinished = async (server: string, fortId: number): Promise<void> => {
-  const view = windowOfFort(await stateOf(server), fortId)?.view;
-  if (view?.stage === "live" && typeof view.savedId === "string") {
-    await changeBattle(view.savedId, (saved) => ({
-      ...saved,
-      replay: { ...saved.replay, isFinished: true },
-    }));
+/** The battle's log; left out when there is none, or it can't be read. The results still show. */
+const pastBattleOf = (
+  result: unknown,
+  about: Pick<PastBattle, "endedAt" | "fortId" | "server">
+): PastBattle | undefined => {
+  try {
+    return readPastBattle(result, about);
+  } catch (error) {
+    console.error("[western] Could not read a battle's log", error);
+    return undefined;
   }
+};
+
+/** The rounds in the saved battle are then known to be all there are. */
+const finishSaved = async (
+  server: string,
+  fortId: number,
+  past: PastBattle | undefined
+): Promise<void> => {
+  const view = windowOfFort(await stateOf(server), fortId)?.view;
+  if (view?.stage !== "live" || typeof view.savedId !== "string") {
+    return;
+  }
+  await changeBattle(view.savedId, (saved) => {
+    const filled =
+      past === undefined ? null : fillBattle(saved, toSavedBattle(past, null));
+    return (
+      filled ?? { ...saved, replay: { ...saved.replay, isFinished: true } }
+    );
+  });
 };
 
 /** Keeps the results of a battle that ended while its window was open. */
@@ -91,11 +120,48 @@ export const saveFinishedBattle = async (
   json: string
 ): Promise<void> => {
   try {
-    const results = readFinishedBattle(json);
-    await applyChange(server, { fortId, results, type: "finished" });
-    await markFinished(server, fortId);
+    const { result, results } = readFinishedBattle(json);
+    const past = pastBattleOf(result, { endedAt: Date.now(), fortId, server });
+    await applyChange(server, { fortId, past, results, type: "finished" });
+    await finishSaved(server, fortId, past);
   } catch (error) {
     console.error("[western] Could not read a battle's results", error);
+  }
+};
+
+/** Fills the gaps of a past battle's recording. Resolves to the recording's id, if there is one. */
+const fillRecording = async (
+  past: PastBattle,
+  map: FortMap | null
+): Promise<string | null> => {
+  try {
+    return await fillSavedBattle(toSavedBattle(past, map), past.endedAt);
+  } catch (error) {
+    console.error("[western] Could not add to a saved fort battle", error);
+    return null;
+  }
+};
+
+/** Shows a past battle. Without a recording of it, saving it is up to the user. */
+export const savePastBattle = async (
+  server: string,
+  json: string,
+  map: FortMap | null
+): Promise<void> => {
+  try {
+    const { endedAt, fortId, result, results } = readPastResults(json);
+    const past = pastBattleOf(result, { endedAt, fortId, server });
+    const recordedId =
+      past === undefined ? null : await fillRecording(past, map);
+    await applyChange(server, {
+      map: map ?? undefined,
+      past,
+      results,
+      savedId: recordedId ?? past?.id,
+      type: "results",
+    });
+  } catch (error) {
+    console.error("[western] Could not read a past battle", error);
   }
 };
 

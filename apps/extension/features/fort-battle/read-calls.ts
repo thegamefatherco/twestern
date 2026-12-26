@@ -89,7 +89,14 @@ const resultListsSchema = z.object({
 const outcomeSchema = z.enum(BATTLE_OUTCOMES).nullable().catch(null);
 
 const pastBattleSchema = z.object({
-  stats: z.object({ battle_outcome: outcomeSchema, result: resultListsSchema }),
+  stats: z.object({
+    battle_outcome: outcomeSchema,
+    fort_id: numeric,
+    /** Checked on its own: a schema here would drop what the log's reader needs. */
+    result: z.unknown(),
+    /** Seconds. */
+    result_date: numeric,
+  }),
 });
 
 const finishedBattleSchema = resultListsSchema.extend({
@@ -123,7 +130,6 @@ export type BattleReading =
       type: "players";
       uid: string;
     }
-  | { results: BattleResults; type: "results" }
   /** The list of past battles, which replaces the results of one. */
   | { type: "results-list" };
 
@@ -256,16 +262,9 @@ const readPlayerUpdate = (body: unknown, uid: string): BattleReading | null => {
   };
 };
 
-const readResultsPage = (call: GameCall): BattleReading | null => {
-  if (call.mode !== "get_battle") {
-    return { type: "results-list" };
-  }
-  const { stats } = pastBattleSchema.parse(parseJson(call.response));
-  return {
-    results: toResults(stats.result, stats.battle_outcome),
-    type: "results",
-  };
-};
+/** The results of one battle come in a message of their own, with the map: see page.ts. */
+const readResultsPage = (call: GameCall): BattleReading | null =>
+  call.mode === "get_battle" ? null : { type: "results-list" };
 
 /**
  * What a captured answer says about a fort battle, or null for all others. Throws when an answer
@@ -295,8 +294,30 @@ export const readBattleCall = (
   return null;
 };
 
+/** The results of a battle, and what they were read from: that may have a log of it too. */
+export interface ReadResults {
+  /** As the game sent it, for `readPastBattle`. */
+  result: unknown;
+  results: BattleResults;
+}
+
 /** The results the game's server sends when a battle ends. Throws when they can't be read. */
-export const readFinishedBattle = (json: string): BattleResults => {
-  const battle = finishedBattleSchema.parse(parseJson(json));
-  return toResults(battle, battle.outcome);
+export const readFinishedBattle = (json: string): ReadResults => {
+  const result = parseJson(json);
+  const battle = finishedBattleSchema.parse(result);
+  return { result, results: toResults(battle, battle.outcome) };
+};
+
+/** The answer for a battle from the cemetery's list. Throws when it can't be read. */
+export const readPastResults = (
+  json: string
+): ReadResults & { endedAt: number; fortId: number } => {
+  const { stats } = pastBattleSchema.parse(parseJson(json));
+  const lists = resultListsSchema.parse(stats.result);
+  return {
+    endedAt: stats.result_date * MS_PER_SECOND,
+    fortId: stats.fort_id,
+    result: stats.result,
+    results: toResults(lists, stats.battle_outcome),
+  };
 };

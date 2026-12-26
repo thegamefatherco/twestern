@@ -4,6 +4,8 @@ import type { BattleRound } from "./replay.ts";
 import { sampleRounds, timeOfRound } from "./sample-battle.ts";
 import {
   continueBattle,
+  fillBattle,
+  mayBePast,
   mayContinue,
   startBattle,
   summaryOf,
@@ -86,6 +88,26 @@ test("a battle that is over only takes news about its last round", () => {
   const summary = { ...summaryOf(saveRounds(0, 3)), isFinished: true };
   expect(mayContinue(summary, incoming(3))).toBe(true);
   expect(mayContinue(summary, incoming(4))).toBe(false);
+});
+
+test("fills a recording from the game's log, but not that of another battle", () => {
+  const map = { cells: ["a"], height: 1, labels: {}, width: 1 };
+  const past = { ...saveRounds(0, 8), id: "past", map };
+  const recording = saveRounds(3, 5);
+  expect(fillBattle(recording, past)).toMatchObject({ id: "saved-1", map });
+  expect(
+    fillBattle(recording, { ...past, replay: { ...past.replay, fortId: 3 } })
+  ).toBeNull();
+});
+
+test("only looks for a past battle at the same fort around the same time", () => {
+  const past = saveRounds(0, 8);
+  const summary = summaryOf(saveRounds(3, 5));
+  expect(mayBePast(summary, past, timeOfRound(8))).toBe(true);
+  expect(mayBePast(summary, past, 24 * HOUR)).toBe(false);
+  expect(
+    mayBePast(summary, { ...past, server: "ro15.the-west.ro" }, timeOfRound(8))
+  ).toBe(false);
 });
 
 test("keeps the map once it has one", () => {

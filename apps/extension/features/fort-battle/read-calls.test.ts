@@ -2,7 +2,11 @@ import { expect, test } from "bun:test";
 
 import type { GameCall } from "@western/proxy/game-call-schema";
 
-import { readBattleCall, readFinishedBattle } from "./read-calls.ts";
+import {
+  readBattleCall,
+  readFinishedBattle,
+  readPastResults,
+} from "./read-calls.ts";
 import { RECRUIT_JSON, RESULT_PLAYER_JSON, WAITING_PLAYER } from "./sample.ts";
 
 const NOW = 1_000_000;
@@ -110,23 +114,34 @@ test("takes the player's own position from the answer, not the older list", () =
 test("reads a past battle, with health never below zero", () => {
   const stats = {
     battle_outcome: "FLAGLOST",
-    result: { attackerlist: [], defenderlist: [RESULT_PLAYER_JSON] },
+    fort_id: 12,
+    result: { attackerlist: [], defenderlist: [RESULT_PLAYER_JSON], log: [1] },
+    result_date: 1000,
   };
-  const call = callOf(
-    { mode: "get_battle", window: "fort_battleresultpage" },
-    { stats }
-  );
-  expect(readBattleCall(call, NOW)).toMatchObject({
+  expect(readPastResults(JSON.stringify({ stats }))).toMatchObject({
+    endedAt: 1_000_000,
+    fortId: 12,
+    // For whoever reads the log.
+    result: { log: [1] },
     results: {
       outcome: "FLAGLOST",
       players: [{ endHealth: 0, side: "defense", town: null }],
     },
-    type: "results",
+  });
+});
+
+test("leaves a past battle to its own message, but not the list of them", () => {
+  const window = "fort_battleresultpage";
+  expect(
+    readBattleCall(callOf({ mode: "get_battle", window }, {}), NOW)
+  ).toBeNull();
+  expect(readBattleCall(callOf({ window }, {}), NOW)).toEqual({
+    type: "results-list",
   });
 });
 
 test("reads the results sent when a battle ends", () => {
-  const results = readFinishedBattle(
+  const { results } = readFinishedBattle(
     JSON.stringify({
       attackerlist: [RESULT_PLAYER_JSON],
       defenderlist: [],

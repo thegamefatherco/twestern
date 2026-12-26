@@ -115,6 +115,7 @@ export const ReplayControls = ({
           <Slider
             aria-labelledby={labelId}
             max={lastRound}
+            min={spans[0]?.first ?? 0}
             onValueChange={(value) => {
               const [next] = [value].flat();
               if (next !== undefined) {

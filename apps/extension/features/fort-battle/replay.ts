@@ -1,6 +1,7 @@
 /**
- * A battle round by round, so that any round can be shown again. The game never sends a round
- * twice: only those that ended while a player had the battle's window open are in here.
+ * A battle round by round, so that any round can be shown again. During a battle the game never
+ * sends a round twice, so rounds can be missing. Its log of a past battle has all of them: see
+ * `past-battle.ts`.
  */
 import type { BattleSide } from "./battle.ts";
 import type { LiveBattle, LivePlayer } from "./messages.ts";
@@ -45,7 +46,8 @@ export interface ReplayRound {
   /** When it was received: real time, in milliseconds. Not in the first files players saved. */
   at?: number;
   countedFromRound: number;
-  flagRounds: number;
+  /** `null` when unknown: the log of a past battle doesn't say. */
+  flagRounds: number | null;
   round: number;
   shots: ReplayShot[];
   /** In the order of `BattleReplay.fighters`; `null` or missing for those the game left out. */
@@ -54,6 +56,8 @@ export interface ReplayRound {
 
 export interface BattleReplay {
   fighters: ReplayFighter[];
+  /** The number of the battle's first round, when known. Left out for 0, too. */
+  firstRound?: number;
   fortId: number;
   /** Whether the last round is the battle's last. Left out when unknown. */
   isFinished?: boolean;
@@ -65,7 +69,8 @@ export interface BattleReplay {
 }
 
 /** A battle as it was after a round. */
-export type BattleRound = Omit<LiveBattle, "nextRoundAt">;
+export type BattleRound = Omit<LiveBattle, "flagRounds" | "nextRoundAt"> &
+  Pick<ReplayRound, "flagRounds">;
 
 /** A player who went to another cell. */
 export interface Move {

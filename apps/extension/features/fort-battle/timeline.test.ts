@@ -49,6 +49,12 @@ test("a whole battle has nothing to say about", () => {
   expect(gapsText({ ...replay, isFinished: true }, false)).toBe("");
 });
 
+test("rounds before the battle's first one aren't missing", () => {
+  const replay = replayOf({ 1: true, 2: true });
+  expect(gapsText(replay, true)).toBe("Missing: round 0.");
+  expect(gapsText({ ...replay, firstRound: 1 }, true)).toBe("");
+});
+
 test("says so when only one round is missing", () => {
   expect(gapsText(replayOf({ 0: true, 2: true }), true)).toBe(
     "Missing: round 1."

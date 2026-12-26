@@ -16,6 +16,19 @@ export const BATTLE_OUTCOMES = [
 
 export type BattleOutcome = (typeof BATTLE_OUTCOMES)[number];
 
+const CLASS_NAMES: Readonly<Record<string, string>> = {
+  "-1": "greenhorn",
+  0: "adventurer",
+  1: "duelist",
+  2: "worker",
+  3: "soldier",
+};
+const UNKNOWN_CLASS = "unknown";
+
+/** The game's key for a class, from its number in battles. */
+export const classNameOf = (classNumber: number): string =>
+  CLASS_NAMES[String(classNumber)] ?? UNKNOWN_CLASS;
+
 /** A place on the game's map. */
 export interface MapPoint {
   x: number;

@@ -1,5 +1,6 @@
 import type { BattleResults, FortMap } from "./battle.ts";
 import type { LiveBattle } from "./messages.ts";
+import type { PastBattle } from "./past-battle.ts";
 import type { BattleReading } from "./read-calls.ts";
 import { RESULTS_WINDOW_UID, fortIdOf } from "./window-uid.ts";
 
@@ -11,6 +12,18 @@ type Reading<T extends BattleReading["type"]> = Omit<
 /** Which saved battle this is; `null` when it couldn't be saved. Left out until it is. */
 export type SavedId = string | null;
 
+/** A battle that is over, with what the game says about it. */
+interface ShownResults {
+  /** All that happened in it. Left out when the game didn't send that, or it can't be read. */
+  past?: PastBattle;
+  results: BattleResults;
+  /**
+   * The battle's id on the disk. Without a recording, it is the one the past battle gets if the
+   * user saves it.
+   */
+  savedId?: SavedId;
+}
+
 /** What the overview shows for one window. */
 export type BattleView =
   /** The player can still join. */
@@ -21,8 +34,7 @@ export type BattleView =
   | { stage: "connecting" }
   /** Only the latest round: all of them are in the saved battle. */
   | { battle: LiveBattle; savedId?: SavedId; stage: "live" }
-  /** With a saved battle when it ended while its window was open. */
-  | { results: BattleResults; savedId?: SavedId; stage: "results" };
+  | ({ stage: "results" } & ShownResults);
 
 export interface BattleWindow {
   /** The fort's grid, once the game has it. */
@@ -43,7 +55,9 @@ export type FortBattlesChange =
   /** The latest round of a live battle was saved, or couldn't be. */
   | { fortId: number; savedId: SavedId; type: "saved" }
   /** The results of a battle that just ended. */
-  | { fortId: number; results: BattleResults; type: "finished" };
+  | ({ fortId: number; type: "finished" } & Omit<ShownResults, "savedId">)
+  /** The results of a battle from the cemetery's list. */
+  | ({ map?: FortMap; type: "results" } & ShownResults);
 
 /** Changes one window's view. A window that is already closed stays closed. */
 const withView = (
@@ -70,27 +84,14 @@ export const windowOfFort = (
 ): BattleWindow | undefined =>
   state.findLast((open) => fortIdOf(open.uid) === fortId);
 
-/** Shows one battle's results, with what was recorded of it. */
 const withResults = (
   state: FortBattlesState,
-  results: BattleResults,
-  /** Left out for a battle from the cemetery's list. */
-  recorded?: BattleWindow
+  shown: ShownResults,
+  map: FortMap | undefined
 ): FortBattlesState =>
   state.map((open) =>
     open.uid === RESULTS_WINDOW_UID
-      ? {
-          map: recorded?.map,
-          uid: open.uid,
-          view: {
-            results,
-            savedId:
-              recorded?.view?.stage === "live"
-                ? recorded.view.savedId
-                : undefined,
-            stage: "results",
-          },
-        }
+      ? { map, uid: open.uid, view: { ...shown, stage: "results" } }
       : open
   );
 
@@ -150,11 +151,19 @@ export const updateFortBattles = (
       );
     }
     case "results": {
-      return withResults(state, change.results);
+      const { map, past, results, savedId } = change;
+      return withResults(state, { past, results, savedId }, map);
     }
     case "finished": {
-      const { fortId, results } = change;
-      return withResults(state, results, windowOfFort(state, fortId));
+      const { fortId, past, results } = change;
+      const recorded = windowOfFort(state, fortId);
+      const recordedId =
+        recorded?.view?.stage === "live" ? recorded.view.savedId : undefined;
+      return withResults(
+        state,
+        { past, results, savedId: recordedId ?? past?.id },
+        recorded?.map
+      );
     }
     case "results-list": {
       return withView(state, RESULTS_WINDOW_UID, () => null);

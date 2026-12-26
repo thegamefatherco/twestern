@@ -84,10 +84,12 @@ export const LiveView = ({
             <Countdown endsAt={nextRoundAt} />
           </Fact>
         ) : null}
-        <Fact label="Flag held by attackers">
-          {flagRounds}
-          {maxFlagRounds === null ? null : ` of ${maxFlagRounds}`} rounds
-        </Fact>
+        {flagRounds === null ? null : (
+          <Fact label="Flag held by attackers">
+            {flagRounds}
+            {maxFlagRounds === null ? null : ` of ${maxFlagRounds}`} rounds
+          </Fact>
+        )}
       </Facts>
       <SideBoxes>
         {playersBySide(players).map(({ players: ofSide, side }) => (

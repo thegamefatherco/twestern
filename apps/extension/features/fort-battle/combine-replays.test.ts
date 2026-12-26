@@ -1,10 +1,15 @@
 import { expect, test } from "bun:test";
 
 import type { BattleSide } from "./battle.ts";
-import { combineReplays, compareBattles, hasShots } from "./combine-replays.ts";
+import {
+  alignRounds,
+  combineReplays,
+  compareBattles,
+  hasShots,
+} from "./combine-replays.ts";
 import type { LivePlayer } from "./messages.ts";
 import { battleAt, toReplay } from "./replay.ts";
-import type { BattleReplay, BattleRound } from "./replay.ts";
+import type { BattleReplay, BattleRound, FighterState } from "./replay.ts";
 import { LAST_ROUND, sampleRounds, timeOfRound } from "./sample-battle.ts";
 
 const WHOLE_BATTLE = sampleRounds();
@@ -247,4 +252,97 @@ test("keeps battles at the same fort apart", () => {
   expect(compareBattles(battle, { ...battle, fighters: strangers })).toBe(
     "different"
   );
+});
+
+const withHealth = (state: FighterState, health: number): FighterState => {
+  const [cell, , ...rest] = state;
+  return [cell, health, ...rest];
+};
+
+/** The whole battle as the game's log has it, with other numbers for its rounds. */
+const pastBattle = (shift: number): BattleReplay => {
+  const replay = recordFrom(0);
+  const [first, ...others] = replay.rounds.map((round) => ({
+    ...round,
+    countedFromRound: shift,
+    flagRounds: null,
+    round: round.round + shift,
+    states: round.states.map((state): FighterState | null => {
+      if (state === null) {
+        return null;
+      }
+      const [cell, health, dealt, hits, misses, last, biggest, , isOnline] =
+        state;
+      return [cell, health, dealt, hits, misses, last, biggest, null, isOnline];
+    }),
+  }));
+  if (first === undefined) {
+    throw new Error("The battle has no rounds");
+  }
+  return {
+    ...replay,
+    firstRound: shift,
+    isFinished: true,
+    maxFlagRounds: null,
+    ownSide: null,
+    rounds: [first, ...others],
+  };
+};
+
+test("fills the gaps of a recording from the log, however that numbers its rounds", () => {
+  const recorded = recordFrom(3, 5);
+  for (const shift of [0, 1]) {
+    const aligned = alignRounds(pastBattle(shift), recorded);
+    if (aligned === null) {
+      throw new Error("The battles should be the same");
+    }
+    const filled = combineReplays(aligned, recorded);
+    expect(filled.rounds.map(({ round }) => round)).toEqual([
+      0, 1, 2, 3, 4, 5, 6, 7, 8,
+    ]);
+    expect(filled.rounds.every(hasShots)).toBe(true);
+    expect(filled).toMatchObject({
+      firstRound: 0,
+      isFinished: true,
+      maxFlagRounds: 5,
+      ownSide: "attack",
+    });
+    // Only the recording knows these.
+    expect(filled.rounds.map(({ flagRounds }) => flagRounds)).toEqual([
+      null,
+      null,
+      null,
+      0,
+      0,
+      0,
+      null,
+      null,
+      null,
+    ]);
+    expect(
+      battleAt(filled, 4).players.find(({ id }) => id === 1)?.leadership
+    ).toBe(1);
+    // Opening the past battle again changes nothing.
+    const again = alignRounds(pastBattle(shift), filled);
+    expect(again === null ? null : combineReplays(again, filled)).toEqual(
+      filled
+    );
+  }
+});
+
+test("doesn't mix up two battles between the same players", () => {
+  const other = pastBattle(0);
+  const [first, ...others] = other.rounds.map((round) => ({
+    ...round,
+    states: round.states.map((state): FighterState | null =>
+      state === null ? null : withHealth(state, state[1] + 7)
+    ),
+  }));
+  if (first === undefined) {
+    throw new Error("The battle has no rounds");
+  }
+  expect(
+    alignRounds({ ...other, rounds: [first, ...others] }, recordFrom(3, 5))
+  ).toBeNull();
+  expect(alignRounds({ ...other, fortId: 3 }, recordFrom(3, 5))).toBeNull();
 });

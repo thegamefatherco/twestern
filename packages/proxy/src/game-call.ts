@@ -20,6 +20,12 @@ export const isGameCallUrl = (url: URL): boolean =>
   url.origin === location.origin &&
   url.searchParams.has("window");
 
+/** Whether a URL is the game's call for the results of one past fort battle. */
+export const isPastBattleUrl = (url: URL): boolean =>
+  isGameCallUrl(url) &&
+  url.searchParams.get("window") === "fort_battleresultpage" &&
+  url.searchParams.get("mode") === "get_battle";
+
 const FORT_MAP_PATH = /\/getfortmap\/(?<fortId>\d+)\/?$/u;
 
 /** The fort whose map a URL asks for, before its battle starts; null for every other URL. */

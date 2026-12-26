@@ -3,8 +3,13 @@ import type { BattleReplay } from "./replay.ts";
 
 /** Tells our files from any other JSON. */
 export const REPLAY_FORMAT = "western-fort-battle";
-/** Goes up when older versions of Western can't read the file any more. */
-export const REPLAY_VERSION = 1;
+/**
+ * Goes up when older versions of Western can't read the file any more. Since 2, a round can leave
+ * open for how long the flag was held.
+ */
+export const REPLAY_VERSION = 2;
+/** All that this version can read. */
+export const READABLE_VERSIONS = [1, REPLAY_VERSION] as const;
 
 /** A battle the user saved, with all that is needed to show it again. */
 export interface ReplayFile {
@@ -15,7 +20,7 @@ export interface ReplayFile {
   savedAt: number;
   /** The host of the battle's world. */
   server: string;
-  version: typeof REPLAY_VERSION;
+  version: (typeof READABLE_VERSIONS)[number];
 }
 
 /** Everything of a file that isn't the same in all of them. */

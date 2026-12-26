@@ -1,4 +1,4 @@
-import { fortMapIdOf } from "@western/proxy/game-call";
+import { fortMapIdOf, isPastBattleUrl } from "@western/proxy/game-call";
 import { onCapture } from "@western/proxy/proxy";
 import type {
   FortBattleCharacter,
@@ -11,6 +11,7 @@ import type {
 
 import { createDelayedSend, onGameLoaded } from "../../core/game-page.ts";
 import type { PageCollector, PostPageMessage } from "../types.ts";
+import type { FortMap } from "./battle.ts";
 import { readFortMap } from "./read-fort-map.ts";
 import { readLiveBattle } from "./read-live-battle.ts";
 import type { RoundClock } from "./read-live-battle.ts";
@@ -27,17 +28,23 @@ const LIVE_DELAY_MS = 100;
 
 type Listen = TheWestWindow["EventHandler"]["listen"];
 
-/** Sends a fort's grid, with the names the game gives its sectors. */
-type SendMap = (fortId: number, info: FortBattleMapInfo) => void;
+/** Reads a fort's grid, with the names the game gives its sectors. */
+type ReadMap = (info: FortBattleMapInfo) => FortMap;
 
-const createSendMap =
-  (game: Partial<TheWestWindow>, post: PostPageMessage): SendMap =>
-  (fortId, info) => {
-    const map = readFortMap(
+const createReadMap =
+  (game: Partial<TheWestWindow>): ReadMap =>
+  (info) =>
+    readFortMap(
       info,
       (sourceId) => game.FortBattleWindow?.getSectorLabelText(sourceId) ?? false
     );
-    post({ fortId, map, type: "fort-battle-map" });
+
+type SendMap = (fortId: number, info: FortBattleMapInfo) => void;
+
+const createSendMap =
+  (readMap: ReadMap, post: PostPageMessage): SendMap =>
+  (fortId, info) => {
+    post({ fortId, map: readMap(info), type: "fort-battle-map" });
   };
 
 /** Before a battle, the game asks its server for the map instead of its connection. */
@@ -46,6 +53,30 @@ const watchMapRequests = (sendMap: SendMap): void => {
     const fortId = fortMapIdOf(url);
     if (fortId !== null) {
       sendMap(fortId, JSON.parse(response) as FortBattleMapInfo);
+    }
+  });
+};
+
+/** The grid in the results of a past battle; `null` when there is none that can be read. */
+const readPastMap = (response: string, readMap: ReadMap): FortMap | null => {
+  try {
+    const { stats } = JSON.parse(response) as {
+      stats?: { result?: { map?: FortBattleMapInfo } };
+    };
+    const info = stats?.result?.map;
+    return info === undefined ? null : readMap(info);
+  } catch (error) {
+    console.error("[western] Could not read the map of a past battle", error);
+    return null;
+  }
+};
+
+/** The results of a past battle come with its map and everything that happened in it. */
+const watchPastBattles = (readMap: ReadMap, post: PostPageMessage): void => {
+  onCapture(({ response, url }) => {
+    if (isPastBattleUrl(url)) {
+      const map = readPastMap(response, readMap);
+      post({ map, response, type: "fort-battle-past" });
     }
   });
 };
@@ -185,8 +216,10 @@ const watchWindows = (
 /** Sends which fort battle windows are open, their forts' grids and the battles in progress. */
 export const collectFortBattles: PageCollector = (post) => {
   onGameLoaded((game) => {
-    const sendMap = createSendMap(game, post);
+    const readMap = createReadMap(game);
+    const sendMap = createSendMap(readMap, post);
     watchMapRequests(sendMap);
+    watchPastBattles(readMap, post);
     watchWindows(game, post, sendMap);
   });
 };

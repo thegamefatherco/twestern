@@ -21,11 +21,11 @@ Shows the fort battle window that is open in the game. The three stages come fro
 
 - **Before:** the answers to `fort_battlepage`. The game sends only the player's own side.
 - **During:** the game's own signals (`fort_battle_<id>_received_…`), because the battle runs over a WebSocket, which isn't captured. The collector keeps the game's list of characters and reads it once the game has applied a round.
-- **After:** the answer to `fort_battleresultpage`, or the signal the game gives when a battle ends.
+- **After:** the answer to `fort_battleresultpage`, or the signal the game gives when a battle ends. The answer has a log of the whole battle, which `past-battle.ts` turns into a replay. The signal's data is read the same way, if it has a log.
 
-Each round is added to a recording on the user's disk (`battle-store.ts`), which goes on after the game is loaded again. The map can play it, and the user can save it as a file (`replay-file.ts`). The game never sends a round twice, so rounds that ended while the window was closed are missing. Other players' files can fill them in (`combine-replays.ts`).
+Each round is added to a recording on the user's disk (`battle-store.ts`), which goes on after the game is loaded again. The map can play it, and the user can save it as a file (`replay-file.ts`). During a battle, the game never sends a round twice, so rounds that ended while the window was closed are missing. Other players' files can fill them in (`combine-replays.ts`), and so does the game's log once the battle is over.
 
-The stages during and after a battle were written from the game's script, without a recording of one.
+The stage during a battle was written from the game's script. The log was worked out from one real answer: replaying it gives the same totals and last positions as the results next to it, for all 70 players.
 
 ## Layout
 

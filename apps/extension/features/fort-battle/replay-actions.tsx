@@ -1,6 +1,7 @@
 import { ArchiveIcon } from "@phosphor-icons/react/Archive";
 import { DownloadSimpleIcon } from "@phosphor-icons/react/DownloadSimple";
 import { FilePlusIcon } from "@phosphor-icons/react/FilePlus";
+import { FloppyDiskIcon } from "@phosphor-icons/react/FloppyDisk";
 import { FolderOpenIcon } from "@phosphor-icons/react/FolderOpen";
 import { XIcon } from "@phosphor-icons/react/X";
 import { Button } from "@western/ui/components/button";
@@ -15,6 +16,9 @@ import type { ReplayFile } from "./replay-file.ts";
 
 const NOT_READABLE = "could not be read. Try again.";
 const NOT_ADDED = "Could not add the files. Try again.";
+const SAVED = "Saved. You can find it under Saved battles.";
+const NOT_SAVED =
+  "Could not save the battle. Check that your disk isn't full, then try again.";
 
 /** What came of the user's files. */
 export interface FilesOutcome {
@@ -104,22 +108,25 @@ const FilesButton = ({
   );
 };
 
-/** Saves the battle on screen as a file, adds files to it, and opens other battles. */
+/** Saves the battle on screen, also as a file, adds files to it, and opens other battles. */
 export const ReplayActions = ({
   battle,
   onAdd,
   onClose,
   onOpen,
+  onSave,
   onShowSaved,
   savedId,
 }: {
   /** The one on screen; `null` when nothing was recorded. */
   battle: RecordedBattle | null;
-  /** Adds the rounds of files to the battle on screen. */
-  onAdd: (files: readonly NamedBattle[]) => Promise<FilesOutcome>;
+  /** Adds the rounds of files to the battle on screen; left out when it has to be saved first. */
+  onAdd?: (files: readonly NamedBattle[]) => Promise<FilesOutcome>;
   /** Goes back to the battle in the game; left out when that is what is on screen. */
   onClose?: () => void;
   onOpen: (file: ReplayFile) => void;
+  /** Saves a battle that isn't on the disk yet; left out for all others. */
+  onSave?: () => Promise<void>;
   /** Shows the list of saved battles. */
   onShowSaved: () => void;
   /** Which saved battle is on screen; `null` for a file, or for none. */
@@ -143,14 +150,17 @@ export const ReplayActions = ({
     });
     onOpen(combined.battle);
   };
-  const add = async (picked: readonly File[]): Promise<void> => {
+  const add = async (
+    picked: readonly File[],
+    addFiles: NonNullable<typeof onAdd>
+  ): Promise<void> => {
     const { files, problems } = await readFiles(picked);
     if (files.length === 0) {
       setLastOutcome({ message: "", problems, savedId });
       return;
     }
     try {
-      const added = await onAdd(files);
+      const added = await addFiles(files);
       setLastOutcome({
         ...added,
         problems: [...problems, ...added.problems],
@@ -166,12 +176,35 @@ export const ReplayActions = ({
     }
   };
 
+  const save = async (
+    saveBattle: NonNullable<typeof onSave>
+  ): Promise<void> => {
+    try {
+      await saveBattle();
+      setLastOutcome({ message: SAVED, problems: [], savedId });
+    } catch (error) {
+      console.error("[western] Could not save a past fort battle", error);
+      setLastOutcome({ message: "", problems: [NOT_SAVED], savedId });
+    }
+  };
+
   const map = battle?.map ?? null;
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap justify-end gap-2">
         {battle === null ? null : (
           <>
+            {onSave === undefined ? null : (
+              <Button
+                onClick={() => {
+                  void save(onSave);
+                }}
+                size="sm"
+              >
+                <FloppyDiskIcon aria-hidden data-icon="inline-start" />
+                Save
+              </Button>
+            )}
             {map === null ? null : (
               <Button
                 onClick={() => {
@@ -185,15 +218,17 @@ export const ReplayActions = ({
                 Save as file
               </Button>
             )}
-            <FilesButton
-              label="Files to add to this battle"
-              onPick={(files) => {
-                void add(files);
-              }}
-            >
-              <FilePlusIcon aria-hidden data-icon="inline-start" />
-              Add files
-            </FilesButton>
+            {onAdd === undefined ? null : (
+              <FilesButton
+                label="Files to add to this battle"
+                onPick={(files) => {
+                  void add(files, onAdd);
+                }}
+              >
+                <FilePlusIcon aria-hidden data-icon="inline-start" />
+                Add files
+              </FilesButton>
+            )}
           </>
         )}
         <FilesButton

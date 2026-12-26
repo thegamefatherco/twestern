@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import {
   fortMapIdOf,
   isGameCallUrl,
+  isPastBattleUrl,
   toGameCall,
   withoutToken,
 } from "./game-call.ts";
@@ -151,6 +152,13 @@ test("knows the address of a fort's map on the page's own host only", () => {
   expect(fortMapIdOf(new URL("/gameservice/getfortmap/", PAGE))).toBeNull();
   expect(fortMapIdOf(new URL("/gameservice/getfortfog/12", PAGE))).toBeNull();
   expect(fortMapIdOf(new URL(CALL))).toBeNull();
+});
+
+test("tells the results of one past battle from the list of them", () => {
+  const list = `${PAGE}?window=fort_battleresultpage`;
+  expect(isPastBattleUrl(new URL(`${list}&mode=get_battle`))).toBe(true);
+  expect(isPastBattleUrl(new URL(list))).toBe(false);
+  expect(isPastBattleUrl(new URL(CALL))).toBe(false);
 });
 
 test("a body without a token is kept exactly", () => {

@@ -18,6 +18,7 @@ Western only runs on the game page of [supported markets](/docs/guide#supported-
 - **The fort battle you have open**, from the game's page: the players the game shows you, with their name, town, level, class, health, damage, shots, leadership bonus, position in the fort and whether they are online.
 - **The game's own requests to `game.php` and their answers.** Western looks in them for job motivation and fort battles, and ignores the rest. It removes your session token from the request before passing it on inside the extension, and doesn't store the requests or answers.
 - **The map of a fort**, from the game's own request for it when you open a battle that hasn't started, or from the game's page once it has.
+- **The log of a past fort battle**, from the game's own answer when you open that battle: its map, its players, and where they stood and whom they shot in each round.
 
 ## What it stores
 
@@ -31,6 +32,8 @@ All of it is in the extension's storage in your browser:
 | What you look for in the Items tool | One for each world |
 | The game's list of items and sets | For the last two markets you opened; deleted when you close the browser |
 | Which fort battles you have open, with their players, the fort's map and the latest round | One for each open window; deleted when you close it in the game, and at the latest when you close the browser |
+| The log of a past fort battle you have open | Until you close its window in the game, and at the latest when you close the browser |
+| Past fort battles you saved with **Save** | On your disk, until you delete them under **Saved battles** in the Fort battle tool |
 | Fort battles you had open while they ran, with their players, the fort's map and every round | On your disk, until you delete them under **Saved battles** in the Fort battle tool |
 | What you show on the fort's map | One for all worlds |
 | Your alerts | For each world, with a note of which were already sent |
@@ -38,7 +41,7 @@ All of it is in the extension's storage in your browser:
 | The Block Faro switch | One for all worlds |
 | The last tool you used | One for all worlds |
 
-Fort battles hold details of other players: their name, town, level, health, shots and where they stood. Western saves each battle by itself, so that you don't lose it when you load the game again. Delete the ones you don't need.
+Fort battles hold details of other players: their name, town, level, health, shots and where they stood. Western saves each battle you watch by itself, so that you don't lose it when you load the game again. When you open the same battle later in the cemetery, it adds the rounds that were missing. It only saves other past battles when you click **Save**. Delete the ones you don't need.
 
 When you click **Save as file**, your browser saves the battle as a file, like any download. The file is yours to keep, share or delete: Western doesn't keep track of it. When you add a file to a saved battle, its rounds are saved with it. A file you only open isn't stored.
 

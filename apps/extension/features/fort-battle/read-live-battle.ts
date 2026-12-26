@@ -3,19 +3,11 @@ import type {
   FortBattleGameInfo,
 } from "@western/types/parent/window.d";
 
+import { classNameOf } from "./battle.ts";
 import type { BattleSide } from "./battle.ts";
 import type { LiveBattle, LivePlayer } from "./messages.ts";
 import { statsOf } from "./shot-stats.ts";
 import type { ShotCount } from "./shot-stats.ts";
-
-const CLASS_NAMES: Readonly<Record<string, string>> = {
-  "-1": "greenhorn",
-  0: "adventurer",
-  1: "duelist",
-  2: "worker",
-  3: "soldier",
-};
-const UNKNOWN_CLASS = "unknown";
 
 export interface RoundClock {
   flagRounds: number;
@@ -50,8 +42,7 @@ const readLivePlayer = (
 ): LivePlayer => ({
   ...statsOf(shots, character.westPlayerId),
   cell: character.position,
-  characterClass:
-    CLASS_NAMES[String(character.characterclass)] ?? UNKNOWN_CLASS,
+  characterClass: classNameOf(character.characterclass),
   damage: {
     max: character.damage.damagemax,
     min: character.damage.damagemin,

@@ -5,6 +5,8 @@
  */
 import {
   continueBattle,
+  fillBattle,
+  mayBePast,
   mayContinue,
   startBattle,
   summaryOf,
@@ -137,6 +139,48 @@ export const saveRound = async (round: IncomingRound): Promise<string> => {
   });
   tellPanels(id);
   return id;
+};
+
+/**
+ * Fills the gaps of the recording of a past battle. Resolves to the recording's id; `null` when
+ * the battle isn't saved.
+ */
+export const fillSavedBattle = async (
+  past: SavedBattle,
+  endedAt: number
+): Promise<string | null> => {
+  const id = await inTransaction("readwrite", async (stores) => {
+    const candidates = await getSummaries(stores);
+    for (const summary of candidates) {
+      if (!mayBePast(summary, past, endedAt)) {
+        continue;
+      }
+      // One after the other: there is hardly ever more than one.
+      // oxlint-disable-next-line no-await-in-loop
+      const saved = await getBattle(stores, summary.id);
+      const filled = saved === undefined ? null : fillBattle(saved, past);
+      if (filled !== null) {
+        // oxlint-disable-next-line no-await-in-loop
+        await put(stores, filled);
+        return filled.id;
+      }
+    }
+    return null;
+  });
+  if (id !== null) {
+    tellPanels(id);
+  }
+  return id;
+};
+
+/** Saves a whole battle, unless it is there already: files may have been added to it since. */
+export const saveBattle = async (battle: SavedBattle): Promise<void> => {
+  await inTransaction("readwrite", async (stores) => {
+    if ((await getBattle(stores, battle.id)) === undefined) {
+      await put(stores, battle);
+    }
+  });
+  tellPanels(battle.id);
 };
 
 /** Changes a saved battle. Resolves to the new one; `null` when it was deleted in the meantime. */

@@ -13,15 +13,18 @@ import { OpenView, WaitingView } from "./waiting-view.tsx";
 export const Overview = ({
   map,
   ownId,
-  saved,
+  recorded,
   view,
 }: {
   /** `null` until the game has it. */
   map: FortMap | null;
   /** The user's own player; `null` when unknown. */
   ownId: number | null;
-  /** The battle in the view with all its rounds; `null` until it has loaded, or without one. */
-  saved: SavedBattle | null;
+  /**
+   * The battle in the view with all its rounds, from the disk or the game's log; `null` until it
+   * has loaded, or without one.
+   */
+  recorded: SavedBattle | null;
   view: BattleView | null;
 }) => {
   switch (view?.stage) {
@@ -63,7 +66,7 @@ export const Overview = ({
             nextRoundAt={view.battle.nextRoundAt}
             ownId={ownId}
             // Only the latest round until the others have loaded.
-            replay={saved?.replay ?? toReplay(view.battle)}
+            replay={recorded?.replay ?? toReplay(view.battle)}
           />
         </>
       );
@@ -73,7 +76,7 @@ export const Overview = ({
         <ResultsView
           map={map}
           ownId={ownId}
-          replay={saved?.replay ?? null}
+          replay={recorded?.replay ?? null}
           results={view.results}
         />
       );

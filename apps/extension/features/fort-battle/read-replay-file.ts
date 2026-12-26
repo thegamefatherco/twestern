@@ -6,20 +6,22 @@ import { z } from "zod";
 
 import { BATTLE_SIDES } from "./battle.ts";
 import {
+  MAX_FIGHTERS,
   fortMapSchema,
   livePlayerSchema,
   roundNumberSchema,
 } from "./messages.ts";
-import { REPLAY_FORMAT, REPLAY_VERSION } from "./replay-file.ts";
+import {
+  READABLE_VERSIONS,
+  REPLAY_FORMAT,
+  REPLAY_VERSION,
+} from "./replay-file.ts";
 import type { ReplayFile } from "./replay-file.ts";
 
 const BYTES_PER_MB = 1024 * 1024;
 /** Many times the size of the longest battle between full sides. */
 const MAX_MB = 20;
 const MAX_BYTES = MAX_MB * BYTES_PER_MB;
-/** Far more than a fort takes; the panel shows every player. */
-const MAX_FIGHTERS = 1000;
-
 export type ReplayFileResult = { file: ReplayFile } | { problem: string };
 
 const NOT_A_REPLAY = "That file isn't a saved battle.";
@@ -55,7 +57,7 @@ const placeSchema = z.number().int().nonnegative();
 const roundSchema = z.object({
   at: z.number().optional(),
   countedFromRound: z.number(),
-  flagRounds: z.number(),
+  flagRounds: z.number().nullable(),
   round: roundNumberSchema,
   shots: z.array(z.tuple([placeSchema, placeSchema, z.number().nullable()])),
   states: z.array(stateSchema.nullable()),
@@ -64,6 +66,7 @@ const roundSchema = z.object({
 const replaySchema = z
   .object({
     fighters: z.array(fighterSchema).max(MAX_FIGHTERS),
+    firstRound: roundNumberSchema.optional(),
     fortId: z.number(),
     isFinished: z.boolean().optional(),
     maxFlagRounds: z.number().nullable(),
@@ -103,7 +106,7 @@ const fileSchema = z.object({
   replay: replaySchema,
   savedAt: z.number(),
   server: z.string(),
-  version: z.literal(REPLAY_VERSION),
+  version: z.literal(READABLE_VERSIONS),
 });
 
 const parseText = (text: string): unknown => {

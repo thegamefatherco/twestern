@@ -4,11 +4,12 @@ import { playersItem } from "@/features/player/storage";
 import { useGameServer } from "@/shell/game-server";
 import { useServerItem } from "@/shell/use-server-item";
 
-import { changeBattle } from "./battle-store.ts";
+import { changeBattle, saveBattle } from "./battle-store.ts";
 import { addedText, combineFiles } from "./combine-files.ts";
 import type { NamedBattle, RecordedBattle } from "./combine-files.ts";
 import { LiveView } from "./live-view.tsx";
 import { Overview } from "./overview.tsx";
+import { toSavedBattle } from "./past-battle.ts";
 import { ReplayActions } from "./replay-actions.tsx";
 import type { FilesOutcome } from "./replay-actions.tsx";
 import type { ReplayFile } from "./replay-file.ts";
@@ -97,12 +98,27 @@ export const FortBattleTool = () => {
   const view = current?.view ?? null;
   const savedId = savedIdOf(opened, view);
   const saved = useSavedBattle(savedId);
+  const map = current?.map ?? null;
+  const past = view?.stage === "results" ? view.past : undefined;
+  /** From the game's log: only shown, until the user saves it. */
+  const rebuilt = useMemo(
+    () => (past === undefined ? null : toSavedBattle(past, map)),
+    [map, past]
+  );
   // Nothing to show yet: an empty state here would flash before the battle.
   if (state === undefined) {
     return null;
   }
   const playerId = player?.id ?? null;
-  const battle = opened?.type === "file" ? opened.file : (saved ?? null);
+  const inGame = saved ?? rebuilt;
+  const battle =
+    opened === null
+      ? inGame
+      : opened.type === "file"
+        ? opened.file
+        : (saved ?? null);
+  // `undefined` while it loads: nobody knows yet whether it is on the disk.
+  const isUnsaved = opened === null && rebuilt !== null && saved === null;
 
   const add = async (files: readonly NamedBattle[]): Promise<FilesOutcome> => {
     if (opened?.type === "file") {
@@ -132,9 +148,9 @@ export const FortBattleTool = () => {
         <Overview
           // Each battle starts at its latest round, with nobody picked.
           key={current?.uid}
-          map={current?.map ?? null}
+          map={map}
           ownId={playerId}
-          saved={saved ?? null}
+          recorded={inGame}
           view={view}
         />
       );
@@ -163,7 +179,7 @@ export const FortBattleTool = () => {
       <div className="flex flex-col gap-4">
         <ReplayActions
           battle={battle}
-          onAdd={add}
+          onAdd={isUnsaved ? undefined : add}
           onClose={
             opened === null
               ? undefined
@@ -174,6 +190,13 @@ export const FortBattleTool = () => {
           onOpen={(file) => {
             setOpened({ file, type: "file" });
           }}
+          onSave={
+            isUnsaved
+              ? async () => {
+                  await saveBattle(rebuilt);
+                }
+              : undefined
+          }
           onShowSaved={() => {
             setOpened({ type: "list" });
           }}

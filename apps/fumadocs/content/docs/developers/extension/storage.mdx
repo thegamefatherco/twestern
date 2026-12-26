@@ -15,7 +15,7 @@ The extension keeps its data in `browser.storage.local`, through [WXT storage](h
 | `local:item-finder` | What the user looks for in the Items tool | `Record<host, FinderChoices>` | Items tool |
 | `session:item-catalogs` | The items and sets of the last two markets, over 2 MB each | `Record<market, StoredCatalog>` | Background |
 | `local:fort-map-options` | What the user shows on the fort's map | `FortMapOptions` | Fort battle tool |
-| `session:fort-battles` | The open fort battle windows, what each shows, the fort's grid and the latest round of a battle | `Record<host, FortBattlesState>` | Background |
+| `session:fort-battles` | The open fort battle windows, what each shows, the fort's grid, and the latest round of a battle or the log of a past one | `Record<host, FortBattlesState>` | Background |
 | `local:alerts` | The user's alerts | `Record<host, AlertRule[]>` | Alerts tool |
 | `local:alert-state` | Which alerts were already sent, and the last level | `Record<host, AlertState>` | Background |
 | `local:alert-sounds` | The user's sounds, as data URLs | `Record<id, AlertSound>` | Alerts tool |
@@ -40,6 +40,18 @@ Two things differ from extension storage:
 - **A `BroadcastChannel` tells the panels what changed**, because IndexedDB has no `watch()`.
 
 New rounds, a recording that goes on after a reload and other players' files are all put together by `combineReplays`. It has to stay safe to repeat: adding the same thing again changes nothing.
+
+### Past battles
+
+The game sends a log with the results of a battle. `read-past-battle.ts` checks it, and `past-battle.ts` makes the same `BattleReplay` of it that a recording has. Session storage only holds the log, as one flat list of numbers, and the panel makes the replay from it.
+
+- **With a recording,** the background fills its gaps from the log. `alignRounds` finds out by the players' health how the numbers of the rounds go together, because the log begins with round 2.
+- **Without one,** the panel writes the battle when the user clicks **Save**. Its id is made from the world and the game's number for the battle, so it can't be saved twice.
+
+Two things about the log are easy to get wrong:
+
+- `CHARTARGET` is the cell a player is on their way to. Only `MOVED` says where they went.
+- When a player moves to the cell of someone who is still standing, the two trade places. The log only has the one move.
 
 The permission `unlimitedStorage` keeps the browser from deleting the database when the disk fills up.
 

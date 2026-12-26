@@ -9,6 +9,9 @@ const MAX_MAP_SIZE = 200;
 /** Far more than any battle has; the panel shows every one, recorded or not. */
 const MAX_ROUND = 1000;
 
+/** Far more than a fort takes; the panel shows every player. */
+export const MAX_FIGHTERS = 1000;
+
 export const roundNumberSchema = z.number().int().nonnegative().max(MAX_ROUND);
 
 const battleSideSchema = z.enum(BATTLE_SIDES);
@@ -98,6 +101,14 @@ export const fortBattleWindowsMessageSchema = pageMessageOf(
 /** A battle in progress, read from the game's own objects. */
 export const fortBattleLiveMessageSchema = pageMessageOf("fort-battle-live", {
   battle: liveBattleSchema,
+});
+
+/** The results of a past battle that was opened from the list of them. */
+export const fortBattlePastMessageSchema = pageMessageOf("fort-battle-past", {
+  /** Only the page can ask the game for the names of the sectors. `null` when that failed. */
+  map: fortMapSchema.nullable().catch(null),
+  /** JSON text, as the game's server sent it. */
+  response: z.string(),
 });
 
 /** The results the game shows when a battle ends while its window is open. */

@@ -1,6 +1,7 @@
 import type { BattleSide, FortMap } from "./battle.ts";
 import {
   MAX_BATTLE_MS,
+  alignRounds,
   combineReplays,
   hasSameFighters,
 } from "./combine-replays.ts";
@@ -97,6 +98,37 @@ export const continueBattle = (
         replay: combineReplays(saved.replay, round),
       }
     : null;
+};
+
+/**
+ * Whether a saved battle can be a past one that ended at `endedAt`, going by the summary alone. The
+ * players have to be compared too.
+ */
+export const mayBePast = (
+  summary: BattleSummary,
+  { replay, server }: SavedBattle,
+  endedAt: number
+): boolean =>
+  summary.server === server &&
+  summary.fortId === replay.fortId &&
+  Math.abs(endedAt - summary.lastAt) <= MAX_BATTLE_MS;
+
+/**
+ * The saved battle with all that the game's log has and the recording lacks; `null` when they are
+ * different battles. What only a recording knows, such as the leadership, stays.
+ */
+export const fillBattle = (
+  saved: SavedBattle,
+  past: SavedBattle
+): SavedBattle | null => {
+  const aligned = alignRounds(past.replay, saved.replay);
+  return aligned === null
+    ? null
+    : {
+        ...saved,
+        map: saved.map ?? past.map,
+        replay: combineReplays(aligned, saved.replay),
+      };
 };
 
 /** A new battle to save, from the first round of it that came in. */

@@ -45,6 +45,23 @@ export const hasSameFighters = (a: BattleReplay, b: BattleReplay): boolean => {
   );
 };
 
+/** The same battle with other numbers for its rounds. */
+const shiftRounds = (replay: BattleReplay, by: number): BattleReplay => {
+  const shift = (round: ReplayRound): ReplayRound => ({
+    ...round,
+    countedFromRound: round.countedFromRound + by,
+    round: round.round + by,
+  });
+  const [first, ...others] = replay.rounds;
+  return {
+    ...replay,
+    ...(replay.firstRound === undefined
+      ? {}
+      : { firstRound: replay.firstRound + by }),
+    rounds: [shift(first), ...others.map(shift)],
+  };
+};
+
 const healthById = (
   { fighters }: BattleReplay,
   { states }: ReplayRound
@@ -63,6 +80,55 @@ const hasSameHealth = (
   const shared = [...a].filter(([id]) => b.has(id));
   const same = shared.filter(([id, health]) => b.get(id) === health);
   return same.length >= shared.length * MIN_SAME_HEALTH;
+};
+
+/** How many of the players both know had the same health, from 0 to 1, over all rounds in both. */
+const sameHealthShare = (a: BattleReplay, b: BattleReplay): number => {
+  const byRound = new Map(b.rounds.map((round) => [round.round, round]));
+  let [shared, same] = [0, 0];
+  for (const round of a.rounds) {
+    const other = byRound.get(round.round);
+    if (other === undefined) {
+      continue;
+    }
+    const healths = healthById(b, other);
+    for (const [id, health] of healthById(a, round)) {
+      shared += healths.has(id) ? 1 : 0;
+      same += healths.get(id) === health ? 1 : 0;
+    }
+  }
+  return shared === 0 ? 0 : same / shared;
+};
+
+/** Tried in this order, so that the numbers stay as they are unless others fit better. */
+const ROUND_SHIFTS = [0, -1, 1] as const;
+
+/**
+ * A past battle from the game's log, with its rounds numbered as in a recording of it; `null` when
+ * the recording is of another battle. Nobody has compared the two numberings yet: the log of a
+ * battle begins with round 2.
+ */
+export const alignRounds = (
+  past: BattleReplay,
+  recorded: BattleReplay
+): BattleReplay | null => {
+  if (past.fortId !== recorded.fortId || !hasSameFighters(past, recorded)) {
+    return null;
+  }
+  let best: BattleReplay | null = null;
+  let bestShare = 0;
+  for (const by of ROUND_SHIFTS) {
+    if (past.rounds[0].round + by < 0) {
+      continue;
+    }
+    const shifted = shiftRounds(past, by);
+    const share = sameHealthShare(shifted, recorded);
+    if (share >= MIN_SAME_HEALTH && share > bestShare) {
+      best = shifted;
+      bestShare = share;
+    }
+  }
+  return best;
 };
 
 /** When rounds were received, for those that say so. */
@@ -189,6 +255,7 @@ const mergeRound = (earlier: ReplayRound, later: ReplayRound): ReplayRound => {
     ...later,
     ...earliestOf(earlier.at, later.at),
     countedFromRound: counted.countedFromRound,
+    flagRounds: later.flagRounds ?? earlier.flagRounds,
     shots: counted.shots,
     states: later.states.map((state, place) =>
       mergeState(earlier.states[place] ?? null, state, isEarlierCount)
@@ -197,7 +264,10 @@ const mergeRound = (earlier: ReplayRound, later: ReplayRound): ReplayRound => {
 };
 
 /** Adds a shot to a player's totals, in the same way as `countRound` does during the battle. */
-const withShot = (state: FighterState, damage: ReplayShot[2]): FighterState => {
+export const withShot = (
+  state: FighterState,
+  damage: ReplayShot[2]
+): FighterState => {
   const [
     cell,
     health,
@@ -296,8 +366,10 @@ export const combineReplays = (
     counted.push(countedAfter(counted.at(-1), round));
   }
   const [first = later.rounds[0], ...others] = counted;
+  const firstRound = later.firstRound ?? earlier.firstRound;
   return {
     ...later,
+    ...(firstRound === undefined ? {} : { firstRound }),
     fighters,
     isFinished: earlier.isFinished === true || later.isFinished === true,
     maxFlagRounds: later.maxFlagRounds ?? earlier.maxFlagRounds,
