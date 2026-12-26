@@ -13,7 +13,7 @@ const TEXTS: Readonly<
   hasLabels: { label: "Labels", title: "The names of the sectors" },
   hasMoves: {
     label: "Moves",
-    title: "Lines from where players were a round earlier",
+    title: "Arrows from where players were a round earlier",
   },
 };
 

@@ -5,7 +5,8 @@ import type { MapPlayer } from "./map-layout.ts";
 /** A cell's size in the drawing's own units; the drawing is then scaled to fit the panel. */
 export const CELL_SIZE = 20;
 
-const MARKER_SIZE = 16;
+/** Without the outline, in the same units. */
+export const MARKER_SIZE = 16;
 const MARKER_OFFSET = (CELL_SIZE - MARKER_SIZE) / 2;
 const OUTLINE_GAP = 1.5;
 const CENTER = MARKER_SIZE / 2;

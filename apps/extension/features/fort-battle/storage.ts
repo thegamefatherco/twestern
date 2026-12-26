@@ -15,7 +15,7 @@ export interface FortMapOptions {
   hasGrid: boolean;
   /** The names of the sectors. */
   hasLabels: boolean;
-  /** The lines that show who moved in the round. */
+  /** The arrows that show who moved in the round. */
   hasMoves: boolean;
 }
 

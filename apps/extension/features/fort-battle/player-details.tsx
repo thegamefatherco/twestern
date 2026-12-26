@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { SIDE_NAMES, WarningSign } from "./battle-parts.tsx";
 import { SIDE_COLUMN } from "./fighter-columns.tsx";
 import { ClassIcon } from "./game-icon.tsx";
@@ -8,19 +10,19 @@ import type { PlayerWarning } from "./summary.ts";
 
 /** One player with everything the table has about them, at a glance. */
 export const PlayerDetails = <T extends MapPlayer>({
+  children,
   columns,
   isOwn,
   player,
-  roundText,
   sector,
   warnings,
 }: {
+  /** Goes below what the table has. */
+  children?: ReactNode;
   /** The table's own, so that the two always tell the same. */
   columns: readonly PlayerColumn<T>[];
   isOwn: boolean;
   player: T;
-  /** What the player did in the round; empty for nothing. */
-  roundText: string;
   sector: string | undefined;
   warnings: readonly PlayerWarning[];
 }) => {
@@ -61,7 +63,7 @@ export const PlayerDetails = <T extends MapPlayer>({
             </div>
           ))}
       </dl>
-      {roundText === "" ? null : <p>{roundText}</p>}
+      {children}
     </div>
   );
 };

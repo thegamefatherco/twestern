@@ -1,4 +1,4 @@
-import type { BattleSide, FortMap } from "./battle.ts";
+import type { BattleSide, FortMap, MapPoint } from "./battle.ts";
 import type { Move } from "./replay.ts";
 
 /** A player with a place on the fort's grid, before or during a battle. */
@@ -41,7 +41,7 @@ interface Run {
 export const pointOf = (
   { width }: Pick<FortMap, "width">,
   cell: number
-): { x: number; y: number } => ({
+): MapPoint => ({
   x: cell % width,
   y: Math.floor(cell / width),
 });
@@ -67,23 +67,65 @@ export const sectorNameAt = (
   cell: number | null
 ): string | undefined => labels[cells[cell ?? -1] ?? ""];
 
-/** Lines from the middle of the old cell to the middle of the new one, as an SVG path. */
-export const moveLines = (
+/** How far the sides of an arrow's head go back along it, and away from it, as shares of a cell. */
+const HEAD_LENGTH = 0.25;
+const HEAD_WIDTH = 0.18;
+/** Between the tip and the marker, as a share of a cell. */
+const TIP_GAP = 0.1;
+
+/** How far a marker reaches from its middle, in a direction of length 1. */
+const reachOf = (
+  side: BattleSide,
+  markerSize: number,
+  { x, y }: MapPoint
+): number =>
+  // The attackers' markers are squares, the defenders' are circles.
+  side === "attack"
+    ? markerSize / 2 / Math.max(Math.abs(x), Math.abs(y))
+    : markerSize / 2;
+
+/** One decimal is more than anyone can see, and keeps the path short. */
+const inPath = (x: number, y: number): string =>
+  `${Number(x.toFixed(1))} ${Number(y.toFixed(1))}`;
+
+/** From the middle of the old cell to the edge of the player's marker in the new one. */
+const moveArrow = (
+  map: FortMap,
+  { from, side, to }: Move,
+  { cellSize, markerSize }: { cellSize: number; markerSize: number }
+): string => {
+  const [start, end] = [pointOf(map, from), pointOf(map, to)];
+  const middleOf = (cell: number): number => (cell + 0.5) * cellSize;
+  const [startX, startY] = [middleOf(start.x), middleOf(start.y)];
+  const [dx, dy] = [middleOf(end.x) - startX, middleOf(end.y) - startY];
+  const distance = Math.hypot(dx, dy);
+  const [x, y] = [dx / distance, dy / distance];
+  const length =
+    distance - reachOf(side, markerSize, { x, y }) - TIP_GAP * cellSize;
+  const [tipX, tipY] = [startX + x * length, startY + y * length];
+  const back = HEAD_LENGTH * cellSize;
+  const out = HEAD_WIDTH * cellSize;
+  const tip = inPath(tipX, tipY);
+  const left = inPath(tipX - x * back + y * out, tipY - y * back - x * out);
+  const right = inPath(tipX - x * back - y * out, tipY - y * back + x * out);
+  return `M${inPath(startX, startY)}L${tip}M${left}L${tip}L${right}`;
+};
+
+/** An arrow for each move as one SVG path. The tips end at markers as large as `markerSize`. */
+export const moveArrows = (
   map: FortMap,
   moves: readonly Move[],
-  size: number
+  sizes: { cellSize: number; markerSize: number }
 ): string =>
   moves
     // Only what is on the grid can be drawn.
     .filter(
       ({ from, to }) =>
-        map.cells[from] !== undefined && map.cells[to] !== undefined
+        from !== to &&
+        map.cells[from] !== undefined &&
+        map.cells[to] !== undefined
     )
-    .map(({ from, to }) => {
-      const [start, end] = [pointOf(map, from), pointOf(map, to)];
-      const middle = size / 2;
-      return `M${start.x * size + middle} ${start.y * size + middle}L${end.x * size + middle} ${end.y * size + middle}`;
-    })
+    .map((move) => moveArrow(map, move, sizes))
     .join("");
 
 /** The lines between sectors as an SVG path, with each cell `size` wide. */

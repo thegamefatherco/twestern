@@ -194,13 +194,25 @@ const playRound = (
   return { shots, states };
 };
 
+/** As in a recording, where the players are in the order the game goes through them. */
+const inTurnOrder = (
+  fighters: readonly PastFighter[],
+  turns: readonly Turn[]
+): PastFighter[] => {
+  const order = new Map(turns.map(({ playerId }, index) => [playerId, index]));
+  const turnOf = ({ fighter }: PastFighter): number =>
+    order.get(fighter.id) ?? turns.length;
+  return fighters.toSorted((a, b) => turnOf(a) - turnOf(b));
+};
+
 /**
  * The whole battle, beginning with how everyone stood before the first round. The log doesn't have
  * the leadership, for how long the flag was held or when each round was.
  */
 export const replayOf = (past: PastBattle): BattleReplay => {
-  const { endedAt, fighters, fortId } = past;
+  const { endedAt, fortId } = past;
   const logged = roundsOf(past);
+  const fighters = inTurnOrder(past.fighters, logged[0]?.turns ?? []);
   const places = new Map(
     fighters.map(({ fighter }, place) => [fighter.id, place])
   );

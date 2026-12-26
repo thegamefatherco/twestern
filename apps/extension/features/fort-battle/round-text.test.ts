@@ -1,8 +1,7 @@
 import { expect, test } from "bun:test";
 
 import type { Move } from "./replay.ts";
-import { roundText } from "./round-text.ts";
-import { LIVE_PLAYER } from "./sample.ts";
+import { actionText } from "./round-text.ts";
 
 const MAP = {
   cells: [..."aabc"],
@@ -10,33 +9,52 @@ const MAP = {
   labels: { a: "N1", b: "N2" },
   width: 4,
 };
-const PLAYERS = [
-  { ...LIVE_PLAYER, id: 1, name: "Ada" },
-  { ...LIVE_PLAYER, id: 2, name: "Bo" },
-];
+const NAMES = new Map([
+  [1, "Ada"],
+  [2, "dudu"],
+]);
 
-const textOf = (move: Partial<Move> | null, damage?: number | null): string =>
-  roundText(
-    MAP,
+const moveText = (playerId: number | null, move: Partial<Move> = {}): string =>
+  actionText(
     {
-      players: PLAYERS,
-      shots:
-        damage === undefined ? [] : [{ damage, shooterId: 1, targetId: 2 }],
+      move: { from: 0, playerId: 1, side: "attack", to: 2, ...move },
+      type: "move",
     },
-    move === null
-      ? []
-      : [{ from: 0, playerId: 1, side: "attack", to: 2, ...move }],
-    1
+    { map: MAP, names: NAMES, playerId }
   );
 
-test("says where a player went and whom they shot", () => {
-  expect(textOf({}, 1240)).toBe("Moved from N1 to N2. Hit Bo for 1.24k.");
-  expect(textOf({ to: 1 }, null)).toBe("Moved within N1. Missed Bo.");
-  expect(textOf({ to: 3 })).toBe("Moved.");
-  expect(textOf(null, 0)).toBe("Hit Bo, who was already out.");
+const shotText = (
+  playerId: number | null,
+  damage: number | null,
+  isKnockout = false
+): string =>
+  actionText(
+    { damage, isKnockout, shooterId: 1, targetId: 2, type: "shot" },
+    { map: MAP, names: NAMES, playerId }
+  );
+
+test("says where a player went", () => {
+  expect(moveText(1)).toBe("Moved from N1 to N2.");
+  expect(moveText(1, { to: 1 })).toBe("Moved within N1.");
+  expect(moveText(1, { to: 3 })).toBe("Moved.");
 });
 
-test("says nothing about a player who did nothing", () => {
-  expect(textOf(null)).toBe("");
-  expect(textOf({ playerId: 2 })).toBe("");
+test("says whom a player shot", () => {
+  expect(shotText(1, 1240)).toBe("Hit dudu for 1.24k.");
+  expect(shotText(1, 250, true)).toBe("Hit dudu for 250 and knocked them out.");
+  expect(shotText(1, null)).toBe("Missed dudu.");
+  expect(shotText(1, 0)).toBe("Hit dudu, who was already out.");
+});
+
+test("says who shot at a player", () => {
+  expect(shotText(2, 80)).toBe("Hit by Ada for 80.");
+  expect(shotText(2, 250, true)).toBe("Knocked out by Ada for 250.");
+  expect(shotText(2, null)).toBe("Missed by Ada.");
+  expect(shotText(2, 0)).toBe("Hit by Ada, but already out.");
+});
+
+test("says who did it in everyone's list, with names as they are written", () => {
+  expect(shotText(null, 80)).toBe("Ada hit dudu for 80.");
+  expect(moveText(null, { playerId: 2 })).toBe("dudu moved from N1 to N2.");
+  expect(moveText(null, { playerId: 3 })).toBe("someone moved from N1 to N2.");
 });

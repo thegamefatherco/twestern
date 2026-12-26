@@ -4,7 +4,7 @@ import type { FortMap } from "./battle.ts";
 import {
   cellOfPlayer,
   gridLines,
-  moveLines,
+  moveArrows,
   occupiedCells,
   sectorBorders,
   sectorLabels,
@@ -86,18 +86,42 @@ test("draws the grid between the cells, but not around it", () => {
   expect(gridLines(MAP, 10)).toBe("M10 0v20M20 0v20M0 10h30");
 });
 
-test("draws moves from middle to middle, and skips those off the grid", () => {
+const ARROW_SIZES = { cellSize: 10, markerSize: 6 };
+
+test("draws moves as arrows from the middle of a cell to the edge of the marker", () => {
+  const move = { from: 0, playerId: 1, to: 2 };
+  const path = "M5 5L21 5M18.5 3.2L21 5L18.5 6.8";
+  expect(moveArrows(MAP, [{ ...move, side: "attack" }], ARROW_SIZES)).toBe(
+    path
+  );
+  expect(moveArrows(MAP, [{ ...move, side: "defense" }], ARROW_SIZES)).toBe(
+    path
+  );
+  expect(
+    moveArrows(MAP, [{ ...move, from: 3, side: "attack", to: 0 }], ARROW_SIZES)
+  ).toBe("M5 15L5 9M3.2 11.5L5 9L6.8 11.5");
+});
+
+test("a diagonal arrow ends sooner at a square than at a circle", () => {
+  const move = { from: 0, playerId: 1, to: 4 };
+  const tipOf = (side: "attack" | "defense"): string | undefined =>
+    moveArrows(MAP, [{ ...move, side }], ARROW_SIZES).split(/[LM]/u)[2];
+  expect(tipOf("attack")).toBe("11.3 11.3");
+  expect(tipOf("defense")).toBe("12.2 12.2");
+});
+
+test("draws no arrow for moves off the grid", () => {
   const move = { playerId: 1, side: "attack" as const };
   expect(
-    moveLines(
+    moveArrows(
       MAP,
       [
-        { ...move, from: 0, to: 5 },
         { ...move, from: 0, to: 6 },
+        { ...move, from: 9, to: 0 },
       ],
-      10
+      ARROW_SIZES
     )
-  ).toBe("M5 5L25 15");
+  ).toBe("");
 });
 
 test("knows the sector of a cell", () => {

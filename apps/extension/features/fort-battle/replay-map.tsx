@@ -6,7 +6,7 @@ import { FortMapSection } from "./fort-map.tsx";
 import { LIVE_COLUMNS } from "./live-columns.tsx";
 import { ReplayControls } from "./replay-controls.tsx";
 import type { BattleReplay } from "./replay.ts";
-import { roundText } from "./round-text.ts";
+import { actionsOf } from "./round-actions.ts";
 import { isStanding, livePlayerWarnings } from "./summary.ts";
 import type { Highlight } from "./use-highlight.ts";
 import type { ReplayPosition } from "./use-replay.ts";
@@ -30,9 +30,11 @@ export const ReplayMap = ({
 }) => {
   const { battle, moves } = position;
   const { players } = battle;
+  const actions = useMemo(() => actionsOf(battle, moves), [battle, moves]);
   const standing = useMemo(() => players.filter(isStanding), [players]);
   return (
     <FortMapSection
+      actions={actions}
       columns={LIVE_COLUMNS}
       controls={
         <ReplayControls isLive={isLive} position={position} replay={replay} />
@@ -43,7 +45,6 @@ export const ReplayMap = ({
       moves={moves}
       ownId={ownId}
       players={standing}
-      roundTextOf={(playerId) => roundText(map, battle, moves, playerId)}
       sides={BATTLE_SIDES}
       warningsOf={livePlayerWarnings}
     />

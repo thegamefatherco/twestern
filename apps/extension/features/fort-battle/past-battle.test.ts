@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 import { replayOf, toSavedBattle } from "./past-battle.ts";
 import { readPastBattle } from "./read-past-battle.ts";
 import { battleAt, movesAt } from "./replay.ts";
+import { actionsOf, playerIdsOf } from "./round-actions.ts";
 import { PAST_RESULT_JSON } from "./sample-past-battle.ts";
 import { summaryOf } from "./saved-battle.ts";
 
@@ -21,7 +22,7 @@ const playersAt = (index: number) =>
 test("begins with how everyone stood before the first round", () => {
   expect(REPLAY.rounds.map(({ round }) => round)).toEqual([1, 2, 3]);
   const players = playersAt(0);
-  expect([...players.values()].map(({ cell }) => cell)).toEqual([10, 11, 0, 1]);
+  expect([...players.values()].map(({ cell }) => cell)).toEqual([0, 1, 10, 11]);
   expect(players.get(22)).toMatchObject({
     characterClass: "soldier",
     damageDealt: 0,
@@ -31,6 +32,18 @@ test("begins with how everyone stood before the first round", () => {
   });
   expect(players.get(12)?.isOnline).toBe(false);
   expect(players.get(11)?.isOnline).toBe(true);
+});
+
+test("tells what happened in the order of the turns in the log", () => {
+  const actions = actionsOf(battleAt(REPLAY, 1), movesAt(REPLAY, 1));
+  expect(actions.map((action) => [action.type, playerIdsOf(action)])).toEqual([
+    ["shot", [11, 21]],
+    ["move", [11]],
+    ["shot", [12, 21]],
+    ["move", [12]],
+    ["shot", [21, 11]],
+    ["move", [22]],
+  ]);
 });
 
 test("adds up the hits, misses and damage of each round", () => {
@@ -65,7 +78,7 @@ test("two players trade places when one moves to the other's cell", () => {
   expect(players.get(11)?.cell).toBe(1);
   expect(players.get(12)?.cell).toBe(0);
   expect(movesAt(REPLAY, 1).map(({ playerId }) => playerId)).toEqual([
-    22, 11, 12,
+    11, 12, 22,
   ]);
 });
 
