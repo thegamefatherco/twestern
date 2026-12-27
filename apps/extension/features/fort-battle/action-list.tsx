@@ -1,3 +1,6 @@
+import { SneakerMoveIcon } from "@phosphor-icons/react";
+import { cn } from "@western/ui/lib/utils";
+import { CrosshairIcon } from "lucide-react";
 import { memo, useEffect, useMemo } from "react";
 
 import type { FortMap } from "./battle.ts";
@@ -38,7 +41,7 @@ export const ActionList = memo(
 
     return shown.length === 0 ? null : (
       <ol
-        className="list-decimal pl-7 tabular-nums"
+        className="list-decimal tabular-nums"
         onPointerLeave={() => {
           onPoint(null);
         }}
@@ -52,6 +55,7 @@ export const ActionList = memo(
               onPoint(action);
             }}
           >
+            <ActionIcon action={action} className="mr-1 inline" />
             {actionText(action, { map, names, playerId })}
           </li>
         ))}
@@ -60,3 +64,17 @@ export const ActionList = memo(
   }
 );
 ActionList.displayName = "ActionList";
+
+const ActionIcon = ({
+  action,
+  className,
+}: {
+  action: RoundAction;
+  className: string;
+}) => {
+  if (action.type === "move") {
+    return <SneakerMoveIcon className={cn("size-3", className)} />;
+  }
+
+  return <CrosshairIcon className={cn("size-3", className)} />;
+};

@@ -15,7 +15,7 @@ import type { Suggestions } from "./use-outfit.ts";
 
 const ICON_SIZE = 24;
 /** The best ones; the rest is a click away. */
-const FIRST_SUGGESTIONS = 5;
+const FIRST_SUGGESTIONS = 20;
 
 const bonusText = (stats: FoundSet["stats"]): string =>
   stats

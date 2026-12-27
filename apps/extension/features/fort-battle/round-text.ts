@@ -15,9 +15,7 @@ const moveText = (map: FortMap, { from, to }: Move): string => {
   if (start === undefined || end === undefined) {
     return "moved.";
   }
-  return start === end
-    ? `moved within ${start}.`
-    : `moved from ${start} to ${end}.`;
+  return start === end ? `moved within ${start}.` : `moved ${start} → ${end}.`;
 };
 
 const shotText = (
@@ -25,10 +23,10 @@ const shotText = (
   target: string
 ): string => {
   if (damage === null) {
-    return `missed ${target}.`;
+    return `shot at ${target}, but missed.`;
   }
   if (damage === 0) {
-    return `hit ${target}, who was already out.`;
+    return `hit ${target}, but the target was already out.`;
   }
   const hit = `hit ${target} for ${formatCompact(damage)}`;
   return isKnockout ? `${hit} and knocked them out.` : `${hit}.`;
@@ -40,12 +38,12 @@ const takenText = (
   shooter: string
 ): string => {
   if (damage === null) {
-    return `Missed by ${shooter}.`;
+    return `${shooter} shoots at you, but misses.`;
   }
   if (damage === 0) {
-    return `Hit by ${shooter}, but already out.`;
+    return `${shooter} hit you, but you were already out.`;
   }
-  return `${isKnockout ? "Knocked out" : "Hit"} by ${shooter} for ${formatCompact(damage)}.`;
+  return `${shooter} hit you for ${formatCompact(damage)}${isKnockout ? " and knocked you out." : "."}`;
 };
 
 /** An action in words, such as "Ada hit Bo for 80."; about one player, "Hit Bo for 80." */

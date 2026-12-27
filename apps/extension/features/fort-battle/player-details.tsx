@@ -45,7 +45,7 @@ export const PlayerDetails = <T extends MapPlayer>({
           {place.join(" · ")}
         </span>
       </p>
-      <dl className="grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-x-3 gap-y-1">
+      <dl className="grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-x-3 gap-y-3">
         {columns
           // The side is in the line above.
           .filter(({ id }) => id !== SIDE_COLUMN.id)
@@ -63,7 +63,7 @@ export const PlayerDetails = <T extends MapPlayer>({
             </div>
           ))}
       </dl>
-      {children}
+      <div className="divide-muted-foreground divide-y-2 py-2">{children}</div>
     </div>
   );
 };
