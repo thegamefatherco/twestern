@@ -1,12 +1,16 @@
 import { cn } from "@western/ui/lib/utils";
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
 
 import { useStorageItem } from "@/core/use-storage-item";
 
 import type { BattleSide, FortMap } from "./battle.ts";
+import { HeatControls, HeatSwitch } from "./heat-controls.tsx";
+import { HeatLegend } from "./heat-legend.tsx";
+import { glowOf, heatOf } from "./heat.ts";
 import {
   HIGHLIGHT_SCALE,
+  Heat,
   HeldSectors,
   Markers,
   Moves,
@@ -21,7 +25,7 @@ import { Legend } from "./map-legend.tsx";
 import { CELL_SIZE, MARKER_SIZE, Marker, MarkerShapes } from "./map-marker.tsx";
 import { MapSwitches } from "./map-switches.tsx";
 import type { Move } from "./replay.ts";
-import { fortMapOptionsItem, isOnMap } from "./storage.ts";
+import { fortHeatOptionsItem, fortMapOptionsItem, isOnMap } from "./storage.ts";
 import { TrackingBar } from "./tracking.tsx";
 import type { FortMapModel } from "./use-fort-map.ts";
 
@@ -54,6 +58,7 @@ export const FortMapSection = <T extends MapPlayer>({
   model: {
     focus,
     hasStarted,
+    heat,
     highlight,
     isFaded,
     map,
@@ -74,8 +79,21 @@ export const FortMapSection = <T extends MapPlayer>({
   const idPrefix = useId();
   const options = useStorageItem(fortMapOptionsItem);
   const { pickOnMap, pickedId, setPointedCell } = highlight;
-  /** The sector under the pointer, also where nobody stands. */
-  const [pointedSector, setPointedSector] = useState<string>();
+  const heatOptions = useStorageItem(fortHeatOptionsItem);
+  /** The place under the pointer, also where nobody stands. */
+  const [pointedPlace, setPointedPlace] = useState<number>();
+  const pointedSector = map.cells[pointedPlace ?? -1];
+  const totals = useMemo(
+    () =>
+      heat === undefined || heatOptions?.isOn !== true
+        ? null
+        : heatOf(map, heat, heatOptions),
+    [heat, heatOptions, map]
+  );
+  const glow = useMemo(
+    () => (totals === null ? null : glowOf(map, totals)),
+    [map, totals]
+  );
   const hasMoves = isOnMap(options, "hasMoves");
   const hasRoles = hasStarted && isOnMap(options, "hasRoles");
   const own = cellOfPlayer(occupied, ownId)?.players[0];
@@ -136,7 +154,9 @@ export const FortMapSection = <T extends MapPlayer>({
         <MapSwitches
           options={options}
           shown={hasStarted ? SWITCHES : SWITCHES_BEFORE}
-        />
+        >
+          {heat === undefined ? null : <HeatSwitch options={heatOptions} />}
+        </MapSwitches>
         {tracked === undefined ? null : (
           <TrackingBar
             onStop={() => {
@@ -146,6 +166,9 @@ export const FortMapSection = <T extends MapPlayer>({
           />
         )}
       </div>
+      {totals === null || heatOptions === undefined ? null : (
+        <HeatControls options={heatOptions} />
+      )}
       {/* All of the map is always in view: next to its side it fits the room that is left, however wide it is. */}
       <div className="[--map-height:75dvh] group-data-[layout=wide]/layout:[container-type:size] group-data-[layout=wide]/layout:min-h-0 group-data-[layout=wide]/layout:flex-1 group-data-[layout=wide]/layout:[--map-height:100cqh]">
         <button
@@ -160,11 +183,11 @@ export const FortMapSection = <T extends MapPlayer>({
           onKeyDown={onKeyDown}
           onPointerLeave={() => {
             setPointedCell(null);
-            setPointedSector(undefined);
+            setPointedPlace(undefined);
           }}
           onPointerMove={(event) => {
             setPointedCell(entryAt(event) ?? null);
-            setPointedSector(map.cells[cellAt(map, event)]);
+            setPointedPlace(cellAt(map, event));
           }}
           style={{
             maxWidth: `calc(var(--map-height) * ${map.width / map.height})`,
@@ -177,8 +200,12 @@ export const FortMapSection = <T extends MapPlayer>({
             viewBox={`0 0 ${map.width * CELL_SIZE} ${map.height * CELL_SIZE}`}
           >
             <MarkerShapes idPrefix={idPrefix} />
+            {glow === null ? null : (
+              <Heat glow={glow} idPrefix={idPrefix} map={map} />
+            )}
             <Sectors
               hasGrid={isOnMap(options, "hasGrid")}
+              hasHeat={glow !== null}
               hasLabels={isOnMap(options, "hasLabels")}
               map={map}
             />
@@ -188,7 +215,7 @@ export const FortMapSection = <T extends MapPlayer>({
             <g
               className={cn(
                 "transition-opacity motion-reduce:transition-none",
-                isFaded && "opacity-25"
+                (isFaded || glow !== null) && "opacity-25"
               )}
             >
               {hasMoves ? <Moves map={map} moves={moves} /> : null}
@@ -212,6 +239,14 @@ export const FortMapSection = <T extends MapPlayer>({
           </svg>
         </button>
       </div>
+      {totals === null || heatOptions === undefined ? null : (
+        <HeatLegend
+          cell={pointedPlace}
+          map={map}
+          measure={heatOptions.measure}
+          totals={totals}
+        />
+      )}
       <Legend
         hasRoles={hasRoles}
         idPrefix={idPrefix}

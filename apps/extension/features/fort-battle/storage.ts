@@ -1,3 +1,4 @@
+import type { HeatOptions } from "./heat.ts";
 import type { FortBattlesState } from "./state.ts";
 
 /**
@@ -32,6 +33,12 @@ export const isOnMap = (
   options: FortMapOptions | undefined,
   option: keyof FortMapOptions
 ): boolean => options !== undefined && (options[option] ?? true);
+
+/** The heatmap on the map, and what it counts. The same for all worlds. Only the panel writes it. */
+export const fortHeatOptionsItem = storage.defineItem<HeatOptions>(
+  "local:fort-heat-options",
+  { fallback: { isOn: false, measure: "taken", range: "until", side: null } }
+);
 
 /** What there is room for on a big screen. */
 export const LAYOUT_VIEWS = ["map", "both", "table"] as const;

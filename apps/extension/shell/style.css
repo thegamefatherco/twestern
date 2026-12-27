@@ -7,6 +7,8 @@
 
 /* The sides of a fort battle, as in the game: also told apart by shape, and checked for color blindness. */
 :root {
+  /* The heatmap: not the color of a side, and dark enough for the names on it in both themes. */
+  --heat: #d97706;
   --side-attack: #dc2626;
   --side-defense: #2563eb;
 }
@@ -17,6 +19,7 @@
 }
 
 @theme inline {
+  --color-heat: var(--heat);
   --color-side-attack: var(--side-attack);
   --color-side-defense: var(--side-defense);
 }

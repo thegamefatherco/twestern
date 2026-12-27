@@ -1,6 +1,7 @@
 import { Checkbox } from "@western/ui/components/checkbox";
 import { Label } from "@western/ui/components/label";
 import { cn } from "@western/ui/lib/utils";
+import type { ReactNode } from "react";
 
 import { createQueuedUpdater } from "@/core/queued-update";
 
@@ -29,9 +30,12 @@ const updateOptions = createQueuedUpdater(
 
 /** Turns parts of the map on and off, and remembers it. */
 export const MapSwitches = ({
+  children,
   options,
   shown,
 }: {
+  /** Switches that remember their choice elsewhere. */
+  children?: ReactNode;
   /** `undefined` until they have loaded. */
   options: FortMapOptions | undefined;
   /** Those that make a difference right now. */
@@ -62,5 +66,6 @@ export const MapSwitches = ({
         {TEXTS[option].label}
       </Label>
     ))}
+    {children}
   </fieldset>
 );

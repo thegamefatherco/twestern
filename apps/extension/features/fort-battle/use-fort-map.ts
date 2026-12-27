@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
 import type { BattleSide, FortMap } from "./battle.ts";
+import type { HeatSource } from "./heat.ts";
 import { focusOf } from "./map-focus.ts";
 import type { MapFocus } from "./map-focus.ts";
 import { cellOfPlayer, occupiedCells, sectorOwners } from "./map-layout.ts";
@@ -21,6 +22,8 @@ export interface FortMapSource<T extends MapPlayer> {
   actions?: readonly RoundAction[];
   /** Those the table can point at, including players who aren't on the map. Keep the same array between renders. */
   everyone: readonly T[];
+  /** What the heatmap is made from. Left out before the battle. Keep the same object between renders. */
+  heat?: HeatSource;
   /** Shared with the table of the same players. */
   highlight: Highlight;
   map: FortMap;

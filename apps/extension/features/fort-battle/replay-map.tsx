@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { BATTLE_SIDES } from "./battle.ts";
 import type { FortMap } from "./battle.ts";
 import { FortLayout } from "./fort-layout.tsx";
+import { placedShotsOf } from "./heat.ts";
+import type { HeatSource } from "./heat.ts";
 import { LIVE_DETAILS } from "./live-columns.tsx";
 import { ReplayControls } from "./replay-controls.tsx";
 import type { BattleReplay } from "./replay.ts";
@@ -37,6 +39,9 @@ export const ReplayMap = ({
   const { battle, index, moves, players, showRound } = position;
   const actions = useMemo(() => actionsOf(battle, moves), [battle, moves]);
   const standing = useMemo(() => players.filter(isStanding), [players]);
+  // Going to another round only changes which of them count.
+  const shots = useMemo(() => placedShotsOf(replay), [replay]);
+  const heat = useMemo((): HeatSource => ({ index, shots }), [index, shots]);
   const { isTracking, pickedId } = highlight;
   const trackedId = isTracking ? pickedId : null;
   // Going to another round only changes the trail.
@@ -57,6 +62,7 @@ export const ReplayMap = ({
       source={{
         actions,
         everyone: players,
+        heat,
         highlight,
         map,
         moves,

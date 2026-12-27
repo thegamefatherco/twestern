@@ -33,10 +33,13 @@ export const HIGHLIGHT_SCALE = 1.6;
 export const Sectors = memo(
   ({
     hasGrid,
+    hasHeat,
     hasLabels,
     map,
   }: {
     hasGrid: boolean;
+    /** Whether the names have to stand out from the heatmap below them. */
+    hasHeat: boolean;
     hasLabels: boolean;
     map: FortMap;
   }) => (
@@ -55,7 +58,10 @@ export const Sectors = memo(
       {hasLabels
         ? sectorLabels(map).map(({ room, text, x, y }) => (
             <text
-              className="fill-muted-foreground font-medium"
+              className={cn(
+                "font-medium",
+                hasHeat ? "fill-foreground" : "fill-muted-foreground"
+              )}
               dominantBaseline="central"
               fontSize={Math.min(
                 LABEL_SIZE,
@@ -74,6 +80,71 @@ export const Sectors = memo(
   )
 );
 Sectors.displayName = "Sectors";
+
+/** The hottest place still lets the sector's name through. */
+export const MAX_HEAT_OPACITY = 0.8;
+/** Hides the edges of the cells; the heat is already spread out. */
+const HEAT_BLUR = CELL_SIZE * 0.4;
+/** Too pale to see. */
+const MIN_GLOW = 0.02;
+
+/** Where most of it happened, under everything else. */
+export const Heat = memo(
+  ({
+    glow,
+    idPrefix,
+    map,
+  }: {
+    /** How hot each cell is, from 0 to 1. */
+    glow: readonly number[];
+    idPrefix: string;
+    map: FortMap;
+  }) => {
+    const clipId = `${idPrefix}-heat-clip`;
+    const blurId = `${idPrefix}-heat-blur`;
+    const size = {
+      height: map.height * CELL_SIZE,
+      width: map.width * CELL_SIZE,
+    };
+    return (
+      <>
+        <defs>
+          <clipPath id={clipId}>
+            <rect {...size} />
+          </clipPath>
+          <filter
+            filterUnits="userSpaceOnUse"
+            id={blurId}
+            x={0}
+            y={0}
+            {...size}
+          >
+            <feGaussianBlur stdDeviation={HEAT_BLUR} />
+          </filter>
+        </defs>
+        <g clipPath={`url(#${clipId})`} opacity={MAX_HEAT_OPACITY}>
+          <g className="fill-heat" filter={`url(#${blurId})`}>
+            {glow.map((value, cell) => {
+              const { x, y } = pointOf(map, cell);
+              return value < MIN_GLOW ? null : (
+                <rect
+                  fillOpacity={value.toFixed(2)}
+                  height={CELL_SIZE}
+                  // A cell is always in the same place.
+                  key={`${x}-${y}`}
+                  width={CELL_SIZE}
+                  x={x * CELL_SIZE}
+                  y={y * CELL_SIZE}
+                />
+              );
+            })}
+          </g>
+        </g>
+      </>
+    );
+  }
+);
+Heat.displayName = "Heat";
 
 const MOVE_SIZES = { cellSize: CELL_SIZE, markerSize: MARKER_SIZE };
 const HIGHLIGHT_MOVE_SIZES = {
