@@ -1,5 +1,10 @@
 @import "@western/ui/globals.css";
 
+/* For tools that fill the window below the header. */
+:root {
+  --tool-header-height: 2.5rem;
+}
+
 /* The sides of a fort battle, as in the game: also told apart by shape, and checked for color blindness. */
 :root {
   --side-attack: #dc2626;
@@ -39,4 +44,12 @@ tr[data-side][data-state="selected"] > * {
 
 body {
   min-width: 0;
+}
+
+/* The page itself and the menus can't have a `ScrollArea`: this makes their scrollbars look the same. */
+@layer base {
+  * {
+    scrollbar-color: var(--border) transparent;
+    scrollbar-width: thin;
+  }
 }

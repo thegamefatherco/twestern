@@ -1,19 +1,14 @@
 import { Fact } from "@western/ui/components/fact";
+import { useMemo } from "react";
 
 import { Countdown } from "@/core/countdown";
 
-import {
-  Facts,
-  MapAndTable,
-  SIDE_NAMES,
-  Section,
-  SideBoxes,
-  SideCard,
-} from "./battle-parts.tsx";
+import { TableSection } from "./battle-layout.tsx";
+import { Facts, SIDE_NAMES, SideBoxes, SideCard } from "./battle-parts.tsx";
 import { playersBySide } from "./battle.ts";
 import type { BattleSide, FortMap } from "./battle.ts";
 import { DAMAGE_DEALT_COLUMN } from "./fighter-columns.tsx";
-import { LIVE_COLUMNS } from "./live-columns.tsx";
+import { liveColumns } from "./live-columns.tsx";
 import type { LivePlayer } from "./messages.ts";
 import { PlayerTable } from "./player-table.tsx";
 import { ReplayMap } from "./replay-map.tsx";
@@ -21,6 +16,7 @@ import type { BattleReplay } from "./replay.ts";
 import { isStanding, livePlayerWarnings, summarize } from "./summary.ts";
 import { useHighlight } from "./use-highlight.ts";
 import { useReplay } from "./use-replay.ts";
+import { useTowns } from "./use-towns.ts";
 
 const isPassedOut = (player: LivePlayer): boolean => !isStanding(player);
 
@@ -65,10 +61,33 @@ export const LiveView = ({
 }) => {
   const position = useReplay(replay, startRound);
   const highlight = useHighlight();
-  const { pickedId, setRowId, tableIds } = highlight;
-  const { battle } = position;
-  const { countedFromRound, flagRounds, maxFlagRounds, players } = battle;
+  const { pickedId, setRowId, tableIds, togglePicked } = highlight;
+  const { battle, players } = position;
+  const { countedFromRound, flagRounds, maxFlagRounds } = battle;
+  const towns = useTowns(players);
+  const columns = useMemo(() => liveColumns(map, towns), [map, towns]);
   const isLive = nextRoundAt !== null;
+  const table = (
+    <>
+      {countedFromRound > 1 ? (
+        <p className="text-muted-foreground text-xs">
+          Hits and misses counted since round {countedFromRound}.
+        </p>
+      ) : null}
+      <PlayerTable
+        columns={columns}
+        highlightedIds={tableIds}
+        isFaded={isPassedOut}
+        label="Players on both sides"
+        onPick={togglePicked}
+        onPoint={setRowId}
+        pickedId={pickedId}
+        players={players}
+        sortedBy={DAMAGE_DEALT_COLUMN.id}
+        warningsOf={livePlayerWarnings}
+      />
+    </>
+  );
   return (
     <>
       <Facts>
@@ -97,40 +116,19 @@ export const LiveView = ({
       </SideBoxes>
       {/* Only worth a warning while something can still be done about it. */}
       {/* {isLive && isLatest ? <Warnings warnings={liveWarnings(battle)} /> : null} */}
-      <MapAndTable
-        map={
-          map === null ? null : (
-            <ReplayMap
-              highlight={highlight}
-              isLive={isLive}
-              map={map}
-              ownId={ownId}
-              position={position}
-              replay={replay}
-            />
-          )
-        }
-        table={
-          <Section title="Players">
-            {countedFromRound > 1 ? (
-              <p className="text-muted-foreground text-xs">
-                Hits and misses counted since round {countedFromRound}.
-              </p>
-            ) : null}
-            <PlayerTable
-              columns={LIVE_COLUMNS}
-              highlightedIds={tableIds}
-              isFaded={isPassedOut}
-              label="Players on both sides"
-              onPoint={setRowId}
-              pickedId={pickedId}
-              players={players}
-              sortedBy={DAMAGE_DEALT_COLUMN.id}
-              warningsOf={livePlayerWarnings}
-            />
-          </Section>
-        }
-      />
+      {map === null ? (
+        <TableSection>{table}</TableSection>
+      ) : (
+        <ReplayMap
+          highlight={highlight}
+          isLive={isLive}
+          map={map}
+          ownId={ownId}
+          position={position}
+          replay={replay}
+          table={table}
+        />
+      )}
     </>
   );
 };

@@ -1,5 +1,6 @@
 import type { BattleSide, FortMap, MapPoint } from "./battle.ts";
 import type { Move } from "./replay.ts";
+import type { PlayerRole } from "./roles.ts";
 
 /** A player with a place on the fort's grid, before or during a battle. */
 export interface MapPlayer {
@@ -12,6 +13,8 @@ export interface MapPlayer {
   isOnline?: boolean;
   maxHealth: number;
   name: string;
+  /** What they stand out as; left out before the battle. */
+  role?: PlayerRole | null;
   side: BattleSide;
 }
 
@@ -61,6 +64,76 @@ export const gridLines = (
   return lines.join("");
 };
 
+/**
+ * Whose each sector is. A sector belongs to the side that has someone in it, and the other side
+ * can't enter it until it is empty again. Those left out are neutral: open to both sides.
+ */
+export const sectorOwners = (
+  { cells }: Pick<FortMap, "cells">,
+  players: readonly Pick<MapPlayer, "cell" | "health" | "side">[]
+): Map<string, BattleSide> => {
+  const owners = new Map<string, BattleSide>();
+  for (const { cell, health, side } of players) {
+    const sector = cell === null ? undefined : cells[cell];
+    if (sector !== undefined && health > 0) {
+      owners.set(sector, side);
+    }
+  }
+  return owners;
+};
+
+/**
+ * Strips along the inside of the sectors' edges as one SVG path. They overlap in the corners, so
+ * fill it as a whole: a see-through color then stays even.
+ */
+export const innerBorders = (
+  map: FortMap,
+  sectors: ReadonlySet<string>,
+  { cellSize, thickness }: { cellSize: number; thickness: number }
+): string => {
+  const { cells, height, width } = map;
+  const strips: string[] = [];
+  const far = cellSize - thickness;
+  for (const [cell, sector] of cells.entries()) {
+    if (!sectors.has(sector)) {
+      continue;
+    }
+    const { x, y } = pointOf(map, cell);
+    const isInside = (dx: number, dy: number): boolean =>
+      x + dx >= 0 &&
+      x + dx < width &&
+      y + dy >= 0 &&
+      y + dy < height &&
+      cells[cell + dy * width + dx] === sector;
+    const addStrip = (left: number, top: number, w: number, h: number) => {
+      strips.push(
+        `M${x * cellSize + left} ${y * cellSize + top}h${w}v${h}h${-w}z`
+      );
+    };
+    if (!isInside(0, -1)) {
+      addStrip(0, 0, cellSize, thickness);
+    }
+    if (!isInside(1, 0)) {
+      addStrip(far, 0, thickness, cellSize);
+    }
+    if (!isInside(0, 1)) {
+      addStrip(0, far, cellSize, thickness);
+    }
+    if (!isInside(-1, 0)) {
+      addStrip(0, 0, thickness, cellSize);
+    }
+    // Where the edge turns around another sector's corner, only the diagonal cell is outside.
+    for (const dx of [-1, 1]) {
+      for (const dy of [-1, 1]) {
+        if (isInside(dx, 0) && isInside(0, dy) && !isInside(dx, dy)) {
+          addStrip(dx < 0 ? 0 : far, dy < 0 ? 0 : far, thickness, thickness);
+        }
+      }
+    }
+  }
+  return strips.join("");
+};
+
 /** The name of the sector a cell is in; undefined when it has none. */
 export const sectorNameAt = (
   { cells, labels }: Pick<FortMap, "cells" | "labels">,
@@ -88,16 +161,84 @@ const reachOf = (
 const inPath = (x: number, y: number): string =>
   `${Number(x.toFixed(1))} ${Number(y.toFixed(1))}`;
 
+/** The middle of a cell in the drawing. */
+const middleOf = (
+  map: Pick<FortMap, "width">,
+  cell: number,
+  cellSize: number
+): MapPoint => {
+  const { x, y } = pointOf(map, cell);
+  return { x: (x + 0.5) * cellSize, y: (y + 0.5) * cellSize };
+};
+
+/** One end of a shot: a player's marker. */
+export interface ShotEnd {
+  cell: number;
+  markerSize: number;
+  side: BattleSide;
+}
+
+/**
+ * Between the edges of the shooter's and the target's marker. Only a point between the two when
+ * their markers touch.
+ */
+export const shotLine = (
+  map: Pick<FortMap, "width">,
+  shooter: ShotEnd,
+  target: ShotEnd,
+  cellSize: number
+): { end: MapPoint; middle: MapPoint; start: MapPoint } => {
+  const from = middleOf(map, shooter.cell, cellSize);
+  const to = middleOf(map, target.cell, cellSize);
+  const distance = Math.hypot(to.x - from.x, to.y - from.y);
+  // Whoever shot can have moved to where the target fell.
+  if (distance === 0) {
+    return { end: to, middle: to, start: to };
+  }
+  const direction = {
+    x: (to.x - from.x) / distance,
+    y: (to.y - from.y) / distance,
+  };
+  const first = reachOf(shooter.side, shooter.markerSize, direction);
+  const last = distance - reachOf(target.side, target.markerSize, direction);
+  const at = (length: number): MapPoint => ({
+    x: from.x + direction.x * length,
+    y: from.y + direction.y * length,
+  });
+  const middle = at((first + last) / 2);
+  return first < last
+    ? { end: at(last), middle, start: at(first) }
+    : { end: middle, middle, start: middle };
+};
+
+/** The way through the middles of cells as an SVG path, one line for each run of them. */
+export const trailPath = (
+  map: Pick<FortMap, "width">,
+  runs: readonly (readonly number[])[],
+  cellSize: number
+): string =>
+  runs
+    .filter(({ length }) => length > 1)
+    .map(
+      (run) =>
+        `M${run
+          .map((cell) => {
+            const { x, y } = middleOf(map, cell, cellSize);
+            return inPath(x, y);
+          })
+          .join("L")}`
+    )
+    .join("");
+
 /** From the middle of the old cell to the edge of the player's marker in the new one. */
 const moveArrow = (
   map: FortMap,
   { from, side, to }: Move,
   { cellSize, markerSize }: { cellSize: number; markerSize: number }
 ): string => {
-  const [start, end] = [pointOf(map, from), pointOf(map, to)];
-  const middleOf = (cell: number): number => (cell + 0.5) * cellSize;
-  const [startX, startY] = [middleOf(start.x), middleOf(start.y)];
-  const [dx, dy] = [middleOf(end.x) - startX, middleOf(end.y) - startY];
+  const { x: startX, y: startY } = middleOf(map, from, cellSize);
+  const end = middleOf(map, to, cellSize);
+  const [dx, dy] = [end.x - startX, end.y - startY];
   const distance = Math.hypot(dx, dy);
   const [x, y] = [dx / distance, dy / distance];
   const length =

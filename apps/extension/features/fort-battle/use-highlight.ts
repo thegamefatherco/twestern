@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import type { OccupiedCell } from "./map-layout.ts";
 import { playerIdsOf } from "./round-actions.ts";
@@ -18,10 +18,20 @@ const idsOf = (
   return pickedId === null ? [] : [pickedId];
 };
 
+/** What is open next to the map: the actions or a player's details, or the table. */
+export type SideTab = "details" | "players";
+
 /** Which players the map and the table next to it point out to each other. */
 export interface Highlight {
   /** What is under the pointer in the list of the round's actions. */
   action: RoundAction | null;
+  /** Whether the map and the list are about the whole battle of the picked player. */
+  isTracking: boolean;
+  /**
+   * Picks a player on the map and opens their details, or lets go with `null`. While tracking, that
+   * only goes from one player to another: a stray click shouldn't end it.
+   */
+  pickOnMap: (playerId: number | null) => void;
   /** By player, not by cell: the selection follows them from round to round. */
   pickedId: number | null;
   /** Who is under the pointer on the map. */
@@ -29,31 +39,61 @@ export interface Highlight {
   /** Whose row in the table is under the pointer. */
   rowId: number | null;
   setAction: (action: RoundAction | null) => void;
-  setPickedId: (playerId: number | null) => void;
+  setIsTracking: (isTracking: boolean) => void;
   setPointedCell: (cell: OccupiedCell | null) => void;
   setRowId: (playerId: number | null) => void;
+  setTab: (tab: SideTab) => void;
+  tab: SideTab;
   /** The rows the table points out. */
   tableIds: readonly number[];
+  /** Picks a player in the table, or lets go of the one already picked. */
+  togglePicked: (playerId: number) => void;
 }
 
 export const useHighlight = (): Highlight => {
   const [action, setAction] = useState<RoundAction | null>(null);
   const [pickedId, setPickedId] = useState<number | null>(null);
+  const [isTracking, setIsTracking] = useState(false);
   const [pointedCell, setPointedCell] = useState<OccupiedCell | null>(null);
   const [rowId, setRowId] = useState<number | null>(null);
+  const togglePicked = useCallback(
+    (playerId: number): void => {
+      setPickedId((current) =>
+        current === playerId && !isTracking ? null : playerId
+      );
+    },
+    [isTracking]
+  );
+  const [tab, setTab] = useState<SideTab>("details");
+  const pickOnMap = useCallback(
+    (playerId: number | null): void => {
+      if (playerId !== null) {
+        setPickedId(playerId);
+        setTab("details");
+      } else if (!isTracking) {
+        setPickedId(null);
+      }
+    },
+    [isTracking]
+  );
   const tableIds = useMemo(
     () => idsOf(action, pointedCell, pickedId),
     [action, pickedId, pointedCell]
   );
   return {
     action,
+    isTracking,
+    pickOnMap,
     pickedId,
     pointedCell,
     rowId,
     setAction,
-    setPickedId,
+    setIsTracking,
     setPointedCell,
     setRowId,
+    setTab,
+    tab,
     tableIds,
+    togglePicked,
   };
 };

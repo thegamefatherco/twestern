@@ -3,6 +3,7 @@
 import { Subscribe } from "@tanstack/react-table";
 import type { Column, RowData } from "@tanstack/react-table";
 import { Button } from "@western/ui/components/button";
+import { ScrollArea } from "@western/ui/components/scroll-area";
 import { Separator } from "@western/ui/components/separator";
 import { useDirection } from "@western/ui/components/ui/direction";
 import {
@@ -149,19 +150,24 @@ function DataTableFacetedFilterContent<TData extends RowData, TValue>({
         <FacetedInput placeholder={title} />
         <FacetedList className="max-h-full">
           <FacetedEmpty>No results found.</FacetedEmpty>
-          <FacetedGroup className="max-h-75 scroll-py-1 overflow-x-hidden overflow-y-auto">
-            {options.map((option) => (
-              <FacetedItem key={option.value} value={option.value}>
-                {option.icon && <option.icon />}
-                <bdi className="flex-1 truncate" title={option.label}>
-                  {option.label}
-                </bdi>
-                <FacetedItemIndicator>
-                  {option.count?.toLocaleString()}
-                </FacetedItemIndicator>
-              </FacetedItem>
-            ))}
-          </FacetedGroup>
+          <ScrollArea
+            className="max-h-75"
+            viewportProps={{ className: "scroll-py-1", tabIndex: -1 }}
+          >
+            <FacetedGroup>
+              {options.map((option) => (
+                <FacetedItem key={option.value} value={option.value}>
+                  {option.icon && <option.icon />}
+                  <bdi className="flex-1 truncate" title={option.label}>
+                    {option.label}
+                  </bdi>
+                  <FacetedItemIndicator>
+                    {option.count?.toLocaleString()}
+                  </FacetedItemIndicator>
+                </FacetedItem>
+              ))}
+            </FacetedGroup>
+          </ScrollArea>
           <FacetedClear>Clear filters</FacetedClear>
         </FacetedList>
       </FacetedContent>

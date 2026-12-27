@@ -2,7 +2,7 @@
 import type { BattleRound, Move } from "./replay.ts";
 import type { Shot } from "./shot-stats.ts";
 
-interface ShotAction extends Shot {
+export interface ShotAction extends Shot {
   /** Whether the target passed out from it. */
   isKnockout: boolean;
   type: "shot";
@@ -14,6 +14,23 @@ interface MoveAction {
 }
 
 export type RoundAction = MoveAction | ShotAction;
+
+/** What came of an action, in the order the filter lists them. */
+export const ACTION_KINDS = ["hit", "knockout", "miss", "move"] as const;
+
+export type ActionKind = (typeof ACTION_KINDS)[number];
+
+export type ShotKind = Exclude<ActionKind, "move">;
+
+export const shotKindOf = ({
+  damage,
+  isKnockout,
+}: Pick<ShotAction, "damage" | "isKnockout">): ShotKind => {
+  if (damage === null) {
+    return "miss";
+  }
+  return isKnockout ? "knockout" : "hit";
+};
 
 /** The last shot that took health off each player who is out after the round. */
 const knockoutsOf = ({

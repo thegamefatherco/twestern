@@ -3,13 +3,8 @@ import { useMemo } from "react";
 
 import { Countdown } from "@/core/countdown";
 
-import {
-  Facts,
-  MapAndTable,
-  SIDE_NAMES,
-  Section,
-  SideCard,
-} from "./battle-parts.tsx";
+import { TableSection } from "./battle-layout.tsx";
+import { Facts, SIDE_NAMES, SideCard } from "./battle-parts.tsx";
 import { distanceTo } from "./battle.ts";
 import type {
   FortDistance,
@@ -22,14 +17,16 @@ import {
   DAMAGE_COLUMN,
   HEALTH_COLUMN,
   LEVEL_COLUMN,
-  TOWN_COLUMN,
+  sectorColumn,
+  townColumn,
 } from "./fighter-columns.tsx";
-import { FortMapSection } from "./fort-map.tsx";
+import { FortLayout } from "./fort-layout.tsx";
 import { PlayerTable } from "./player-table.tsx";
-import type { PlayerColumn } from "./player-table.tsx";
 import type { BattleView } from "./state.ts";
 import { summarize, waitingPlayerWarnings } from "./summary.ts";
+import type { PlayerColumn } from "./table-columns.tsx";
 import { useHighlight } from "./use-highlight.ts";
+import { useTowns } from "./use-towns.ts";
 
 type WaitingBattle = Extract<BattleView, { stage: "waiting" }>;
 
@@ -50,25 +47,49 @@ const RANK_NAMES: Readonly<Record<string, string>> = {
   5: "General",
 };
 
-const columnsFor = (fort: MapPoint): PlayerColumn<WaitingPlayer>[] => [
+const toOptions = (names: readonly string[]) =>
+  names.map((name) => ({ label: name, value: name }));
+
+const rankName = (rank: number): string => RANK_NAMES[rank] ?? String(rank);
+
+const columnsFor = (
+  fort: MapPoint,
+  map: FortMap | null,
+  towns: readonly string[]
+): PlayerColumn<WaitingPlayer>[] => [
   CLASS_COLUMN,
   HEALTH_COLUMN,
   {
+    filter: {
+      options: toOptions(Object.values(DISTANCE_TEXTS)),
+      variant: "select",
+    },
+    group: "player",
     id: "distance",
     label: "Place",
     value: (player) => DISTANCE_TEXTS[distanceTo(fort, player)],
     width: 90,
   },
+  ...(map === null ? [] : [sectorColumn(map)]),
   LEVEL_COLUMN,
   {
+    // By the number: that is what the column sorts by.
+    filter: {
+      isSecondary: true,
+      options: Object.keys(RANK_NAMES)
+        .toSorted((a, b) => Number(b) - Number(a))
+        .map((value) => ({ label: rankName(Number(value)), value })),
+      variant: "select",
+    },
+    group: "player",
     id: "rank",
     label: "Rank",
-    render: ({ rank }) => RANK_NAMES[rank] ?? rank,
+    render: ({ rank }) => rankName(rank),
     value: ({ rank }) => rank,
     width: 100,
   },
   DAMAGE_COLUMN,
-  TOWN_COLUMN,
+  townColumn(towns),
 ];
 
 const WaitingPlayers = ({
@@ -81,50 +102,49 @@ const WaitingPlayers = ({
   view: WaitingBattle;
 }) => {
   const highlight = useHighlight();
-  const { pickedId, setRowId, tableIds } = highlight;
+  const { pickedId, setRowId, tableIds, togglePicked } = highlight;
   // Every update brings a new `fort` object for the same place.
   const { x, y } = fort;
+  const towns = useTowns(players);
   const { columns, warningsOf } = useMemo(() => {
     const place = { x, y };
     return {
-      columns: columnsFor(place),
+      columns: columnsFor(place, map, towns),
       warningsOf: (player: WaitingPlayer) =>
         waitingPlayerWarnings(player, place),
     };
-  }, [x, y]);
+  }, [map, towns, x, y]);
   const mapPlayers = useMemo(
     () => players.map((player) => ({ ...player, side: ownSide })),
     [ownSide, players]
   );
-  return (
-    <MapAndTable
-      map={
-        map === null ? null : (
-          <FortMapSection
-            columns={columns}
-            everyone={mapPlayers}
-            highlight={highlight}
-            map={map}
-            ownId={ownId}
-            players={mapPlayers}
-            sides={[ownSide]}
-            warningsOf={warningsOf}
-          />
-        )
-      }
-      table={
-        <Section title="Players">
-          <PlayerTable
-            columns={columns}
-            highlightedIds={tableIds}
-            label="Players on your side"
-            onPoint={setRowId}
-            pickedId={pickedId}
-            players={players}
-            warningsOf={warningsOf}
-          />
-        </Section>
-      }
+  const table = (
+    <PlayerTable
+      columns={columns}
+      highlightedIds={tableIds}
+      label="Players on your side"
+      onPick={togglePicked}
+      onPoint={setRowId}
+      pickedId={pickedId}
+      players={players}
+      warningsOf={warningsOf}
+    />
+  );
+  return map === null ? (
+    <TableSection>{table}</TableSection>
+  ) : (
+    <FortLayout
+      columns={columns}
+      sides={[ownSide]}
+      source={{
+        everyone: mapPlayers,
+        highlight,
+        map,
+        ownId,
+        players: mapPlayers,
+      }}
+      table={table}
+      warningsOf={warningsOf}
     />
   );
 };

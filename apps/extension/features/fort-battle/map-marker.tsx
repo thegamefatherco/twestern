@@ -1,6 +1,8 @@
 import type { BattleSide } from "./battle.ts";
-import { CLASS_ICON_URLS } from "./game-icon.tsx";
 import type { MapPlayer } from "./map-layout.ts";
+import { ROLE_ICONS } from "./role-icon.tsx";
+import { PLAYER_ROLES } from "./roles.ts";
+import type { PlayerRole } from "./roles.ts";
 
 /** A cell's size in the drawing's own units; the drawing is then scaled to fit the panel. */
 export const CELL_SIZE = 20;
@@ -10,9 +12,6 @@ export const MARKER_SIZE = 16;
 const MARKER_OFFSET = (CELL_SIZE - MARKER_SIZE) / 2;
 const OUTLINE_GAP = 1.5;
 const CENTER = MARKER_SIZE / 2;
-/** Smaller than the marker, so that the health stays in sight around it. */
-const ICON_SIZE = 12;
-const ICON_OFFSET = (MARKER_SIZE - ICON_SIZE) / 2;
 
 /** The sides also have their own shape, so that color isn't the only difference. */
 export const SIDE_CLASSES: Readonly<Record<BattleSide, string>> = {
@@ -46,7 +45,28 @@ const Shape = ({
 const clipIdOf = (idPrefix: string, side: BattleSide): string =>
   `${idPrefix}-${side}`;
 
-/** What the markers of a drawing cut their health to. Goes once in each `<svg>`. */
+const roleIdOf = (idPrefix: string, role: PlayerRole): string =>
+  `${idPrefix}-role-${role}`;
+
+/** In the drawing's units, like the marker it is in the middle of. */
+const ROLE_SIZE = 11;
+const ROLE_OFFSET = (MARKER_SIZE - ROLE_SIZE) / 2;
+
+const RoleShape = ({ role }: { role: PlayerRole }) => {
+  const Icon = ROLE_ICONS[role];
+  return (
+    <Icon
+      size={ROLE_SIZE}
+      // In the icon's own units, of which it is 256 wide.
+      strokeWidth={48}
+      weight="fill"
+      x={ROLE_OFFSET}
+      y={ROLE_OFFSET}
+    />
+  );
+};
+
+/** What the markers of a drawing are made from. Goes once on the page for each `idPrefix`. */
 export const MarkerShapes = ({ idPrefix }: { idPrefix: string }) => (
   <defs>
     <clipPath id={clipIdOf(idPrefix, "attack")}>
@@ -55,27 +75,33 @@ export const MarkerShapes = ({ idPrefix }: { idPrefix: string }) => (
     <clipPath id={clipIdOf(idPrefix, "defense")}>
       <Shape side="defense" />
     </clipPath>
+    {PLAYER_ROLES.map((role) => (
+      <g id={roleIdOf(idPrefix, role)} key={role}>
+        <RoleShape role={role} />
+      </g>
+    ))}
   </defs>
 );
 
 /** One player on the grid: the shape and color of their side, filled as far as their health. */
 export const Marker = ({
   count = 1,
+  hasRole = false,
   idPrefix,
   isOwn,
-  player: { characterClass, health, maxHealth, side },
+  player: { health, maxHealth, role = null, side },
   scale = 1,
   x = 0,
   y = 0,
 }: {
-  /** How many players share the cell. More than one are shown as a number instead of an icon. */
+  /** How many players share the cell. More than one are shown as a number. */
   count?: number;
+  /** Whether to show what the player stands out as, where there is room for it. */
+  hasRole?: boolean;
   /** The same as for the drawing's `MarkerShapes`. */
   idPrefix: string;
   isOwn: boolean;
-  /** Left without a class in the legend, where the marker stands for a side. */
-  player: Partial<Pick<MapPlayer, "characterClass">> &
-    Pick<MapPlayer, "health" | "maxHealth" | "side">;
+  player: Pick<MapPlayer, "health" | "maxHealth" | "role" | "side">;
   /** Grows around its middle. */
   scale?: number;
   /** In cells. */
@@ -83,8 +109,6 @@ export const Marker = ({
   y?: number;
 }) => {
   const share = maxHealth > 0 ? Math.min(1, health / maxHealth) : 0;
-  const iconUrl =
-    characterClass === undefined ? undefined : CLASS_ICON_URLS[characterClass];
   const shift = MARKER_OFFSET + CENTER * (1 - scale);
   return (
     <g
@@ -92,7 +116,7 @@ export const Marker = ({
       transform={`translate(${x * CELL_SIZE + shift} ${y * CELL_SIZE + shift}) scale(${scale})`}
     >
       <Shape className="fill-background" side={side} />
-      {/* Pale enough for the dark icons on top; the outline carries the side's color. */}
+      {/* The empty part, pale enough to tell from the health; the outline carries the side's color. */}
       <Shape className="fill-current opacity-15" side={side} />
       <rect
         className="fill-current opacity-55"
@@ -110,17 +134,13 @@ export const Marker = ({
           side={side}
         />
       ) : null}
-      {/* Either is only shown where there is room for it. */}
-      {iconUrl === undefined || count > 1 ? null : (
-        <image
-          className="hidden @min-[30rem]/map:block"
-          height={ICON_SIZE}
-          href={iconUrl}
-          width={ICON_SIZE}
-          x={ICON_OFFSET}
-          y={ICON_OFFSET}
+      {hasRole && role !== null ? (
+        <use
+          className="text-foreground stroke-background hidden [paint-order:stroke] @min-[30rem]/map:block"
+          href={`#${roleIdOf(idPrefix, role)}`}
         />
-      )}
+      ) : null}
+      {/* Only shown where there is room for it. */}
       {count === 1 ? null : (
         <text
           className="fill-foreground stroke-background hidden stroke-[3] text-[12px] font-bold [paint-order:stroke] @min-[30rem]/map:block"

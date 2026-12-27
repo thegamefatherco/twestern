@@ -135,7 +135,7 @@ export const ToolShell = ({ mode }: { mode: ShellMode }) => {
 
   return (
     <GameServerProvider mode={mode}>
-      <header className="bg-background/95 border-border sticky top-0 z-30 flex items-center gap-2 border-b px-2 py-1.5 backdrop-blur">
+      <header className="bg-background/95 border-border sticky top-0 z-30 flex h-(--tool-header-height) items-center gap-2 border-b px-2 backdrop-blur">
         <ToolMenu onSelect={setToolId} tool={tool} />
         {mode === "panel" ? <OpenInTabButton tool={tool} /> : null}
       </header>

@@ -23,7 +23,7 @@ import {
   getIsNumberRangeColumn,
 } from "@western/ui/lib/data-table-utils";
 import { cn } from "cn";
-import { X } from "lucide-react";
+import { ListFilter, X } from "lucide-react";
 import * as React from "react";
 
 const BOOLEAN_OPTIONS = [
@@ -48,6 +48,15 @@ export function DataTableToolbar<TData extends RowData>({
   const columns = React.useMemo(
     () => table.getAllLeafColumns().filter((column) => column.getCanFilter()),
     [table]
+  );
+
+  // Not in Dice UI: the filters most people don't need, out of the way until asked for.
+  const [hasMoreFilters, setHasMoreFilters] = React.useState(false);
+  const primaryColumns = columns.filter(
+    (column) => !column.columnDef.meta?.isSecondary
+  );
+  const secondaryColumns = columns.filter(
+    (column) => column.columnDef.meta?.isSecondary
   );
 
   function onReset() {
@@ -84,9 +93,35 @@ export function DataTableToolbar<TData extends RowData>({
             )}
           </Subscribe>
         ) : null}
-        {columns.map((column) => (
+        {primaryColumns.map((column) => (
           <DataTableToolbarFilter key={column.id} column={column} />
         ))}
+        {secondaryColumns.length > 0 ? (
+          <table.Subscribe
+            selector={(state) =>
+              state.columnFilters.filter(({ id }) =>
+                secondaryColumns.some((column) => column.id === id)
+              ).length
+            }
+          >
+            {(activeCount) => (
+              <Button
+                aria-expanded={hasMoreFilters}
+                variant="outline"
+                onClick={() => setHasMoreFilters(!hasMoreFilters)}
+              >
+                <ListFilter />
+                {hasMoreFilters ? "Fewer filters" : "More filters"}
+                {activeCount > 0 ? ` (${activeCount})` : null}
+              </Button>
+            )}
+          </table.Subscribe>
+        ) : null}
+        {hasMoreFilters
+          ? secondaryColumns.map((column) => (
+              <DataTableToolbarFilter key={column.id} column={column} />
+            ))
+          : null}
         <table.Subscribe
           selector={(state) =>
             state.columnFilters.length > 0 || Boolean(state.globalFilter)

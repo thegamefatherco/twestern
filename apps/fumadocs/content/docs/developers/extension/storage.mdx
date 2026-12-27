@@ -15,6 +15,7 @@ The extension keeps its data in `browser.storage.local`, through [WXT storage](h
 | `local:item-finder` | What the user looks for in the Items tool | `Record<host, FinderChoices>` | Items tool |
 | `session:item-catalogs` | The items and sets of the last two markets, over 2 MB each | `Record<market, StoredCatalog>` | Background |
 | `local:fort-map-options` | What the user shows on the fort's map | `FortMapOptions` | Fort battle tool |
+| `local:fort-battle-layout` | Whether the user sees the map, the table or both, and how wide the map is | `FortBattleLayout` | Fort battle tool |
 | `session:fort-battles` | The open fort battle windows, what each shows, the fort's grid, and the latest round of a battle or the log of a past one | `Record<host, FortBattlesState>` | Background |
 | `local:alerts` | The user's alerts | `Record<host, AlertRule[]>` | Alerts tool |
 | `local:alert-state` | Which alerts were already sent, and the last level | `Record<host, AlertState>` | Background |

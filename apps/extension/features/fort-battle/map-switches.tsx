@@ -1,9 +1,10 @@
 import { Checkbox } from "@western/ui/components/checkbox";
 import { Label } from "@western/ui/components/label";
+import { cn } from "@western/ui/lib/utils";
 
 import { createQueuedUpdater } from "@/core/queued-update";
 
-import { fortMapOptionsItem } from "./storage.ts";
+import { fortMapOptionsItem, isOnMap } from "./storage.ts";
 import type { FortMapOptions } from "./storage.ts";
 
 const TEXTS: Readonly<
@@ -14,6 +15,10 @@ const TEXTS: Readonly<
   hasMoves: {
     label: "Moves",
     title: "Arrows from where players were a round earlier",
+  },
+  hasRoles: {
+    label: "Roles",
+    title: "Who stands out as a tank or a damage dealer",
   },
 };
 
@@ -35,9 +40,17 @@ export const MapSwitches = ({
   <fieldset className="flex flex-wrap gap-x-4 gap-y-1">
     <legend className="sr-only">Shown on the map</legend>
     {shown.map((option) => (
-      <Label className="gap-1.5" key={option} title={TEXTS[option].title}>
+      <Label
+        className={cn(
+          "gap-1.5",
+          // A narrow map has no room for them.
+          option === "hasRoles" && "hidden @min-[30rem]/map:flex"
+        )}
+        key={option}
+        title={TEXTS[option].title}
+      >
         <Checkbox
-          checked={options?.[option] ?? false}
+          checked={isOnMap(options, option)}
           disabled={options === undefined}
           onCheckedChange={(isChecked) => {
             void updateOptions((current) => ({

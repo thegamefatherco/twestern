@@ -27,23 +27,33 @@ These aren't from shadcn/ui. Use them instead of writing the same markup again:
 | `components/gauge` | `Gauge` | A labeled bar with a value and its maximum, such as health |
 | `components/fact` | `Fact` | A labeled value, in a `<dl>` |
 | `components/empty-state` | `EmptyState` | What is missing, and what to do about it |
+| `components/virtual-list` | `VirtualList` | A long list that scrolls by itself, with only the items in sight in the page |
 | `lib/gauge` | `gaugeText()`, `gaugePercent()` | The same words and share, for a bar of your own |
 | `lib/text` | `formatNumber()`, `capitalize()` | Numbers and words for the user |
 
 `lib/text` and `lib/gauge` have no React or DOM, so the extension's background can use them.
 
+### Scrolling
+
+Use `ScrollArea` instead of `overflow-auto`, so that all scrollbars look the same. Our copy has three props that shadcn/ui doesn't: `orientation="both"` adds a horizontal scrollbar, and `viewportRef` and `viewportProps` reach the part that scrolls. It also works with only a `max-height`.
+
+`VirtualList` and `DataTable` with `estimatedRowHeight` are built on TanStack Virtual. Both need a limited height: without one, every item is in sight, and so in the page.
+
 ### Data table
 
 `components/data-table`, `hooks/use-data-table.ts` and `lib/data-table-*.ts` are a copy of the [Dice UI data table](https://diceui.com/docs/components/base/data-table), which builds on TanStack Table. The fort battle tool shows how to use it.
 
-Our copy differs from the original in four ways:
+Our copy differs from the original in seven ways:
 
 - `DataTable` has a `hasPagination` prop, to show all rows without page controls.
 - The toolbar has no date filter, which would add a date picker to every tool with a table. `DataTableDateFilter` is still there for a table that needs it.
+- `DataTable` has an `estimatedRowHeight` prop, to only have the rows in sight in the page, and `scrollToRowId`, to bring one into sight.
+- Tables and the lists of filters scroll in a `ScrollArea`.
+- The toolbar puts the filters of columns with `isSecondary` behind **More filters**.
 - Two warnings for developers are gone, because they read `process.env`.
 - Files that break our lint rules turn those off in their first line.
 
-To update it, run `npx shadcn@latest add @diceui/data-table --overwrite` in `packages/ui`. That also replaces our own `button`, `input`, `table` and other components: restore those with git, then make the four changes again.
+To update it, run `npx shadcn@latest add @diceui/data-table --overwrite` in `packages/ui`. That also replaces our own `button`, `input`, `table` and other components: restore those with git, then make the seven changes again.
 
 Colors and other design tokens are in `packages/ui/src/styles/globals.css`.
 

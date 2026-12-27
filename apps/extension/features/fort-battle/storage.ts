@@ -17,10 +17,38 @@ export interface FortMapOptions {
   hasLabels: boolean;
   /** The arrows that show who moved in the round. */
   hasMoves: boolean;
+  /** Who stands out as a tank or a damage dealer. Newer than the others, so it can be missing. */
+  hasRoles?: boolean;
 }
 
 /** The same for all worlds. Only the panel writes it. */
 export const fortMapOptionsItem = storage.defineItem<FortMapOptions>(
   "local:fort-map-options",
   { fallback: { hasGrid: true, hasLabels: true, hasMoves: true } }
+);
+
+/** Whether to show a part of the map. Nothing until the choices have loaded; new parts are on. */
+export const isOnMap = (
+  options: FortMapOptions | undefined,
+  option: keyof FortMapOptions
+): boolean => options !== undefined && (options[option] ?? true);
+
+/** What there is room for on a big screen. */
+export const LAYOUT_VIEWS = ["map", "both", "table"] as const;
+
+export type LayoutView = (typeof LAYOUT_VIEWS)[number];
+
+/** How the map shares the room with what is next to it. */
+export interface FortBattleLayout {
+  /** The map's part of the width in the "map" view, in percent. Newer than the other. */
+  mapOnlyShare?: number;
+  /** The same in the "both" view, where the table needs more room. */
+  mapShare: number;
+  view: LayoutView;
+}
+
+/** The same for all worlds. Only the panel writes it. */
+export const fortBattleLayoutItem = storage.defineItem<FortBattleLayout>(
+  "local:fort-battle-layout",
+  { fallback: { mapShare: 40, view: "both" } }
 );

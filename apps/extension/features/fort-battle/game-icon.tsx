@@ -12,7 +12,7 @@ import soldierUrl from "./icons/soldier.png";
 import workerUrl from "./icons/worker.png";
 
 /** By the game's key; the game has no other classes. */
-export const CLASS_ICON_URLS: Readonly<Record<string, string>> = {
+const CLASS_ICON_URLS: Readonly<Record<string, string>> = {
   adventurer: adventurerUrl,
   duelist: duelistUrl,
   greenhorn: greenhornUrl,

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 
 import { battleAt, movesAt } from "./replay.ts";
 import type { BattleReplay, BattleRound, Move } from "./replay.ts";
+import { NO_SCORES, fightersOf, scoresOf } from "./roles.ts";
+import type { ScoredPlayer } from "./roles.ts";
 import { nearestIndex } from "./timeline.ts";
 
 /** How long each round is shown while playing. */
@@ -10,10 +12,14 @@ const ROUND_MS = 1000;
 /** Which recorded round is shown. */
 export interface ReplayPosition {
   battle: BattleRound;
+  /** The round's place in the recording. */
+  index: number;
   isFirst: boolean;
   isLatest: boolean;
   isPlaying: boolean;
   moves: readonly Move[];
+  /** Those of the round. Their scores are about all recorded rounds, and the same in each. */
+  players: readonly ScoredPlayer[];
   /** Shows the closest recorded round and stops there. The latest one goes on to each new round. */
   showRound: (round: number) => void;
   /** Goes to the recorded round before or after. */
@@ -59,12 +65,24 @@ export const useReplay = (
   const battle = useMemo(() => battleAt(replay, index), [index, replay]);
   const moves = useMemo(() => movesAt(replay, index), [index, replay]);
 
+  const scores = useMemo(() => scoresOf(fightersOf(replay)), [replay]);
+  const players = useMemo(
+    () =>
+      battle.players.map((player) => ({
+        ...player,
+        ...(scores.get(player.id) ?? NO_SCORES),
+      })),
+    [battle, scores]
+  );
+
   return {
     battle,
+    index,
     isFirst: index === 0,
     isLatest: index === lastIndex,
     isPlaying,
     moves,
+    players,
     showRound: (round) => {
       setIsPlaying(false);
       goTo(nearestIndex(replay, round));

@@ -4,12 +4,16 @@ import type { FortMap } from "./battle.ts";
 import {
   cellOfPlayer,
   gridLines,
+  innerBorders,
   moveArrows,
   occupiedCells,
   sectorBorders,
   sectorLabels,
   sectorNameAt,
+  sectorOwners,
+  shotLine,
   stepFrom,
+  trailPath,
 } from "./map-layout.ts";
 import { LIVE_PLAYER } from "./sample.ts";
 
@@ -129,4 +133,74 @@ test("knows the sector of a cell", () => {
   expect(sectorNameAt(MAP, 5)).toBe("N1");
   expect(sectorNameAt(MAP, 6)).toBeUndefined();
   expect(sectorNameAt(MAP, null)).toBeUndefined();
+});
+
+test("a sector belongs to whoever stands in it, and is neutral once it is empty", () => {
+  const player = { ...LIVE_PLAYER, cell: 0, side: "defense" as const };
+  expect([...sectorOwners(MAP, [player])]).toEqual([["t", "defense"]]);
+  expect(sectorOwners(MAP, [{ ...player, health: 0 }]).size).toBe(0);
+  expect(sectorOwners(MAP, [{ ...player, cell: null }]).size).toBe(0);
+  expect([
+    ...sectorOwners(MAP, [player, { ...player, cell: 4, side: "attack" }]),
+  ]).toEqual([
+    ["t", "defense"],
+    ["f", "attack"],
+  ]);
+});
+
+const BORDER = { cellSize: 10, thickness: 2 };
+
+test("draws a border inside a sector, also at the edge of the grid", () => {
+  expect(innerBorders(MAP, new Set(["t"]), BORDER)).toBe(
+    [
+      // The left cell: above, below and left of it.
+      "M0 0h10v2h-10z",
+      "M0 8h10v2h-10z",
+      "M0 0h2v10h-2z",
+      // The right cell: above, right of and below it.
+      "M10 0h10v2h-10z",
+      "M18 0h2v10h-2z",
+      "M10 8h10v2h-10z",
+    ].join("")
+  );
+  expect(innerBorders(MAP, new Set(), BORDER)).toBe("");
+});
+
+test("fills the corner where a border turns around another sector", () => {
+  // The last cell touches the tower only at its corner.
+  expect(innerBorders(MAP, new Set(["f"]), BORDER)).toContain("M20 10h2v2h-2z");
+});
+
+test("a shot goes from edge to edge of the markers", () => {
+  const shooter = { cell: 0, markerSize: 6, side: "attack" as const };
+  const target = { cell: 2, markerSize: 6, side: "defense" as const };
+  expect(shotLine(MAP, shooter, target, 10)).toEqual({
+    end: { x: 22, y: 5 },
+    middle: { x: 15, y: 5 },
+    start: { x: 8, y: 5 },
+  });
+  const inCell = { x: 5, y: 5 };
+  expect(shotLine(MAP, shooter, { ...target, cell: 0 }, 10)).toEqual({
+    end: inCell,
+    middle: inCell,
+    start: inCell,
+  });
+});
+
+test("large markers next to each other leave only a point between them", () => {
+  const point = { x: 10, y: 5 };
+  expect(
+    shotLine(
+      MAP,
+      { cell: 0, markerSize: 12, side: "attack" },
+      { cell: 1, markerSize: 12, side: "defense" },
+      10
+    )
+  ).toEqual({ end: point, middle: point, start: point });
+});
+
+test("draws a trail for each run of cells, but not for a single one", () => {
+  expect(trailPath(MAP, [[0, 1, 4], [5], [3, 4]], 10)).toBe(
+    "M5 5L15 5L15 15M5 15L15 15"
+  );
 });

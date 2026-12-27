@@ -1,24 +1,69 @@
+import { capitalize } from "@western/ui/lib/text";
+import { cn } from "@western/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { SIDE_NAMES, WarningSign } from "./battle-parts.tsx";
-import { SIDE_COLUMN } from "./fighter-columns.tsx";
 import { ClassIcon } from "./game-icon.tsx";
 import type { MapPlayer } from "./map-layout.ts";
-import { showValue } from "./player-table.tsx";
-import type { PlayerColumn } from "./player-table.tsx";
+import { SIDE_CLASSES } from "./map-marker.tsx";
+import { RoleLabel } from "./role-icon.tsx";
 import type { PlayerWarning } from "./summary.ts";
+import { DETAIL_GROUPS, showExactValue } from "./table-columns.tsx";
+import type { DetailGroup, PlayerColumn } from "./table-columns.tsx";
+
+const GROUP_NAMES: Readonly<Record<DetailGroup, string>> = {
+  damage: "Damage",
+  health: "Health",
+  player: "Player",
+  role: "Role",
+  shots: "Shots",
+};
+
+/** Values that belong together, on one line. */
+const DetailLine = <T extends MapPlayer>({
+  columns,
+  group,
+  player,
+}: {
+  columns: readonly PlayerColumn<T>[];
+  group: DetailGroup;
+  player: T;
+}) => (
+  <div className="flex gap-2">
+    <p className="w-14 shrink-0 font-medium">{GROUP_NAMES[group]}</p>
+    <dl className="flex min-w-0 flex-wrap gap-x-4">
+      {columns.map(({ detail, icon, id, label, render, value }) => (
+        <div className="flex min-w-0 items-center gap-1" key={id}>
+          <dt
+            className={cn(
+              "text-muted-foreground flex shrink-0 items-center gap-1 [&_img]:size-3.5 [&_svg]:size-3.5 [&_svg]:shrink-0",
+              // Such as "Health" in the line with the same name.
+              label === GROUP_NAMES[group] && "sr-only"
+            )}
+          >
+            {icon}
+            {label}
+          </dt>
+          <dd className="truncate font-medium tabular-nums">
+            {(detail ?? render)?.(player) ?? showExactValue(value(player))}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+);
 
 /** One player with everything the table has about them, at a glance. */
 export const PlayerDetails = <T extends MapPlayer>({
-  children,
+  action,
   columns,
   isOwn,
   player,
   sector,
   warnings,
 }: {
-  /** Goes below what the table has. */
-  children?: ReactNode;
+  /** Goes at the end of the first line. */
+  action?: ReactNode;
   /** The table's own, so that the two always tell the same. */
   columns: readonly PlayerColumn<T>[];
   isOwn: boolean;
@@ -26,44 +71,45 @@ export const PlayerDetails = <T extends MapPlayer>({
   sector: string | undefined;
   warnings: readonly PlayerWarning[];
 }) => {
-  const place = [
+  const about = [
+    capitalize(player.characterClass),
     SIDE_NAMES[player.side],
     ...(sector === undefined ? [] : [sector]),
     // The game stops telling once someone passed out.
     ...(player.isOnline === false && player.health > 0 ? ["Offline"] : []),
   ];
   return (
-    <div className="flex flex-col gap-1.5">
-      <p className="flex min-w-0 items-center gap-1">
-        <ClassIcon characterClass={player.characterClass} isDecorative />
-        <span className="truncate font-medium" title={player.name}>
-          {player.name}
-          {isOwn ? " (you)" : null}
-        </span>
-        <WarningSign warnings={warnings} />
-        <span className="text-muted-foreground shrink-0">
-          {place.join(" · ")}
-        </span>
-      </p>
-      <dl className="grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-x-3 gap-y-3">
-        {columns
-          // The side is in the line above.
-          .filter(({ id }) => id !== SIDE_COLUMN.id)
-          .map(({ detail, icon, id, label, render, value }) => (
-            <div className="min-w-0" key={id}>
-              <dt className="text-muted-foreground flex items-center gap-1 [&_img]:size-3.5 [&_svg]:size-3.5 [&_svg]:shrink-0">
-                {icon}
-                <span className="truncate" title={label}>
-                  {label}
-                </span>
-              </dt>
-              <dd className="truncate font-medium tabular-nums">
-                {(detail ?? render)?.(player) ?? showValue(value(player))}
-              </dd>
-            </div>
-          ))}
-      </dl>
-      <div className="divide-muted-foreground divide-y-2 py-2">{children}</div>
+    <div className="flex flex-col gap-1">
+      <div className="flex items-start gap-2">
+        {/* In a narrow panel, the name keeps the first line to itself. */}
+        <div className="flex min-h-6 min-w-0 flex-1 flex-wrap items-center gap-x-1.5">
+          <span className="flex min-w-0 items-center gap-1">
+            <ClassIcon characterClass={player.characterClass} isDecorative />
+            <span
+              className={cn("truncate font-medium", SIDE_CLASSES[player.side])}
+              title={player.name}
+            >
+              {player.name}
+              {isOwn ? " (you)" : null}
+            </span>
+            <WarningSign warnings={warnings} />
+          </span>
+          <span className="text-muted-foreground">{about.join(" · ")}</span>
+          {player.role ? <RoleLabel role={player.role} /> : null}
+        </div>
+        {action}
+      </div>
+      {DETAIL_GROUPS.map((group) => {
+        const inGroup = columns.filter((column) => column.group === group);
+        return inGroup.length === 0 ? null : (
+          <DetailLine
+            columns={inGroup}
+            group={group}
+            key={group}
+            player={player}
+          />
+        );
+      })}
     </div>
   );
 };

@@ -176,7 +176,8 @@ export const FortBattleTool = () => {
   return (
     // The layout follows the room there is, in the side panel and in a tab.
     <div className="@container/battle p-3">
-      <div className="flex flex-col gap-4">
+      {/* With the map and its side next to each other, all of it fits the window: no scrolling to see the rest. */}
+      <div className="flex flex-col gap-4 has-data-[layout=wide]:h-[calc(100dvh-var(--tool-header-height)-1.5rem)]">
         <ReplayActions
           battle={battle}
           onAdd={isUnsaved ? undefined : add}

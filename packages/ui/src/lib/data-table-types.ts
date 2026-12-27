@@ -33,6 +33,8 @@ export interface DataTableColumnMeta extends ColumnNumberOptions {
   variant?: FilterVariant;
   options?: ColumnSelectOption[];
   multiple?: boolean;
+  /** Not in Dice UI: puts the filter behind the toolbar's "More filters". */
+  isSecondary?: boolean;
 }
 
 export interface DataTableColumnConfig {

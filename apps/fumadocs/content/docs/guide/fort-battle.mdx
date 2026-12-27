@@ -62,11 +62,11 @@ When a battle ends while you watch, or when you open a past battle at the fort's
 
 The map is there too, with a [replay](#replay) of the whole battle. The game keeps a log of every battle, so this also works for battles you weren't in. See [Past battles](#past-battles).
 
-The table doesn't show anyone's class, last hit or biggest hit. Point at a player on the map to see them for the round it shows.
+The results don't have anyone's last hit or biggest hit. Point at a player on the map to see them for the round it shows. The table has the class and level only when there is a replay.
 
 ## The map
 
-The map is the fort's grid, with an outline and the game's own short name for each sector, such as **N1**. It is above the table, or next to it when there is room.
+The map is the fort's grid, with an outline and the game's own short name for each sector, such as **N1**. On a big screen, everything about it is [next to it](#share-the-room). In a narrow panel, that is below it.
 
 Above the map, choose what it shows. Western remembers your choice.
 
@@ -75,6 +75,7 @@ Above the map, choose what it shows. Western remembers your choice.
 | **Labels** | The names of the sectors. |
 | **Grid** | Lines around every cell. |
 | **Moves** | An arrow for each player who moved in the round, from the cell they left to their marker. Only once the battle has started. |
+| **Roles** | Who stands out as a [tank or a damage dealer](#tanks-and-damage-dealers). Only once the battle has started. |
 
 The outlines of the sectors are always there.
 
@@ -84,39 +85,98 @@ The outlines of the sectors are always there.
 | **Blue circle** | A defender. |
 | **How full it is** | The player's health. |
 | **Outline** | You. |
-| **Icon** | The class, with the game's own icons. The list below the map names them. |
 | **Number** | How many players picked the same cell. This only happens before the battle. |
 
-A narrow side panel has no room for icons and numbers. Make it wider, or click **Open in tab**, to see them.
+A narrow side panel has no room for numbers and roles. Make it wider, or click **Open in tab**, to see them.
 
-Point at a player to see their details below the map: their sector, everything the table has about them, and [what happened to them in the round](#what-happened-in-a-round). Their marker grows, the arrow of their move stands out, and their row in the table lights up. Click to keep them there: the map then follows them from round to round, until they pass out. Click an empty cell to let go.
+Point at a player to see their details: their class and sector, everything the table has about them, and [what happened to them in the round](#what-happened-in-a-round). Values that belong together are on one line, with all their digits. The player's marker grows, the arrow of their move stands out, and their row in the table lights up.
 
-It works the other way around too: point at a row in the table, and that player's marker grows while the others fade. Players who passed out aren't on the map, but you see their details all the same.
+Click to keep them there: the map then follows them from round to round. Click an empty cell to let go.
+
+It works the other way around too: point at a row in the table, and that player's marker grows while the others fade. Click the row to keep them, and again to let go. Players who passed out aren't on the map, but you see their details all the same.
 
 With the keyboard, press Tab until the map is selected, then use the arrow keys to go from player to player.
 
+### Who holds a sector
+
+A sector belongs to the side that has at least one player in it. The other side can't move there until it is empty again, because everyone in it moved away or passed out. An empty sector is neutral: either side can enter it.
+
+Once the battle has started, point at any player or sector to see this on the map:
+
+| Border inside the sector | Meaning                                       |
+| ------------------------ | --------------------------------------------- |
+| **Red**                  | The attackers hold it. Defenders can't enter. |
+| **Blue**                 | The defenders hold it. Attackers can't enter. |
+| **None**                 | It is neutral.                                |
+
+The sector you point at has the strongest border. All of it is as of the end of the round you see.
+
 ### What happened in a round
 
-Once the battle has started, the box below the map lists what happened in the round, in order. The game goes from player to player, and each one shoots before they move.
+Once the battle has started, the box with the details lists what happened in the round. The game goes from player to player, and each one shoots before they move. Attackers' names are red, defenders' are blue.
 
-- **With nobody selected**, it lists what everyone did, such as **Ada hit Bo for 527.**
-- **With a player selected**, it lists only what they did and who shot at them, such as **Hit by Bo for 80.**
+- **With nobody selected**, a table has what everyone did. **#** is the order in which it happened, and the table starts sorted by it. Click a heading to sort by something else. Search for a name to find a player both as the one who shoots and as the target, or filter by action, damage and side.
+- **With a player selected**, it lists only what they did and who shot at them, in order.
 
-Point at a line to find it on the map: the player who moved, or both the shooter and the target, stand out while the others fade. A player who passed out in the round shows up as an empty marker where they fell.
+Point at a line to find it on the map. The players in it stand out while the others fade, and a shot is drawn from the shooter to the target:
+
+| Line                             | Meaning                            |
+| -------------------------------- | ---------------------------------- |
+| **Solid, ends in a dot**         | A hit, with its damage.            |
+| **Solid, ends in a crossed dot** | A hit that knocked the target out. |
+| **Dashed, ends in a cross**      | A miss.                            |
+
+The line goes to where both players are after the round. A player who passed out in the round shows up as an empty marker where they fell.
 
 In rounds without shots, such as a pale one in the [replay](#replay), the list only has the moves that are known.
 
 Players move on the map as soon as a round ends, a little before the game has finished showing it.
 
+### Track a player
+
+To follow one player through the whole battle, click them on the map or in the table, then click **Track** in their details.
+
+- **The map** shows the way they went until this round, with a dot on each cell they stopped at. It also shows all their shots in the round and the shots at them. Everyone else fades.
+- **The list** has everything that happened to them in all recorded rounds. Click a line to go to its round.
+
+You can still point at others. Click another player to track them instead. To stop, click **Stop tracking**, or the cross above the map.
+
+Where rounds are missing, the trail has a gap.
+
+## Tanks and damage dealers
+
+Once the battle has started, Western labels the players who stand out, on both sides:
+
+| Label             | Sign   | Who gets it                               |
+| ----------------- | ------ | ----------------------------------------- |
+| **Tank**          | Shield | The top third in health and damage taken. |
+| **Damage dealer** | Flame  | The top third in damage dealt.            |
+| **All-rounder**   | Star   | Whoever is both.                          |
+
+You see the sign on the map, next to the name in the table, and with its name in a player's details.
+
+Each player also has two scores from 0 to 100, in their details:
+
+- **Damage score** is their place among everyone in the battle by damage dealt. 75 is better than three quarters of the players.
+- **Tank score** is the average of two such places: by maximum health, and by damage taken. Much health isn't enough: whoever wasn't shot at is no tank.
+
+About 67 earns the label.
+
+The scores are about the whole battle, as far as it is recorded, so they are the same in every round of a replay. During a battle they change with each new round, and say little in the first few.
+
+The damage taken is the health a player lost. If you opened the battle late, Western takes it that everyone began with full health.
+
+Resistance doesn't count. The game hides it for the other side, and the log of a past battle doesn't have it. A player with much resistance loses less health, so their tank score can be too low.
+
 ## Replay
 
-Western records each round of a battle while its window is open in the game. Use the controls below the map to go through them:
+Western records each round of a battle while its window is open in the game. Use the controls next to the map, or below it in a narrow panel, to go through them:
 
 - **Move the slider**, or click the arrows, to see another round.
 - **Click play** to see one round after another. From the last round, it starts at the beginning.
 - **Back to live** returns to the latest round while the battle goes on. Until you click it, new rounds don't change what you see.
 
-During the battle, everything in the tool is about the round you picked, except the time until the next one. After the battle, the replay is next to the results: the map and the details are about the round, and the table is about the whole battle.
+During the battle, everything in the tool is about the round you picked, except the time until the next one. After the battle, the replay is next to the results: the map, the details and the actions are about the round, and the table of players is about the whole battle.
 
 ### If you load the game again
 
@@ -170,11 +230,23 @@ If the battle isn't under **Saved battles**, click **Open files** and pick the f
 
 They stay until you delete them with the bin next to them. A full battle takes less than 1 MB. Past battles from the cemetery are only in the list if you recorded them or clicked **Save**.
 
+## Share the room
+
+On a big screen, the map is on the left and everything about it on the right. Both fit the window: the map shrinks until all of it is in view, and long lists scroll by themselves. Pick what you see above the map:
+
+| Choice | On the right |
+| --- | --- |
+| **Map** | The rounds, then what happened in the round or the details of a player. |
+| **Both** | The rounds, then two tabs: **Actions** has the same as above, and **Players** the table. Before the battle, the first one is called **Details**. |
+| **Table** | Only the table, without the map. |
+
+In **Both**, click a player on the map to open their details. If you click them in the table, it stays open, so that you can go on to the next one.
+
+Drag the line next to the map to change the widths. With the keyboard, press Tab until the line is selected, then use the arrow keys. Drag it all the way to the left to hide the map. Western remembers your choice, and one width for **Map** and one for **Both**.
+
 ## The table
 
 Each row has the color of its side: red for attackers, blue for defenders. Before the name are the game's own icons for the side and the class. After it can be a warning sign, or a crossed-out signal for a player who is offline.
-
-Many headings are only an icon, to save room. Point at one for its name.
 
 Big numbers are short: **1.24k** is about 1,240, and **1.2M** about 1,200,000. Point at one to see all of it.
 
@@ -182,10 +254,13 @@ Big numbers are short: **1.24k** is about 1,240, and **1.2M** about 1,200,000. P
 
 - **Search by name** shows only the players whose name has what you type.
 - **Side** shows only the attackers or only the defenders. It isn't there before the battle.
-- **Class** shows only the classes you pick. It isn't there for past battles.
-- **Sort:** click a column's heading and pick **Asc** or **Desc**.
+- **Class** shows only the classes you pick. After a battle, it needs a replay.
+- **Role** shows only [tanks, damage dealers or all-rounders](#tanks-and-damage-dealers). It isn't there before the battle.
+- **Status** shows only players who are standing, offline or passed out. Before the battle, there is **Place** instead.
+- **More filters** has the rest, such as sector, town, and the lowest and highest health, level, damage or hit rate. The number on it says how many are in use.
+- **Sort:** click a column's heading and pick **Asc** or **Desc**. **Sort by** above the table also has what isn't a column, such as the class, the side, the role and its scores.
 - **Hide a column:** click its heading and pick **Hide**, or use **View** above the table to choose all columns.
 
-Your choices stay while new rounds come in, and reset when you leave the tool.
+Your choices stay while new rounds come in, and reset when you leave the tool, or when the window gets too narrow for the map and the table next to each other.
 
 In a narrow panel, scroll the table sideways; the names stay in place. Click **Open in tab** for more room.

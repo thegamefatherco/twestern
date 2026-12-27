@@ -1,12 +1,13 @@
 import { DropIcon } from "@phosphor-icons/react/Drop";
 import { WifiHighIcon } from "@phosphor-icons/react/WifiHigh";
 import { WindIcon } from "@phosphor-icons/react/Wind";
+import { useMemo } from "react";
+import type { ReactNode } from "react";
 
+import { TableSection } from "./battle-layout.tsx";
 import {
-  MapAndTable,
   PlayerHealth,
   SIDE_NAMES,
-  Section,
   ShortNumber,
   SideBox,
   SideBoxes,
@@ -20,20 +21,28 @@ import type {
   ResultPlayer,
 } from "./battle.ts";
 import {
+  CLASS_COLUMN,
   DAMAGE_DEALT_COLUMN,
   HEALTH_ICON,
+  LEVEL_COLUMN,
+  ROLE_COLUMNS,
   SHOT_COLUMNS,
   SIDE_COLUMN,
-  TOWN_COLUMN,
+  statusColumn,
+  townColumn,
 } from "./fighter-columns.tsx";
 import { PlayerTable } from "./player-table.tsx";
-import type { PlayerColumn } from "./player-table.tsx";
 import { ReplayMap } from "./replay-map.tsx";
 import type { BattleReplay } from "./replay.ts";
+import { NO_SCORES, fightersOf, scoresOf } from "./roles.ts";
+import type { PlayerScores } from "./roles.ts";
 import { sumOf } from "./summary.ts";
+import { RANGE_FILTER } from "./table-columns.tsx";
+import type { PlayerColumn } from "./table-columns.tsx";
 import { useHighlight } from "./use-highlight.ts";
 import type { Highlight } from "./use-highlight.ts";
 import { useReplay } from "./use-replay.ts";
+import { useTowns } from "./use-towns.ts";
 
 const OUTCOME_TEXTS: Readonly<Record<BattleOutcome, string>> = {
   ATTACKER_WIPED: "The fort was held: every attacker passed out.",
@@ -42,9 +51,25 @@ const OUTCOME_TEXTS: Readonly<Record<BattleOutcome, string>> = {
   FLAGLOST: "The fort fell: the attackers captured the flag.",
 };
 
-const COLUMNS: readonly PlayerColumn<ResultPlayer>[] = [
+/** The class and the level come from the replay: the results don't have them. */
+interface ResultRow extends PlayerScores, ResultPlayer {
+  characterClass?: string;
+  level?: number;
+}
+
+const isOut = ({ endHealth }: ResultPlayer): boolean => endHealth === 0;
+
+const resultColumns = (
+  hasReplay: boolean,
+  towns: readonly string[]
+): PlayerColumn<ResultRow>[] => [
   SIDE_COLUMN,
+  ...(hasReplay ? [CLASS_COLUMN] : []),
+  statusColumn(["standing", "out"], (player) =>
+    isOut(player) ? "out" : "standing"
+  ),
   {
+    filter: RANGE_FILTER,
     icon: HEALTH_ICON,
     id: "health",
     label: "Health left",
@@ -53,37 +78,40 @@ const COLUMNS: readonly PlayerColumn<ResultPlayer>[] = [
     ),
     shortLabel: "Health",
     value: ({ endHealth }) => endHealth,
-    width: 72,
+    width: 84,
   },
   DAMAGE_DEALT_COLUMN,
   {
+    filter: RANGE_FILTER,
     icon: <DropIcon weight="fill" />,
     id: "damage-taken",
     label: "Damage taken",
     shortLabel: "Taken",
     value: ({ damageTaken }) => damageTaken,
-    width: 60,
+    width: 76,
   },
   ...SHOT_COLUMNS,
   {
+    filter: RANGE_FILTER,
     icon: <WindIcon weight="bold" />,
     id: "dodges",
     label: "Dodges",
     value: ({ dodges }) => dodges,
-    width: 50,
+    width: 82,
   },
   {
+    filter: RANGE_FILTER,
     icon: <WifiHighIcon weight="bold" />,
     id: "online",
     label: "Rounds online",
     shortLabel: "Online",
     value: ({ roundsOnline }) => roundsOnline,
-    width: 54,
+    width: 78,
   },
-  TOWN_COLUMN,
+  ...ROLE_COLUMNS,
+  ...(hasReplay ? [LEVEL_COLUMN] : []),
+  townColumn(towns),
 ];
-
-const isOut = ({ endHealth }: ResultPlayer): boolean => endHealth === 0;
 
 const ResultSide = ({
   players,
@@ -106,30 +134,127 @@ const ResultSide = ({
   </SideBox>
 );
 
-/** The recorded rounds of a battle that is over. */
-const ResultsMap = ({
+const Results = ({
   highlight,
+  replay,
+  results,
+  showTable,
+}: {
+  highlight: Highlight;
+  replay: BattleReplay | null;
+  results: BattleResults;
+  /** Puts the table next to the map, or by itself without one. */
+  showTable: (table: ReactNode) => ReactNode;
+}) => {
+  const { pickedId, setRowId, tableIds, togglePicked } = highlight;
+  const { players } = results;
+  const towns = useTowns(players);
+  const hasReplay = replay !== null;
+  const columns = useMemo(
+    () => resultColumns(hasReplay, towns),
+    [hasReplay, towns]
+  );
+  const rows = useMemo((): ResultRow[] => {
+    const fighters = new Map(
+      replay?.fighters.map((entry) => [entry.id, entry])
+    );
+    // The replay, when there is one: then the map has the same labels.
+    const scores = scoresOf(
+      replay === null
+        ? players.map(({ damageDealt, damageTaken, id, startHealth }) => ({
+            damageDealt,
+            damageTaken,
+            id,
+            maxHealth: startHealth,
+          }))
+        : fightersOf(replay)
+    );
+    return players.map((player) => {
+      const fighter = fighters.get(player.id);
+      return {
+        ...player,
+        ...(scores.get(player.id) ?? NO_SCORES),
+        characterClass: fighter?.characterClass,
+        level: fighter?.level,
+      };
+    });
+  }, [players, replay]);
+  return (
+    <>
+      {results.outcome === null ? null : (
+        <p className="text-sm font-medium">{OUTCOME_TEXTS[results.outcome]}</p>
+      )}
+      <SideBoxes>
+        {playersBySide(players).map(({ players: ofSide, side }) => (
+          <ResultSide key={side} players={ofSide} side={side} />
+        ))}
+      </SideBoxes>
+      {showTable(
+        <PlayerTable
+          columns={columns}
+          highlightedIds={tableIds}
+          isFaded={isOut}
+          label="Players on both sides"
+          onPick={togglePicked}
+          onPoint={setRowId}
+          pickedId={pickedId}
+          players={rows}
+          sortedBy={DAMAGE_DEALT_COLUMN.id}
+        />
+      )}
+    </>
+  );
+};
+
+/** The results with the recorded rounds of the battle. */
+const ResultsWithReplay = ({
   map,
   ownId,
   replay,
+  results,
 }: {
-  highlight: Highlight;
   map: FortMap;
   ownId: number | null;
   replay: BattleReplay;
+  results: BattleResults;
 }) => {
+  const highlight = useHighlight();
+  // Not inside of the map, which starts over when the layout changes.
   const position = useReplay(replay);
   return (
-    <ReplayMap
+    <Results
       highlight={highlight}
-      isLive={false}
-      map={map}
-      ownId={ownId}
-      position={position}
       replay={replay}
+      results={results}
+      showTable={(table) => (
+        <ReplayMap
+          highlight={highlight}
+          isLive={false}
+          map={map}
+          ownId={ownId}
+          position={position}
+          replay={replay}
+          table={table}
+        />
+      )}
     />
   );
 };
+
+const ResultsOnly = ({
+  replay,
+  results,
+}: {
+  replay: BattleReplay | null;
+  results: BattleResults;
+}) => (
+  <Results
+    highlight={useHighlight()}
+    replay={replay}
+    results={results}
+    showTable={(table) => <TableSection>{table}</TableSection>}
+  />
+);
 
 /**
  * A battle that is over. The map needs its rounds, from a recording or the game's log: without
@@ -145,45 +270,14 @@ export const ResultsView = ({
   ownId: number | null;
   replay: BattleReplay | null;
   results: BattleResults;
-}) => {
-  const highlight = useHighlight();
-  const { pickedId, setRowId, tableIds } = highlight;
-  return (
-    <>
-      {results.outcome === null ? null : (
-        <p className="text-sm font-medium">{OUTCOME_TEXTS[results.outcome]}</p>
-      )}
-      <SideBoxes>
-        {playersBySide(results.players).map(({ players, side }) => (
-          <ResultSide key={side} players={players} side={side} />
-        ))}
-      </SideBoxes>
-      <MapAndTable
-        map={
-          map === null || replay === null ? null : (
-            <ResultsMap
-              highlight={highlight}
-              map={map}
-              ownId={ownId}
-              replay={replay}
-            />
-          )
-        }
-        table={
-          <Section title="Players">
-            <PlayerTable
-              columns={COLUMNS}
-              highlightedIds={tableIds}
-              isFaded={isOut}
-              label="Players on both sides"
-              onPoint={setRowId}
-              pickedId={pickedId}
-              players={results.players}
-              sortedBy={DAMAGE_DEALT_COLUMN.id}
-            />
-          </Section>
-        }
-      />
-    </>
+}) =>
+  map === null || replay === null ? (
+    <ResultsOnly replay={replay} results={results} />
+  ) : (
+    <ResultsWithReplay
+      map={map}
+      ownId={ownId}
+      replay={replay}
+      results={results}
+    />
   );
-};

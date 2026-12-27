@@ -48,32 +48,6 @@ export const Section = ({
   </section>
 );
 
-/** The map with the table below it, or next to it when there is room for both. */
-export const MapAndTable = ({
-  map,
-  table,
-}: {
-  /** `null` without a map; the table then gets all the room. */
-  map: ReactNode;
-  table: ReactNode;
-}) => (
-  <div
-    className={cn(
-      "flex flex-col gap-4",
-      map !== null &&
-        "@min-[64rem]/battle:grid @min-[64rem]/battle:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @min-[64rem]/battle:items-start"
-    )}
-  >
-    {map === null ? null : (
-      // Below the tool's own header, which is sticky too.
-      <div className="@min-[64rem]/battle:sticky @min-[64rem]/battle:top-14">
-        {map}
-      </div>
-    )}
-    {table}
-  </div>
-);
-
 export const Facts = ({ children }: { children: ReactNode }) => (
   <dl className="flex flex-wrap gap-x-6 gap-y-2 text-xs">{children}</dl>
 );

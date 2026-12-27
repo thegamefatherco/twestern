@@ -1,17 +1,20 @@
 import { useMemo } from "react";
+import type { ReactNode } from "react";
 
 import { BATTLE_SIDES } from "./battle.ts";
 import type { FortMap } from "./battle.ts";
-import { FortMapSection } from "./fort-map.tsx";
-import { LIVE_COLUMNS } from "./live-columns.tsx";
+import { FortLayout } from "./fort-layout.tsx";
+import { LIVE_DETAILS } from "./live-columns.tsx";
 import { ReplayControls } from "./replay-controls.tsx";
 import type { BattleReplay } from "./replay.ts";
 import { actionsOf } from "./round-actions.ts";
 import { isStanding, livePlayerWarnings } from "./summary.ts";
+import { trackLog, trailOf } from "./track.ts";
+import type { PlayerTrack } from "./track.ts";
 import type { Highlight } from "./use-highlight.ts";
 import type { ReplayPosition } from "./use-replay.ts";
 
-/** The map of a battle that started, at any of its recorded rounds. */
+/** A battle that started, at any of its recorded rounds: its map, with all that is next to it. */
 export const ReplayMap = ({
   highlight,
   isLive,
@@ -19,33 +22,52 @@ export const ReplayMap = ({
   ownId,
   position,
   replay,
+  table,
 }: {
-  /** Shared with the table of the same players. */
+  /** Shared with the table. */
   highlight: Highlight;
   isLive: boolean;
   map: FortMap;
   ownId: number | null;
   position: ReplayPosition;
   replay: BattleReplay;
+  /** The players, of the round or of the whole battle. */
+  table: ReactNode;
 }) => {
-  const { battle, moves } = position;
-  const { players } = battle;
+  const { battle, index, moves, players, showRound } = position;
   const actions = useMemo(() => actionsOf(battle, moves), [battle, moves]);
   const standing = useMemo(() => players.filter(isStanding), [players]);
+  const { isTracking, pickedId } = highlight;
+  const trackedId = isTracking ? pickedId : null;
+  // Going to another round only changes the trail.
+  const log = useMemo(
+    () => (trackedId === null ? [] : trackLog(replay, trackedId)),
+    [replay, trackedId]
+  );
+  const trail = useMemo(
+    () => (trackedId === null ? [] : trailOf(replay, trackedId, index)),
+    [index, replay, trackedId]
+  );
+  const track: PlayerTrack | null =
+    trackedId === null ? null : { log, round: battle.round, showRound, trail };
   return (
-    <FortMapSection
-      actions={actions}
-      columns={LIVE_COLUMNS}
-      controls={
+    <FortLayout
+      columns={LIVE_DETAILS}
+      sides={BATTLE_SIDES}
+      source={{
+        actions,
+        everyone: players,
+        highlight,
+        map,
+        moves,
+        ownId,
+        players: standing,
+        track,
+      }}
+      table={table}
+      timeline={
         <ReplayControls isLive={isLive} position={position} replay={replay} />
       }
-      everyone={players}
-      highlight={highlight}
-      map={map}
-      moves={moves}
-      ownId={ownId}
-      players={standing}
-      sides={BATTLE_SIDES}
       warningsOf={livePlayerWarnings}
     />
   );

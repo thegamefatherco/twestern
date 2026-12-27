@@ -13,8 +13,10 @@ import type {
   RowData,
   TableState,
 } from "@tanstack/react-table";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { Button } from "@western/ui/components/button";
 import { DataTablePagination } from "@western/ui/components/data-table/data-table-pagination";
+import { ScrollArea } from "@western/ui/components/scroll-area";
 import { Skeleton } from "@western/ui/components/skeleton";
 import {
   Table,
@@ -36,10 +38,12 @@ import {
   getVisibleSelectedRows,
   setDataTableFrame,
 } from "@western/ui/lib/data-table-utils";
+import { measureShown } from "@western/ui/lib/virtual";
 import { cn } from "cn";
 import * as React from "react";
 
 const RESULT_STATUS_DELAY_MS = 500;
+const VIRTUAL_OVERSCAN = 8;
 
 type GetRowProps<TData> = (
   row: TData
@@ -54,6 +58,13 @@ interface DataTableProps<
   hasPagination?: boolean;
   /** Not in Dice UI: more props for each row, such as to color it. Keep the same function between renders. */
   getRowProps?: GetRowProps<TData>;
+  /**
+   * Not in Dice UI: about how high a row is, in pixels. With it, only the rows in sight are in the
+   * page, so the table needs a limited height.
+   */
+  estimatedRowHeight?: number;
+  /** Not in Dice UI: the row to bring into sight when it changes. Only with `estimatedRowHeight`. */
+  scrollToRowId?: string | null;
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
   stickyHeader?: boolean;
 }
@@ -63,6 +74,8 @@ export function DataTable<TData extends RowData>({
   actionBar,
   hasPagination = true,
   getRowProps,
+  estimatedRowHeight,
+  scrollToRowId = null,
   onEscapeKeyDown,
   stickyHeader = false,
   children,
@@ -72,6 +85,15 @@ export function DataTable<TData extends RowData>({
   ...props
 }: DataTableProps<TData>) {
   const dir = useDirection();
+  // State, not a ref: the rows are inside of it, and render before it is there.
+  const [frame, setFrame] = React.useState<HTMLElement | null>(null);
+  const frameRef = React.useCallback(
+    (element: HTMLElement | null) => {
+      setDataTableFrame(table, element);
+      setFrame(element);
+    },
+    [table]
+  );
   const status = table.options.status ?? "idle";
   const { onRetry } = table.options;
   const errorMessage =
@@ -131,28 +153,41 @@ export function DataTable<TData extends RowData>({
           onRetry={onRetry ? onRetryClick : undefined}
         />
       )}
-      <div
-        ref={(frame) => setDataTableFrame(table, frame)}
-        data-slot="data-table-frame"
-        tabIndex={-1}
-        className={cn(
-          "relative isolate rounded-md border outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-          stickyHeader
-            ? "min-h-0 scroll-pt-10 overflow-auto [&:has(thead>tr:nth-child(2))]:scroll-pt-20 [&:has(thead>tr:nth-child(3))]:scroll-pt-30 [&>[data-slot=table-container]]:overflow-visible"
-            : "overflow-hidden"
-        )}
-        onKeyDown={onTableKeyDown}
+      {/* A plain scrolling element in Dice UI. */}
+      <ScrollArea
+        className="min-h-0 rounded-md border"
+        orientation="both"
+        viewportProps={{
+          className: cn(
+            "relative isolate [&>[data-slot=table-container]]:overflow-visible",
+            stickyHeader &&
+              "scroll-pt-10 [&:has(thead>tr:nth-child(2))]:scroll-pt-20 [&:has(thead>tr:nth-child(3))]:scroll-pt-30"
+          ),
+          onKeyDown: onTableKeyDown,
+        }}
+        viewportRef={frameRef}
       >
         <DataTableLayout
           table={table}
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
           aria-busy={status === "loading" || status === "refreshing"}
+          aria-rowcount={
+            estimatedRowHeight === undefined
+              ? undefined
+              : table.getRowModel().rows.length + table.getHeaderGroups().length
+          }
         >
           <DataTableHeader table={table} stickyHeader={stickyHeader} />
-          <DataTableBody table={table} getRowProps={getRowProps} />
+          <DataTableBody
+            table={table}
+            estimatedRowHeight={estimatedRowHeight}
+            frame={frame}
+            getRowProps={getRowProps}
+            scrollToRowId={scrollToRowId}
+          />
         </DataTableLayout>
-      </div>
+      </ScrollArea>
       <DataTableResultStatus table={table} />
       <div role="alert" className="sr-only">
         {status === "error" ? errorMessage : null}
@@ -169,7 +204,7 @@ export function DataTable<TData extends RowData>({
 
 interface DataTableLayoutProps<TData extends RowData> extends Pick<
   React.ComponentProps<"table">,
-  "aria-label" | "aria-labelledby" | "aria-busy"
+  "aria-label" | "aria-labelledby" | "aria-busy" | "aria-rowcount"
 > {
   table: ReactTable<DataTableFeatures, TData, unknown>;
   children: React.ReactNode;
@@ -266,12 +301,18 @@ function getCellClassName(pinned: ColumnPinningPosition) {
 
 interface DataTableBodyProps<TData extends RowData> {
   table: ReactTable<DataTableFeatures, TData, unknown>;
+  estimatedRowHeight: number | undefined;
+  frame: HTMLElement | null;
   getRowProps?: GetRowProps<TData>;
+  scrollToRowId: string | null;
 }
 
 function DataTableBody<TData extends RowData>({
   table,
+  estimatedRowHeight,
+  frame,
   getRowProps,
+  scrollToRowId,
 }: DataTableBodyProps<TData>) {
   const { rows } = table.getRowModel();
   const leafColumns = table.getAllLeafColumns();
@@ -308,6 +349,21 @@ function DataTableBody<TData extends RowData>({
     );
   }
 
+  if (estimatedRowHeight !== undefined) {
+    return (
+      <DataTableVirtualBody
+        className={cn(bodyClassName, status === "error" && "opacity-60")}
+        estimatedRowHeight={estimatedRowHeight}
+        frame={frame}
+        getRowProps={getRowProps}
+        headerRowCount={table.getHeaderGroups().length}
+        leafColumns={leafColumns}
+        rows={rows}
+        scrollToRowId={scrollToRowId}
+      />
+    );
+  }
+
   return (
     <TableBody
       className={cn(bodyClassName, status === "error" && "opacity-60")}
@@ -322,6 +378,120 @@ function DataTableBody<TData extends RowData>({
       ))}
     </TableBody>
   );
+}
+
+interface DataTableVirtualBodyProps<TData extends RowData> {
+  className: string;
+  estimatedRowHeight: number;
+  frame: HTMLElement | null;
+  getRowProps?: GetRowProps<TData>;
+  headerRowCount: number;
+  leafColumns: Column<DataTableFeatures, TData>[];
+  rows: Row<DataTableFeatures, TData>[];
+  scrollToRowId: string | null;
+}
+
+/** Not in Dice UI: the rows in sight, with the height of all others above and below them. */
+function DataTableVirtualBody<TData extends RowData>({
+  className,
+  estimatedRowHeight,
+  frame,
+  getRowProps,
+  headerRowCount,
+  leafColumns,
+  rows,
+  scrollToRowId,
+}: DataTableVirtualBodyProps<TData>) {
+  // The virtualizer stays the same object, which React Compiler would take for no change.
+  "use no memo";
+  const bodyRef = React.useRef<HTMLTableSectionElement>(null);
+  const [headerHeight, setHeaderHeight] = React.useState(0);
+  const getItemKey = React.useCallback(
+    (index: number) => rows[index]?.id ?? index,
+    [rows]
+  );
+  // oxlint-disable-next-line react/incompatible-library -- Handled by "use no memo".
+  const virtualizer = useVirtualizer<HTMLElement, HTMLElement>({
+    count: rows.length,
+    estimateSize: () => estimatedRowHeight,
+    getItemKey,
+    getScrollElement: () => frame,
+    measureElement: measureShown,
+    overscan: VIRTUAL_OVERSCAN,
+    // The heading is above the rows, and covers them once it sticks.
+    scrollMargin: headerHeight,
+    scrollPaddingStart: headerHeight,
+  });
+  const isShown = (virtualizer.scrollRect?.height ?? 0) > 0;
+
+  React.useLayoutEffect(() => {
+    const height = bodyRef.current?.offsetTop ?? 0;
+    if (isShown && height > 0) {
+      setHeaderHeight(height);
+    }
+  }, [isShown]);
+
+  // Once for each row, so that a new sorting or an opened tab doesn't undo the user's scrolling.
+  const reachedRowIdRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (scrollToRowId === null) {
+      reachedRowIdRef.current = null;
+      return;
+    }
+    if (!isShown || reachedRowIdRef.current === scrollToRowId) {
+      return;
+    }
+    reachedRowIdRef.current = scrollToRowId;
+    const index = rows.findIndex((row) => row.id === scrollToRowId);
+    const item = virtualizer.measurementsCache[index];
+    if (item === undefined) {
+      return;
+    }
+    const top = virtualizer.scrollOffset ?? 0;
+    const isInSight =
+      item.start >= top + headerHeight &&
+      item.end <= top + (virtualizer.scrollRect?.height ?? 0);
+    // In the middle, because the edge of the table can be outside of the window.
+    if (!isInSight) {
+      virtualizer.scrollToIndex(index, { align: "center" });
+    }
+  }, [headerHeight, isShown, rows, scrollToRowId, virtualizer]);
+
+  const virtualRows = virtualizer.getVirtualItems();
+  const heightAbove = (virtualRows[0]?.start ?? headerHeight) - headerHeight;
+  const heightBelow =
+    virtualizer.getTotalSize() -
+    ((virtualRows.at(-1)?.end ?? headerHeight) - headerHeight);
+
+  return (
+    <TableBody className={className} ref={bodyRef}>
+      <DataTableSpacer height={heightAbove} />
+      {virtualRows.map(({ index }) => {
+        const row = rows[index];
+        return row === undefined ? null : (
+          <DataTableRow
+            key={row.id}
+            row={row}
+            rowIndex={index}
+            ariaRowIndex={index + headerRowCount + 1}
+            leafColumns={leafColumns}
+            getRowProps={getRowProps}
+            measureRef={virtualizer.measureElement}
+          />
+        );
+      })}
+      <DataTableSpacer height={heightBelow} />
+    </TableBody>
+  );
+}
+
+function DataTableSpacer({ height }: { height: number }) {
+  return height > 0 ? (
+    <tr aria-hidden="true">
+      {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- Only takes up room. */}
+      <td style={{ height, padding: 0 }} />
+    </tr>
+  ) : null;
 }
 
 interface DataTableResultStatusProps<TData extends RowData> {
@@ -466,6 +636,9 @@ interface DataTableRowProps<TData extends RowData> {
   row: Row<DataTableFeatures, TData>;
   leafColumns: Column<DataTableFeatures, TData>[];
   getRowProps?: GetRowProps<TData>;
+  ariaRowIndex?: number;
+  measureRef?: React.Ref<HTMLTableRowElement>;
+  rowIndex?: number;
 }
 
 const DataTableRow = React.memo(DataTableRowImpl) as typeof DataTableRowImpl;
@@ -474,6 +647,9 @@ function DataTableRowImpl<TData extends RowData>({
   row,
   leafColumns: _leafColumns,
   getRowProps,
+  ariaRowIndex,
+  measureRef,
+  rowIndex,
 }: DataTableRowProps<TData>) {
   // Re-renders on `leafColumns` changes; React Compiler would otherwise skip the unused prop.
   "use no memo";
@@ -497,6 +673,9 @@ function DataTableRowImpl<TData extends RowData>({
           <TableRow
             data-state={isSelected ? "selected" : undefined}
             className="group/row"
+            aria-rowindex={ariaRowIndex}
+            data-index={rowIndex}
+            ref={measureRef}
             {...getRowProps?.(row.original)}
           >
             {cells.map((cell) => (
