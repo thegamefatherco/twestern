@@ -1,9 +1,15 @@
 import type { PlayerSnapshot } from "@western/player/snapshot-schema";
 
 import type { TasksUpdate } from "../tasks/state.ts";
+import { reminderTimeOf } from "../upcoming-battles/state.ts";
+import type {
+  BattlesUpdate,
+  UpcomingBattle,
+} from "../upcoming-battles/state.ts";
 import { isValueRule } from "./rules.ts";
 import type {
   AlertRule,
+  BattleAlertRule,
   EventAlertRule,
   MotivationAlertRule,
   StatAlertKind,
@@ -22,12 +28,16 @@ export interface AlertState {
 /** An alert to notify about. */
 export type Alert = { key: string; soundId?: string } & (
   | { kind: "empty-queue" }
+  | { battle: UpcomingBattle; kind: "fort-battle-found" }
+  | { battle: UpcomingBattle; kind: "fort-battle-starts"; now: number }
   | { jobName: string; kind: "motivation-below"; motivation: number }
   | { kind: "level-up"; level: number }
   | { kind: StatAlertKind; player: PlayerSnapshot; value: number }
 );
 
 export type AlertChange =
+  /** `now` is real time, in milliseconds. */
+  | { now: number; type: "battles"; update: BattlesUpdate }
   | { player: PlayerSnapshot; type: "player" }
   | { type: "tasks"; update: TasksUpdate };
 
@@ -151,20 +161,66 @@ const checkMotivation = (
   return { alerts, firedKeys: [...firedKeys] };
 };
 
+/**
+ * Each battle is reported on its own. The start is part of the key, so a battle that is moved is
+ * reported again.
+ */
+const checkBattleStart = (
+  rule: BattleAlertRule,
+  { now, update }: Extract<AlertChange, { type: "battles" }>,
+  fired: ReadonlySet<string>
+): RuleResult => {
+  const due = update.state
+    .filter(
+      (battle) =>
+        battle.startsAt > now && reminderTimeOf(battle, rule.value) <= now
+    )
+    .map((battle) => ({
+      battle,
+      key: `${rule.id}:${battle.fortId}:${battle.startsAt}`,
+    }));
+  return {
+    alerts: due
+      .filter(({ key }) => !fired.has(key))
+      .map(({ battle, key }) => ({ battle, key, kind: rule.kind, now })),
+    firedKeys: due.map(({ key }) => key),
+  };
+};
+
 /** Events are over at once, so nothing marks them as reported. */
 const checkEvent = (
   { id: key, kind }: EventAlertRule,
   change: AlertChange,
   isLevelUp: boolean
 ): RuleResult => {
-  if (change.type === "player") {
-    return kind === "level-up" && isLevelUp
-      ? { alerts: [{ key, kind, level: change.player.level }], firedKeys: [] }
-      : NOTHING;
+  switch (change.type) {
+    case "battles": {
+      return kind === "fort-battle-found"
+        ? {
+            alerts: change.update.added.map((battle) => ({
+              battle,
+              key: `${key}:${battle.fortId}`,
+              kind,
+            })),
+            firedKeys: [],
+          }
+        : NOTHING;
+    }
+    case "player": {
+      return kind === "level-up" && isLevelUp
+        ? { alerts: [{ key, kind, level: change.player.level }], firedKeys: [] }
+        : NOTHING;
+    }
+    case "tasks": {
+      return kind === "empty-queue" && change.update.isQueueEmptied
+        ? { alerts: [{ key, kind }], firedKeys: [] }
+        : NOTHING;
+    }
+    default: {
+      const unhandled: never = change;
+      throw new Error(`Unknown change: ${JSON.stringify(unhandled)}`);
+    }
   }
-  return kind === "empty-queue" && change.update.isQueueEmptied
-    ? { alerts: [{ key, kind }], firedKeys: [] }
-    : NOTHING;
 };
 
 const checkRule = (
@@ -175,6 +231,11 @@ const checkRule = (
 ): RuleResult => {
   if (!isValueRule(rule)) {
     return checkEvent(rule, change, isLevelUp);
+  }
+  if (rule.kind === "fort-battle-starts") {
+    return change.type === "battles"
+      ? checkBattleStart(rule, change, fired)
+      : keepFired(rule, fired);
   }
   if (rule.kind === "motivation-below") {
     return change.type === "tasks"

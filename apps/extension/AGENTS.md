@@ -20,7 +20,7 @@ page collector → content script → background → storage → panel
  (page.content.ts)  (content.ts)   (background.ts)       (tools)
 ```
 
-- The panel never talks to the game. It only reads storage, and writes the user's own choices.
+- The panel only reads storage, and writes the user's own choices. The one exception are the Shop tool's commands, which go panel → content script → game page (`core/game-tab.ts`, `core/panel-command.ts`). Don't add others without asking. Any script on the page can forge one, so the page checks them itself, and never pays with nuggets.
 - The background checks each page message against `features/messages.ts`. Any script on the page can forge one, so take the world from the sender's address, never from the message.
 
 ## What may run where

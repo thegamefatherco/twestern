@@ -4,7 +4,7 @@ description: What Western reads, stores and changes, and why it needs each permi
 ---
 
 - Everything Western stores stays in your browser. It sends none of it to us or to anyone else.
-- It makes no requests of its own, except to load the icons of tasks and items it shows, from the address the game gives.
+- It makes no requests of its own, with two exceptions: it loads the icons of tasks and items it shows, from the address the game gives, and it [buys what you order](#orders-in-the-shop) in the Shop tool.
 - It has no account, no analytics and no tracking.
 - It changes what the game sends in two ways: it [blocks Faro](#blocked-telemetry) and [removes two lists from chat requests](#changes-to-chat-requests).
 
@@ -16,7 +16,9 @@ Western only runs on the game page of [supported markets](/docs/guide#supported-
 - **Your items**, from the game's page: what is in your bag that you can wear, what you wear, and your skill points, class and sex, which decide what you can wear.
 - **The game's list of all items and sets**, from the game's page.
 - **The fort battle you have open**, from the game's page: the players the game shows you, with their name, town, level, class, health, damage, shots, leadership bonus, position in the fort and whether they are online.
-- **The game's own requests to `game.php` and their answers.** Western looks in them for job motivation and fort battles, and ignores the rest. It removes your session token from the request before passing it on inside the extension, and doesn't store the requests or answers.
+- **The fort battles you joined**, from the game's chat rooms: the fort, its name, your side and the start. Western doesn't read the messages in them.
+- **The Union Pacific shop**, from the game's page once you open it: its items, their prices and how many are left.
+- **The game's own requests to `game.php` and their answers.** Western looks in them for job motivation, fort battles and the answers to your orders in the shop, and ignores the rest. It removes your session token from the request before passing it on inside the extension, and doesn't store the requests or answers.
 - **The map of a fort**, from the game's own request for it when you open a battle that hasn't started, or from the game's page once it has.
 - **The log of a past fort battle**, from the game's own answer when you open that battle: its map, its players, and where they stood and whom they shot in each round.
 
@@ -37,6 +39,10 @@ All of it is in the extension's storage in your browser:
 | Fort battles you had open while they ran, with their players, the fort's map and every round | On your disk, until you delete them under **Saved battles** in the Fort battle tool |
 | What you show on the fort's map, and what its heatmap counts | One for all worlds |
 | How wide the fort's map is, with and without the table, and whether you hide one | One for all worlds |
+| The fort battles you joined | One list for each world; each battle until it starts |
+| The items of the Union Pacific shop, and your last order | One for each world; deleted when you load the game again, and at the latest when you close the browser |
+| The item you picked in the Shop tool, its amount and what you pay with | One for each world |
+| The pauses you set in the Shop tool | One for all worlds |
 | Your alerts | For each world, with a note of which were already sent |
 | Your sounds | The audio files you added, shared by all worlds |
 | The Block Faro switch | One for all worlds |
@@ -46,7 +52,9 @@ Fort battles hold details of other players: their name, town, level, health, sho
 
 When you click **Save as file**, your browser saves the battle as a file, like any download. The file is yours to keep, share or delete: Western doesn't keep track of it. When you add a file to a saved battle, its rounds are saved with it. A file you only open isn't stored.
 
-Removing the extension deletes everything, except the battles you saved as files.
+**Add to calendar** and **Export all** in the Alerts tool save a file in the same way. It has the fort's name, your side, the start and the world.
+
+Removing the extension deletes everything, except the files you saved.
 
 ## Blocked telemetry
 
@@ -67,6 +75,10 @@ Western removes both lists before the request is sent, so the game doesn't recei
 
 Western doesn't edit any other request.
 
+## Orders in the shop
+
+When you order something in the [Shop](/docs/guide/shop) tool, Western has the game buy it, one item at a time. The game sends the same request as when you buy the item yourself. Western sends nothing there until you confirm an order, and never pays with nuggets.
+
 InnoGames decides which tools and scripts are allowed. Read the rules of your market before you use Western.
 
 ## Permissions
@@ -77,7 +89,7 @@ InnoGames decides which tools and scripts are allowed. Read the rules of your ma
 | Storage | To keep the data listed above. |
 | Unlimited storage | To keep your saved fort battles when the disk fills up. Browsers may otherwise delete them. |
 | Notifications | To send your alerts. |
-| Alarms | To wake up when a task ends, even if the game is closed. |
+| Alarms | To wake up when a task ends or a fort battle is near, even if the game is closed. |
 | Block content (`declarativeNetRequest`) | To block Faro. The browser does the blocking itself. |
 | Side panel (Chrome) | To show the panel. |
 | Offscreen pages (Chrome) | To play your alert sounds, which Chrome doesn't allow in the background. |

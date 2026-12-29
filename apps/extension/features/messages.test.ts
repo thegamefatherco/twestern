@@ -40,6 +40,25 @@ const CATALOG = {
   type: "item-catalog",
 };
 
+const OFFER = {
+  iconUrl: "https://example.com/a.png",
+  id: 7,
+  left: null,
+  name: "Tonic",
+  prices: { bonds: 5 },
+};
+
+const RUN = {
+  amount: 3,
+  batchSize: 10,
+  bought: 1,
+  currency: "bonds",
+  itemId: 7,
+  message: null,
+  nextAt: 1,
+  outcome: null,
+};
+
 test("accepts the extension's own messages", () => {
   const call = { method: "POST", response: "{}", status: 200, window: "task" };
   for (const message of [
@@ -65,6 +84,25 @@ test("accepts the extension's own messages", () => {
       source: "western",
       type: "fort-battle-past",
     },
+    {
+      battles: [
+        { fortId: 12, name: "Alamo", side: "attack", startsAt: 1 },
+        { fortId: 13, name: null, side: null, startsAt: 1 },
+      ],
+      source: "western",
+      type: "upcoming-battles",
+    },
+    { fortId: 12, source: "western", type: "upcoming-battle-ended" },
+    { items: null, source: "western", type: "shop-items" },
+    { items: [OFFER], source: "western", type: "shop-items" },
+    // The item is still for sale without its icon.
+    {
+      items: [{ ...OFFER, iconUrl: "/images/a.png" }],
+      source: "western",
+      type: "shop-items",
+    },
+    { run: null, source: "western", type: "shop-run" },
+    { run: RUN, source: "western", type: "shop-run" },
     GEAR,
     CATALOG,
   ]) {
@@ -100,6 +138,22 @@ test("rejects forged or malformed messages", () => {
       type: "fort-battle-live",
     },
     { map: null, source: "western", type: "fort-battle-past" },
+    {
+      battles: [{ fortId: 12, name: "", side: null, startsAt: 1 }],
+      source: "western",
+      type: "upcoming-battles",
+    },
+    { fortId: "12", source: "western", type: "upcoming-battle-ended" },
+    {
+      items: [{ ...OFFER, prices: { bonds: "5" } }],
+      source: "western",
+      type: "shop-items",
+    },
+    {
+      run: { ...RUN, currency: "nuggets" },
+      source: "western",
+      type: "shop-run",
+    },
     { source: "western", type: "unknown" },
   ]) {
     expect(pageMessageSchema.safeParse(message).success).toBe(false);

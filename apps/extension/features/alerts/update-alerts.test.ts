@@ -5,6 +5,7 @@ import type { PlayerSnapshot } from "@western/player/snapshot-schema";
 
 import type { GameTask } from "../tasks/messages.ts";
 import type { TasksUpdate } from "../tasks/state.ts";
+import type { UpcomingBattle } from "../upcoming-battles/state.ts";
 import type { AlertRule, EventAlertKind, ValueAlertKind } from "./rules.ts";
 import { EMPTY_ALERT_STATE, updateAlerts } from "./update-alerts.ts";
 import type { AlertChange, AlertState } from "./update-alerts.ts";
@@ -174,6 +175,82 @@ test("an empty queue fires each time it empties", () => {
   expect(
     firedBy([eventRule("empty-queue")], [emptied, stillEmpty, emptied])
   ).toEqual([["empty-queue"], [], ["empty-queue"]]);
+});
+
+const MINUTE = 60_000;
+const START = 100 * MINUTE;
+
+const BATTLE: UpcomingBattle = {
+  fortId: 12,
+  name: "Alamo",
+  side: "attack",
+  startsAt: START,
+};
+
+const battlesAt = (
+  now: number,
+  state: UpcomingBattle[] = [BATTLE],
+  added: UpcomingBattle[] = []
+): AlertChange => ({ now, type: "battles", update: { added, state } });
+
+test("a fort battle is reported once, from its minutes before until the start", () => {
+  const rules = [valueRule("fort-battle-starts", 60)];
+  const key = `fort-battle-starts:12:${START}`;
+  expect(
+    firedBy(rules, [
+      battlesAt(START - 60 * MINUTE - 1),
+      battlesAt(START - 60 * MINUTE),
+      battlesAt(START - 5 * MINUTE),
+      battlesAt(START),
+    ])
+  ).toEqual([[], [key], [], []]);
+  expect(firedBy(rules, [battlesAt(START)])).toEqual([[]]);
+});
+
+test("reminders for the same battle are reported separately", () => {
+  const rules = [
+    valueRule("fort-battle-starts", 60, "early"),
+    valueRule("fort-battle-starts", 10, "late"),
+  ];
+  expect(
+    firedBy(rules, [
+      battlesAt(START - 60 * MINUTE),
+      battlesAt(START - 10 * MINUTE),
+    ])
+  ).toEqual([[`early:12:${START}`], [`late:12:${START}`]]);
+});
+
+test("a battle that is moved is reported again", () => {
+  const rules = [valueRule("fort-battle-starts", 60)];
+  const moved = { ...BATTLE, startsAt: START + 10 * MINUTE };
+  const now = START - 50 * MINUTE;
+  expect(firedBy(rules, [battlesAt(now), battlesAt(now, [moved])])).toEqual([
+    [`fort-battle-starts:12:${START}`],
+    [`fort-battle-starts:12:${moved.startsAt}`],
+  ]);
+});
+
+test("other changes don't repeat a fort battle's reminder", () => {
+  const rules = [valueRule("fort-battle-starts", 60)];
+  const now = START - 5 * MINUTE;
+  expect(
+    firedBy(rules, [
+      battlesAt(now),
+      tasksWith(60),
+      playerWith({}),
+      battlesAt(now),
+    ])
+  ).toEqual([[`fort-battle-starts:12:${START}`], [], [], []]);
+});
+
+test("each new fort battle is reported, but not those already known", () => {
+  const other = { ...BATTLE, fortId: 13 };
+  expect(
+    firedBy(
+      [eventRule("fort-battle-found")],
+      [battlesAt(0, [BATTLE, other], [BATTLE, other]), battlesAt(0)]
+    )
+  ).toEqual([["fort-battle-found:12", "fort-battle-found:13"], []]);
 });
 
 test("a change doesn't re-arm the alerts it says nothing about", () => {

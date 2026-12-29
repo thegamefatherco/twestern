@@ -1,6 +1,6 @@
 # Western extension
 
-Tools for The West in a side panel next to the game. Each tool can also open in a full tab. Today: the player card, the task queue, the fort battle overview, the item finder, alerts, and a Settings tool that blocks Faro, the game's telemetry.
+Tools for The West in a side panel next to the game. Each tool can also open in a full tab. Today: the player card, the task queue, the fort battle overview, the item finder, buying from the Union Pacific shop, alerts, and a Settings tool that blocks Faro, the game's telemetry.
 
 More detail is in the [developer docs](../fumadocs/content/docs/developers/extension/architecture.mdx), and the [player guide](../fumadocs/content/docs/guide/index.mdx) explains each tool.
 
@@ -9,7 +9,7 @@ More detail is in the [developer docs](../fumadocs/content/docs/developers/exten
 
 ## Alerts
 
-Each world has its own list of alerts, sent as browser notifications: the queue is empty, a job's motivation is low, cash, health or energy crosses a value, or the character levels up. An alert with a value is sent once, and again only after the value has been back on the other side. Cash, health, energy and levels are only known while the world is open in a tab.
+Each world has its own list of alerts, sent as browser notifications: the queue is empty, a job's motivation is low, a fort battle the player joined is found or about to start, cash, health or energy crosses a value, or the character levels up. An alert with a value is sent once, and again only after the value has been back on the other side. Cash, health, energy and levels are only known while the world is open in a tab.
 
 An alert can play one of the user's own audio files (1 MB and 30 seconds at most, 8 MB in total) instead of the browser's sound. The files are kept in extension storage and shared by all worlds. Chrome's background can't play audio, so it asks the offscreen page to. In Firefox the background plays it, and the system may add its own notification sound.
 
@@ -26,6 +26,12 @@ Shows the fort battle window that is open in the game. The three stages come fro
 Each round is added to a recording on the user's disk (`battle-store.ts`), which goes on after the game is loaded again. The map can play it, and the user can save it as a file (`replay-file.ts`). During a battle, the game never sends a round twice, so rounds that ended while the window was closed are missing. Other players' files can fill them in (`combine-replays.ts`), and so does the game's log once the battle is over.
 
 The stage during a battle was written from the game's script. The log was worked out from one real answer: replaying it gives the same totals and last positions as the results next to it, for all 70 players.
+
+## Shop
+
+Buys many of one item from the Union Pacific shop. The panel sends an order to one game tab, and `features/shop/page.ts` does it there with the game's own `requestBuy`, one item at a time. `purchase.ts` decides when to stop, and `pacing.ts` has the pauses, which the user can change.
+
+The game only shows the player how a purchase went, so the answer is read from its request. Without a clear answer the order stops, because the item may have been bought. The shape of that answer was written from the game's script.
 
 ## Layout
 

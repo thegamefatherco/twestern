@@ -1,9 +1,9 @@
 ---
 title: Tasks and alerts
-description: How the queue is followed without the game, and how alerts are decided.
+description: How the queue and fort battles are followed without the game, and how alerts are decided.
 ---
 
-Tasks and alerts share a design: a pure function works out what changed, and `background.ts` around it does the storage, alarms and notifications.
+Tasks, upcoming fort battles and alerts share a design: a pure function works out what changed, and `background.ts` around it does the storage, alarms and notifications.
 
 ## Following the queue
 
@@ -42,13 +42,30 @@ The game's times follow its server's clock. `read-tasks.ts` converts them to the
 
 Both can include what each duration costs. When a job finishes, its cost is subtracted from the last known value, unless the value is newer than the end of the job.
 
+## Upcoming fort battles
+
+`updateBattles` in `features/upcoming-battles/state.ts` keeps the battles the player joined. They come from two places, and each leaves something out:
+
+| Source | When | Has |
+| --- | --- | --- |
+| The game's chat rooms, in `read-rooms.ts` | The chat connects, or the player joins | Name, side and start |
+| `window=fort_battlepage&mode=index`, in `read-window.ts` | The player opens the battle's window | Side and start |
+
+Starts that are at most a minute apart are the same battle, and the first one is kept: alerts are marked as sent by the start, so it must not change by a second. A bigger difference means that the battle was moved, which counts as a new one.
+
+A missing room isn't a sign that a battle is over, because the chat may not be connected. A battle goes when it starts, when the game signals its end, or when its window says that the player isn't in it.
+
+As with the queue, there is one alarm for each world, for the next reminder or start.
+
+`calendar.ts` writes the `.ics` file. Names are chosen by players, so everything in it is escaped.
+
 ## Deciding on alerts
 
 `updateAlerts` in `features/alerts/update-alerts.ts` takes the state, the world's rules and a change. It returns the alerts to send and the next state.
 
 The state has two parts:
 
-- **`firedKeys`** marks alerts already sent. A key stays while the condition is true, so the alert isn't repeated. The key is the rule's id; for motivation it is `<rule>:<job>`, so that each job counts on its own.
+- **`firedKeys`** marks alerts already sent. A key stays while the condition is true, so the alert isn't repeated. The key is the rule's id; for motivation it is `<rule>:<job>`, so that each job counts on its own, and for a battle's start `<rule>:<fort>:<start>`.
 - **`lastLevel`** is the highest level seen, and whose. It only goes up, so an outdated tab can't cause a false "Level up".
 
 A rule that a change says nothing about keeps its marks. A rule that is off or deleted loses them.

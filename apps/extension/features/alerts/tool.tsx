@@ -5,6 +5,9 @@ import { createServerUpdater } from "@/core/queued-update";
 import { useStorageItem } from "@/core/use-storage-item";
 import { useGameServer } from "@/shell/game-server";
 
+import { BattleList } from "../upcoming-battles/battle-list.tsx";
+import type { UpcomingBattle } from "../upcoming-battles/state.ts";
+import { upcomingBattlesItem } from "../upcoming-battles/storage.ts";
 import { AlertRow } from "./alert-row.tsx";
 import { NewAlert } from "./new-alert.tsx";
 import type { AlertRule } from "./rules.ts";
@@ -27,10 +30,12 @@ const NoAlerts = ({ server }: { server: string | null }) => (
 );
 
 const AlertList = ({
+  battles,
   rules,
   server,
   sounds,
 }: {
+  battles: readonly UpcomingBattle[];
   rules: readonly AlertRule[];
   server: string;
   sounds: SoundLibrary;
@@ -38,7 +43,7 @@ const AlertList = ({
   <div className="flex flex-col gap-4 p-3">
     <p className="text-muted-foreground text-xs">
       Notifications for {server}. Cash, health, energy and levels are checked
-      while the game is open in a tab.
+      while the game is open in a tab, and new fort battles are found then.
     </p>
     {rules.length === 0 ? (
       <NoAlerts server={server} />
@@ -76,6 +81,7 @@ const AlertList = ({
       }}
       usedKinds={new Set(rules.map(({ kind }) => kind))}
     />
+    <BattleList battles={battles} rules={rules} server={server} />
     <SoundList sounds={sounds} />
   </div>
 );
@@ -85,8 +91,9 @@ export const AlertsTool = () => {
   const server = useGameServer();
   const servers = useStorageItem(alertRulesItem);
   const sounds = useStorageItem(alertSoundsItem);
+  const battles = useStorageItem(upcomingBattlesItem);
   // Nothing to show yet: an empty state here would flash before the alerts.
-  if (servers === undefined || sounds === undefined) {
+  if (battles === undefined || servers === undefined || sounds === undefined) {
     return null;
   }
   if (server === null) {
@@ -95,6 +102,7 @@ export const AlertsTool = () => {
   // The key drops a half-filled new alert when the panel moves to another world.
   return (
     <AlertList
+      battles={battles[server] ?? []}
       key={server}
       rules={servers[server] ?? []}
       server={server}

@@ -1,5 +1,11 @@
 import { formatNumber } from "@western/ui/lib/text";
 
+import {
+  battleNameOf,
+  minutesUntil,
+  shownStartOf,
+} from "../upcoming-battles/state.ts";
+import type { UpcomingBattle } from "../upcoming-battles/state.ts";
 import { formatValue } from "./rules.ts";
 import type { Alert } from "./update-alerts.ts";
 
@@ -12,6 +18,14 @@ const gaugeText = (
   name: string,
   { current, max }: { current: number; max: number }
 ): string => `${name}: ${formatNumber(current)} of ${formatNumber(max)}.`;
+
+const START = new Intl.DateTimeFormat("en", {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
+const battleText = (battle: UpcomingBattle): string =>
+  `${battleNameOf(battle)}: ${START.format(shownStartOf(battle))}.`;
 
 /** The words of an alert's notification. */
 export const textOf = (alert: Alert): AlertText => {
@@ -38,6 +52,17 @@ export const textOf = (alert: Alert): AlertText => {
       return {
         message: gaugeText("Energy", alert.player.energy),
         title: `Energy reached ${formatValue(alert.kind, alert.value)}`,
+      };
+    }
+    case "fort-battle-found": {
+      return { message: battleText(alert.battle), title: "New fort battle" };
+    }
+    case "fort-battle-starts": {
+      // The time that is really left: the computer may have been asleep.
+      const minutes = minutesUntil(alert.battle, alert.now);
+      return {
+        message: battleText(alert.battle),
+        title: `Fort battle starts in ${formatValue(alert.kind, minutes)}`,
       };
     }
     case "health-below": {

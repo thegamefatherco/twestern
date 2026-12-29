@@ -18,6 +18,10 @@ The extension keeps its data in `browser.storage.local`, through [WXT storage](h
 | `local:fort-heat-options` | Whether the heatmap is on the fort's map, and what it counts | `HeatOptions` | Fort battle tool |
 | `local:fort-battle-layout` | Whether the user sees the map, the table or both, and how wide the map is | `FortBattleLayout` | Fort battle tool |
 | `session:fort-battles` | The open fort battle windows, what each shows, the fort's grid, and the latest round of a battle or the log of a past one | `Record<host, FortBattlesState>` | Background |
+| `local:upcoming-battles` | The fort battles the player joined, until they start | `Record<host, UpcomingBattle[]>` | Background |
+| `session:shop` | What the Union Pacific shop sells, and the last order | `Record<host, ShopState>` | Background |
+| `local:shop-choice` | The item, amount and currency the user last set up in the Shop tool | `Record<host, ShopChoice>` | Shop tool |
+| `local:shop-pacing` | How long orders in the shop wait between items and batches | `Pacing` | Shop tool |
 | `local:alerts` | The user's alerts | `Record<host, AlertRule[]>` | Alerts tool |
 | `local:alert-state` | Which alerts were already sent, and the last level | `Record<host, AlertState>` | Background |
 | `local:alert-sounds` | The user's sounds, as data URLs | `Record<id, AlertSound>` | Alerts tool |

@@ -1,3 +1,4 @@
+import { downloadFile } from "../../core/download-file.ts";
 import type { FortMap } from "./battle.ts";
 import type { BattleReplay } from "./replay.ts";
 
@@ -52,12 +53,5 @@ export const replayFileName = ({
 
 /** Lets the browser save the file, like any download. */
 export const downloadReplay = (saved: SavedReplay): void => {
-  const url = URL.createObjectURL(
-    new Blob([toReplayText(saved)], { type: "application/json" })
-  );
-  const link = document.createElement("a");
-  link.download = replayFileName(saved);
-  link.href = url;
-  link.click();
-  URL.revokeObjectURL(url);
+  downloadFile(replayFileName(saved), toReplayText(saved), "application/json");
 };

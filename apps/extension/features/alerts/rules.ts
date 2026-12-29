@@ -1,7 +1,7 @@
 import { formatNumber } from "@western/ui/lib/text";
 
 /** Alerts for one moment, so there is nothing to set. */
-export type EventAlertKind = "empty-queue" | "level-up";
+export type EventAlertKind = "empty-queue" | "fort-battle-found" | "level-up";
 
 export type StatAlertKind =
   | "cash-reaches"
@@ -11,7 +11,10 @@ export type StatAlertKind =
   | "health-reaches";
 
 /** Alerts that compare something with a value the user picks. */
-export type ValueAlertKind = StatAlertKind | "motivation-below";
+export type ValueAlertKind =
+  | StatAlertKind
+  | "fort-battle-starts"
+  | "motivation-below";
 
 export type AlertKind = EventAlertKind | ValueAlertKind;
 
@@ -38,7 +41,16 @@ export interface MotivationAlertRule extends AlertRuleBase {
   value: number;
 }
 
-export type ValueAlertRule = MotivationAlertRule | StatAlertRule;
+export interface BattleAlertRule extends AlertRuleBase {
+  kind: "fort-battle-starts";
+  /** Minutes before the start. */
+  value: number;
+}
+
+export type ValueAlertRule =
+  | BattleAlertRule
+  | MotivationAlertRule
+  | StatAlertRule;
 
 /** One alert in a world's list. */
 export type AlertRule = EventAlertRule | ValueAlertRule;
@@ -51,16 +63,21 @@ interface AlertKindInfo {
 interface ValueAlertKindInfo extends AlertKindInfo {
   defaultValue: number;
   max: number;
-  unit: "$" | "%";
+  unit: "$" | "%" | "min";
 }
 
 export const MIN_VALUE = 1;
 const MAX_PERCENT = 100;
+const MINUTES_PER_DAY = 1440;
 
 export const EVENT_ALERTS: Record<EventAlertKind, AlertKindInfo> = {
   "empty-queue": {
     hint: "When the last task ends or is cancelled.",
     label: "Queue is empty",
+  },
+  "fort-battle-found": {
+    hint: "When Western first sees a battle you joined.",
+    label: "New fort battle",
   },
   "level-up": {
     hint: "When your character gains a level.",
@@ -90,6 +107,13 @@ export const VALUE_ALERTS: Record<ValueAlertKind, ValueAlertKindInfo> = {
     max: MAX_PERCENT,
     unit: "%",
   },
+  "fort-battle-starts": {
+    defaultValue: 60,
+    hint: "Minutes before a battle you joined. Add several to be reminded more than once.",
+    label: "Fort battle starts in",
+    max: MINUTES_PER_DAY,
+    unit: "min",
+  },
   "health-below": {
     defaultValue: 30,
     hint: "Part of your maximum health.",
@@ -117,6 +141,8 @@ export const VALUE_ALERTS: Record<ValueAlertKind, ValueAlertKindInfo> = {
 export const ALERT_KINDS: readonly AlertKind[] = [
   "empty-queue",
   "motivation-below",
+  "fort-battle-starts",
+  "fort-battle-found",
   "cash-reaches",
   "health-below",
   "health-reaches",
@@ -147,10 +173,25 @@ export const parseValue = (
   return isValid ? value : null;
 };
 
-/** "$1,000" or "30%". */
+/** "$1,000", "30%" or "60 min". */
 export const formatValue = (kind: ValueAlertKind, value: number): string => {
   const number = formatNumber(value);
-  return VALUE_ALERTS[kind].unit === "$" ? `$${number}` : `${number}%`;
+  const { unit } = VALUE_ALERTS[kind];
+  switch (unit) {
+    case "$": {
+      return `$${number}`;
+    }
+    case "%": {
+      return `${number}%`;
+    }
+    case "min": {
+      return `${number} min`;
+    }
+    default: {
+      const unhandled: never = unit;
+      throw new Error(`Unknown unit: ${String(unhandled)}`);
+    }
+  }
 };
 
 /** "Cash reaches $1,000", or only the label when there is no value. */

@@ -12,9 +12,9 @@ Browsers run an extension's code in separate places, and each can do different t
 | Place | Entrypoint | Can | Can't |
 | --- | --- | --- | --- |
 | **Game page** | `entrypoints/page.content.ts` | Read the game's objects and patch its requests | Use extension APIs |
-| **Content script** | `entrypoints/content.ts` | Receive page messages and send them on | See the game's objects |
+| **Content script** | `entrypoints/content.ts` | Pass messages on between the page and the rest | See the game's objects |
 | **Background** | `entrypoints/background.ts` | Use storage, alarms and notifications | Reach the page; play audio in Chrome |
-| **Panel and tab** | `entrypoints/sidepanel`, `entrypoints/tools` | Show the tools | Reach the page |
+| **Panel and tab** | `entrypoints/sidepanel`, `entrypoints/tools` | Show the tools; send commands to the content script | Reach the page directly |
 | **Offscreen page** | `entrypoints/offscreen` | Play sounds (Chrome only) | Use most extension APIs |
 
 ## How data flows
@@ -29,7 +29,7 @@ Background        checks the sender and the message, then routes it
 Panel and tab     re-render when storage changes
 ```
 
-Data only flows one way. The panel never talks to the game, and the only link between the background and the panel is storage. Recorded fort battles are in [a database of their own](/docs/developers/extension/storage#fort-battles).
+Data only flows one way, and the only link between the background and the panel is storage. Recorded fort battles are in [a database of their own](/docs/developers/extension/storage#fort-battles).
 
 ### Page messages aren't trusted
 
@@ -40,6 +40,25 @@ Any script on the game's page can post a message that looks like ours. So the ba
 3. takes the world from the sender's address, never from the message
 
 Keep to this when you add a message. A forged message can still have a valid shape, so don't use its contents for anything sensitive.
+
+### Commands from the panel
+
+The Shop tool is the one feature that acts in the game. Its commands go the other way, and skip the background:
+
+```text
+Panel             sendToGame from core/game-tab.ts
+    │  tabs.sendMessage
+Content script    passes on commands from this extension
+    │  window.postMessage, tagged "western-panel"
+Game page         onPanelCommand; the feature checks the command
+```
+
+What a command did comes back as a page message, like all other data. Before you add one:
+
+- **Assume it can be forged.** Any script on the page can post one, so a command must not do more than such a script could do by itself.
+- **Check it by hand in the page**, as `features/shop/command.ts` does, because zod isn't loaded there. Limits that matter, such as never paying with nuggets or how long an order can take, belong in the page and not only in the panel.
+- **Send it to one tab.** `sendToGame` picks one, so nothing is done twice. `sendToAllGameTabs` is for commands that are safe to repeat, such as Stop.
+- **Ask the user first** when it spends something.
 
 ### Timing
 
@@ -61,7 +80,9 @@ Both content scripts start at `document_start`, before any of the game's scripts
       <Folder name="items" />
       <Folder name="player" />
       <Folder name="settings" />
+      <Folder name="shop" />
       <Folder name="tasks" />
+      <Folder name="upcoming-battles" />
       <File name="background.ts" />
       <File name="messages.ts" />
       <File name="page.ts" />

@@ -30,5 +30,8 @@ test("describes an alert with its value", () => {
   expect(describeRule({ ...base, kind: "energy-below", value: 5 })).toBe(
     "Energy is below 5%"
   );
+  expect(describeRule({ ...base, kind: "fort-battle-starts", value: 60 })).toBe(
+    "Fort battle starts in 60 min"
+  );
   expect(describeRule({ ...base, kind: "level-up" })).toBe("Level up");
 });

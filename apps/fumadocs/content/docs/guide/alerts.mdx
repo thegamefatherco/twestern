@@ -1,6 +1,6 @@
 ---
 title: Alerts
-description: Get a notification when your queue, cash, health or level needs you.
+description: Get a notification about your queue, fort battles, cash, health or level.
 ---
 
 An alert is a browser notification about one thing in one world. Each world has its own list, and a new list is empty: Western sends nothing until you add an alert.
@@ -11,7 +11,7 @@ An alert is a browser notification about one thing in one world. Each world has 
 2. Click **Add alert** and choose a kind.
 3. If it has a value, enter it and click **Add**.
 
-Values are whole numbers from 1. Percentages go up to 100.
+Values are whole numbers from 1. Percentages go up to 100, and minutes up to 1,440, which is a day.
 
 ## Kinds of alerts
 
@@ -19,6 +19,8 @@ Values are whole numbers from 1. Percentages go up to 100.
 | --- | --- | --- | --- |
 | **Queue is empty** | None | The last task ends or is cancelled. | No |
 | **Motivation is below** | 75% | A job in your queue has less motivation than this. | No |
+| **Fort battle starts in** | 60 min | A battle you joined starts in this many minutes. | No |
+| **New fort battle** | None | Western first sees a battle you joined. | Yes |
 | **Cash reaches** | $1,000 | You have at least this much on hand. The bank doesn't count. | Yes |
 | **Health is below** | 30% | Your health is under this part of your maximum. | Yes |
 | **Health reaches** | 100% | Your health is at least this part of your maximum. | Yes |
@@ -26,13 +28,13 @@ Values are whole numbers from 1. Percentages go up to 100.
 | **Energy reaches** | 100% | Your energy is at least this part of your maximum. | Yes |
 | **Level up** | None | Your character gains a level. | Yes |
 
-You can add several alerts of the same kind with different values, such as cash at $1,000 and at $5,000. **Queue is empty** and **Level up** can each be added once.
+You can add several alerts of the same kind with different values, such as a fort battle in 60 and in 10 minutes. **Queue is empty**, **New fort battle** and **Level up** can each be added once.
 
 ### Which ones need the game open
 
-Cash, health, energy and levels come from the game's page, so that world must be open in a tab.
+Cash, health, energy, levels and new fort battles come from the game's page, so that world must be open in a tab.
 
-The other two also work after you close the game, because Western knows when each task ends. Your browser must be running, and Western only knows the tasks that were in the queue when it last saw the game.
+The others also work after you close the game, because Western knows when each task ends and each battle starts. Your browser must be running, and Western only knows the tasks and battles it had when it last saw the game.
 
 **Motivation is below** also needs to know the job's motivation. See [Motivation](/docs/guide/tasks#motivation).
 
@@ -42,9 +44,23 @@ An alert with a value is sent **once**. It is sent again only after the value ha
 
 For example, "Cash reaches $1,000" notifies you at $1,000 and stays quiet at $1,500. Put the money in the bank, and it notifies you the next time you reach $1,000.
 
-**Motivation is below** works the same way, but for each job on its own.
+**Motivation is below** works the same way, but for each job on its own. **Fort battle starts in** is sent once for each battle, and again only if the battle is moved.
 
 An alert that is already true when you add it is sent right away. The same happens when you turn one off and on again.
+
+## Your fort battles
+
+The Alerts tool lists the fort battles you joined and that haven't started, with your side, the start in your computer's time zone and the time left. Battles you haven't joined aren't listed, and neither are maneuvers.
+
+Western learns about them from the game's chat, or when you open the battle's window. Only the chat has the fort's name, so until then you see its number, such as "Fort 251".
+
+### Add them to your calendar
+
+Click **Add to calendar** next to a battle, or **Export all** when there are several. Your browser saves an `.ics` file. Open it with your calendar, or import it there.
+
+- Each **Fort battle starts in** alert that is on becomes a reminder in the file. Some calendars ignore these and use their own.
+- The game doesn't say how long a battle lasts, so each one takes an hour in your calendar.
+- The file doesn't change later. If a battle is moved, delete the old event and export it again.
 
 ## Click a notification
 

@@ -359,6 +359,37 @@ export interface West {
   item: WestItemUtilities;
   storage: WestStorage;
   wof: WofObject;
+  window?: { shop?: Shop };
+}
+
+/** One item of the Union Pacific shop. */
+export interface ShopItem {
+  /** The ids of the currencies it can be paid with, added up. */
+  getCurrency: () => number;
+  /** How many are left, when that is limited. */
+  getCountLimit: () => number | null | undefined;
+  getId: () => string;
+  /** Missing while `ItemManager` doesn't have the item. */
+  getItemData: () => { image?: string; name?: string } | undefined;
+  /** With the discount of the moment. */
+  getPriceForCurrency: (currencyId: number) => number | undefined;
+  /** "item", or "longtimer" for premium features. */
+  getType: () => string;
+  /** The trader's offers, which can be bought once. */
+  isOneTimer: () => boolean;
+  isSoldOut: () => boolean;
+}
+
+/** The Union Pacific shop. Without items until it was opened. */
+export interface Shop {
+  getModel: () => {
+    /** Ids by name: "dollar", "nuggets", "bonds" and "veteran". */
+    getCurrenciesByName: () => Record<string, number | string> | undefined;
+    getItem: (itemId: number | string) => ShopItem | undefined;
+    getItems: () => Record<string, ShopItem>;
+  };
+  /** Buys one, and only tells the player how that went. */
+  requestBuy: (currencyId: number, itemId: string) => void;
 }
 
 export interface WindowManager {
@@ -1051,6 +1082,30 @@ export interface FortBattleMapInfo {
   width: number;
 }
 
+/** One of the chat rooms the player is in. */
+export interface ChatRoom {
+  /** Only on the rooms of fort battles, and unset until the room's first update. */
+  battleData?: {
+    /** Whether the room is of the defending side. */
+    defense?: boolean | number;
+    isFinished?: boolean;
+    /** Milliseconds, on the same clock as `Game.getServerTime()`. */
+    start: number;
+  };
+  /** Only on the rooms of a fort. */
+  fortId?: number | string;
+  /** "town", "general", "maneuver" or "fortbattle"; unset on a talk with one player. */
+  room?: string;
+  /** For a fort battle, the fort's name. */
+  title?: string;
+}
+
+export interface Chat {
+  Resource: {
+    Manager: { getRooms: () => Record<string, ChatRoom> };
+  };
+}
+
 export interface FortBattleWindow {
   /** A sector's short name in the market's language, such as "N1"; `false` when it has none. */
   getSectorLabelText: (sourceId: number) => string | false;
@@ -1129,6 +1184,7 @@ export interface TheWestWindow {
   Trader: Trader;
   Quest: QuestConstructor;
   MinimapWindow: MinimapWindow;
+  Chat: Chat;
   EventHandler: EventHandler;
   FortBattleWindow: FortBattleWindow;
   ItemPopup: ItemPopupConstructor;

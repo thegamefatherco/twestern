@@ -1,15 +1,13 @@
 import type { PlayerSnapshot } from "@western/player/snapshot-schema";
-import {
-  GAME_PAGE_PATTERNS,
-  GAME_PATH,
-  gameServerOf,
-} from "@western/proxy/domains";
+import { GAME_PATH } from "@western/proxy/domains";
 
+import { gameTabsOf } from "../../core/game-tab.ts";
 import { createServerUpdater } from "../../core/queued-update.ts";
 import { createServerIds } from "../../core/server-id.ts";
 import { playersItem } from "../player/storage.ts";
 import type { TasksUpdate } from "../tasks/state.ts";
 import type { BackgroundFeature } from "../types.ts";
+import type { BattlesUpdate } from "../upcoming-battles/state.ts";
 import { textOf } from "./alert-text.ts";
 import { playSound } from "./play-sound.ts";
 import { alertRulesItem, alertSoundsItem, alertStateItem } from "./storage.ts";
@@ -117,6 +115,15 @@ export const checkTaskAlerts = async (
   await checkAlerts(server, { type: "tasks", update });
 };
 
+/** Notifies about fort battles. Runs in the background. */
+export const checkBattleAlerts = async (
+  server: string,
+  update: BattlesUpdate,
+  now: number
+): Promise<void> => {
+  await checkAlerts(server, { now, type: "battles", update });
+};
+
 const checkAllPlayers = async (): Promise<void> => {
   try {
     const players = Object.entries(await playersItem.getValue());
@@ -130,8 +137,7 @@ const checkAllPlayers = async (): Promise<void> => {
 
 const openGame = async (server: string): Promise<void> => {
   try {
-    const tabs = await browser.tabs.query({ url: GAME_PAGE_PATTERNS });
-    const tab = tabs.find(({ url }) => gameServerOf(url) === server);
+    const [tab] = await gameTabsOf(server);
     if (tab?.id === undefined) {
       await browser.tabs.create({ url: `https://${server}${GAME_PATH}` });
       return;
@@ -155,7 +161,7 @@ export const alertNotifications: BackgroundFeature = {
       void browser.notifications.clear(id);
       void openGame(server);
     });
-    // The tasks feature does the same for the queue, which also depends on the time.
+    // The queue and the fort battles also depend on the time, so their features do it themselves.
     alertRulesItem.watch(() => {
       void checkAllPlayers();
     });

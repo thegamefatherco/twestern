@@ -1,20 +1,10 @@
 import { createDelayedSend, onGameLoaded } from "../../core/game-page.ts";
+import { htmlToText } from "../../core/html-text.ts";
 import type { PageCollector } from "../types.ts";
 import { readTasks } from "./read-tasks.ts";
 
 /** Cancelling several tasks updates the queue in bursts; only the result is sent. */
 const TASKS_DELAY_MS = 100;
-const LINE_BREAKS = /<br\s*\/?>/giu;
-const EDGE_SEPARATORS = /^[\s·]+|[\s·]+$/gu;
-
-/** The game's titles are HTML with other players' names in them, so only their text is kept. */
-const htmlToText = (html: string): string => {
-  const { body } = new DOMParser().parseFromString(
-    html.replaceAll(LINE_BREAKS, " · "),
-    "text/html"
-  );
-  return (body.textContent ?? "").replaceAll(EDGE_SEPARATORS, "");
-};
 
 /** Sends the task queue whenever it changes, once the game's objects exist. */
 export const collectTasks: PageCollector = (post) => {

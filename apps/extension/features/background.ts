@@ -13,8 +13,14 @@ import { gameCallLog } from "./game-calls/dev-log.ts";
 import { saveGear, saveItemCatalog } from "./items/background.ts";
 import type { PageMessage } from "./messages.ts";
 import { savePlayer } from "./player/background.ts";
+import { saveShopItems, saveShopRun } from "./shop/background.ts";
 import { saveTasks, taskTracking } from "./tasks/background.ts";
 import type { BackgroundFeature } from "./types.ts";
+import {
+  endUpcomingBattle,
+  saveUpcomingBattles,
+  upcomingBattleTracking,
+} from "./upcoming-battles/background.ts";
 
 /** Features with a part in the background. Bodies of game calls aren't stored anywhere by default. */
 const BACKGROUND_FEATURES: readonly BackgroundFeature[] = [
@@ -22,6 +28,7 @@ const BACKGROUND_FEATURES: readonly BackgroundFeature[] = [
   faroBlocking,
   fortBattleTracking,
   taskTracking,
+  upcomingBattleTracking,
   ...(import.meta.env.DEV ? [gameCallLog] : []),
 ];
 
@@ -83,8 +90,24 @@ export const routePageMessage = async (
       await checkPlayerAlerts(server, message.player);
       return;
     }
+    case "shop-items": {
+      await saveShopItems(server, message.items);
+      return;
+    }
+    case "shop-run": {
+      await saveShopRun(server, message.run);
+      return;
+    }
     case "tasks": {
       await saveTasks(server, message.tasks);
+      return;
+    }
+    case "upcoming-battle-ended": {
+      await endUpcomingBattle(server, message.fortId);
+      return;
+    }
+    case "upcoming-battles": {
+      await saveUpcomingBattles(server, message.battles);
       return;
     }
     default: {

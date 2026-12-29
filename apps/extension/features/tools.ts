@@ -42,10 +42,19 @@ export const TOOLS: readonly [Tool, ...Tool[]] = [
   },
   {
     component: lazy(async () => {
+      const { ShopTool } = await import("./shop/tool.tsx");
+      return { default: ShopTool };
+    }),
+    description: "Buy many of one item from the Union Pacific shop.",
+    id: "shop",
+    label: "Shop",
+  },
+  {
+    component: lazy(async () => {
       const { AlertsTool } = await import("./alerts/tool.tsx");
       return { default: AlertsTool };
     }),
-    description: "Notifications about your queue, cash, health and more.",
+    description: "Notifications about your queue, fort battles, cash and more.",
     id: "alerts",
     label: "Alerts",
   },
