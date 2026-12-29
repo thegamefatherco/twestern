@@ -9,9 +9,10 @@ bun run dev          # Chrome with the extension; dev:firefox for Firefox
 bun run check-types
 bun run test
 bun run build        # .output/chrome-mv3; build:firefox for Firefox
+bun run screenshots  # retakes the pictures of the player guide, with made-up data
 ```
 
-`bun run dev` opens a browser that needs a person to log in to the game. Without one, rely on the type check, the tests and both builds, and say that you didn't try it in the game.
+`bun run dev` opens a browser that needs a person to log in to the game. Without one, rely on the type check, the tests and both builds, and say that you didn't try it in the game. To see how a tool looks without the game, take its screenshots: `screenshots/take.ts`.
 
 ## Data flows one way
 

@@ -34,12 +34,12 @@ Bug reports, ideas and pull requests are welcome. For anything larger than a fix
 
 - **Keep logic apart from browser APIs**, in plain functions, and test those. Tests sit next to the code as `*.test.ts`.
 - **Try it in the game.** If you touched panels, sounds, notifications or permissions, try it in both Chrome and Firefox: they [differ](apps/fumadocs/content/docs/developers/extension/browsers.mdx).
-- **Update the documentation** in the same pull request when behavior changes.
+- **Update the documentation** in the same pull request when behavior changes, and [its screenshots](apps/fumadocs/content/docs/developers/docs-site.mdx#screenshots) when a tool looks different.
 - **Update [Privacy and permissions](apps/fumadocs/content/docs/guide/privacy.mdx)** if you add a permission, store something new, or change what the game sends. Users rely on that page to be complete.
 
 ## Before you push
 
-There is no CI yet, so run the checks yourself. In the last one, name the workspace you changed:
+Only the docs site has CI, so run the checks yourself. In the last one, name the workspace you changed:
 
 ```bash
 bun run check
@@ -52,7 +52,7 @@ bunx turbo run check-types -F extension
 If you changed the docs site, also run this in `apps/fumadocs`:
 
 ```bash
-bun run types:check && bun run build
+bun run types:check && bun run build && bun run check:links
 ```
 
 ## Commits and pull requests

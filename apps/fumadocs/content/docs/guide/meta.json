@@ -5,15 +5,17 @@
   "pages": [
     "index",
     "install",
+    "first-steps",
     "side-panel",
     "---Tools---",
     "player",
     "tasks",
-    "fort-battle",
     "items",
     "shop",
     "alerts",
     "settings",
+    "---Fort battles---",
+    "...fort-battle",
     "---Help---",
     "privacy",
     "troubleshooting"

@@ -35,14 +35,14 @@ cd apps/extension && bun test features/alerts/rules.test.ts
 cd apps/fumadocs && bun run types:check
 ```
 
-There is no CI. Before you call a change done, run `check`, `test` and `check-types` for the workspaces you changed.
+CI only builds and publishes the docs site (`.github/workflows/docs.yml`). Before you call a change done, run `check`, `test` and `check-types` for the workspaces you changed.
 
 `check-types` in the root needs `VITE_SERVER_URL` in `apps/web/.env`, or `web` fails. For one workspace, use `bunx turbo run check-types -F <workspace>`.
 
 ## Rules
 
 - **Privacy page.** If you add a permission, store something new, or change what the game sends, update `apps/fumadocs/content/docs/guide/privacy.mdx` in the same change.
-- **Documentation.** When behavior changes, update its page in `apps/fumadocs/content/docs`.
+- **Documentation.** When behavior changes, update its page in `apps/fumadocs/content/docs`. When a tool looks different, run `bun run screenshots` in `apps/extension`.
 - **Markets** are listed once, in `GAME_DOMAINS` in `packages/proxy/src/domains.ts`. Match patterns and blocking rules are made from it. Never start a second list.
 - **Checking a game address:** use `gameServerOf(url)`, not your own pattern.
 - **Game data is untrusted.** Validate it with zod, and turn its HTML into text: it can hold other players' names.

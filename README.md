@@ -4,8 +4,10 @@ Tools for [The West](https://www.the-west.net) in a side panel next to the game.
 
 - **Player**: your character at a glance
 - **Tasks**: your task queue, with end times and each job's motivation
+- **Fort battle**: both sides of a battle on a map, with replays, and your team's next moves
 - **Items**: the best outfit for the stats you want or for a fort battle, with set bonuses
-- **Alerts**: notifications about your queue, cash, health, energy, motivation and level
+- **Shop**: buys many of one item from the Union Pacific shop
+- **Alerts**: notifications about your queue, fort battles, cash, health, energy, motivation and level
 - **Settings**: a switch that blocks the game's telemetry
 
 Western is an independent project, not made by InnoGames. It never plays for you, and your data stays in your browser unless you share your moves with a fort team. It does change some of the game's requests: see [Privacy and permissions](apps/fumadocs/content/docs/guide/privacy.mdx).
@@ -65,10 +67,10 @@ Run these from the root:
 
 ## Documentation
 
-- [Player guide](apps/fumadocs/content/docs/guide/index.mdx)
-- [Developer docs](apps/fumadocs/content/docs/developers/index.mdx)
+- [Player guide](https://thegamefatherco.github.io/twestern/docs/guide)
+- [Developer docs](https://thegamefatherco.github.io/twestern/docs/developers)
 
-To read them as a site, run `bun run dev` in `apps/fumadocs` and open `http://localhost:4000`.
+Their pages are in `apps/fumadocs/content/docs`. To see your changes, run `bun run dev` in `apps/fumadocs` and open `http://localhost:4000/twestern`.
 
 ## Contributing
 

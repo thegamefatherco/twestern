@@ -14,6 +14,21 @@ export const gitConfig = {
   contentPath: "apps/fumadocs/content/docs",
 };
 
+const BASE = import.meta.env.BASE_URL.replace(/\/$/u, "");
+
+/**
+ * An address of this site with the path the site is served under. Fumadocs and the pages only know
+ * plain ones, such as "/docs/guide"; links to elsewhere and to a heading stay as they are.
+ */
+export const withBase = (href: string): string =>
+  href.startsWith("/") && !href.startsWith("//") ? `${BASE}${href}` : href;
+
+/** The opposite of `withBase`. */
+export const withoutBase = (pathname: string): string =>
+  pathname === BASE || pathname.startsWith(`${BASE}/`)
+    ? pathname.slice(BASE.length) || "/"
+    : pathname;
+
 const getImageUrl = createGetUrl(docsImageRoute);
 
 export function getPageImageUrl(page: { slugs: string[]; locale?: string }) {

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "astro build",
+    "check:links": "bun scripts/check-links.ts",
     "dev": "astro dev --port=4000",
     "preview": "astro preview",
     "start": "astro dev",

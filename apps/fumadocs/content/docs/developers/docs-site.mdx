@@ -12,7 +12,7 @@ cd apps/fumadocs
 bun run dev
 ```
 
-Then open `http://localhost:4000`.
+Then open `http://localhost:4000/twestern`. The path is the same as on the published site.
 
 ## Add a page
 
@@ -41,16 +41,46 @@ Besides Markdown, you can use these without importing them:
 | `<Steps>`, `<Step>`             | Longer instructions, in order           |
 | `<Tabs>`, `<Tab>`               | Variants, such as Chrome and Firefox    |
 | `<Files>`, `<Folder>`, `<File>` | A folder tree                           |
+| `<Screenshot>`                  | A picture of the extension              |
 
 To add another, register it in `src/components/mdx.tsx`.
+
+## Screenshots
+
+The pictures in the player guide show the real extension with made-up data. A script takes them, without the game:
+
+```bash
+cd apps/extension
+bunx playwright install chromium   # once
+bun run screenshots                # all of them
+bun run screenshots tasks fort-map # only these
+```
+
+It writes to `content/docs/guide/images`. Commit what changed: the deployment doesn't take them again. Show one by its file's name, and say in `alt` what is on it:
+
+```mdx
+<Screenshot name="tasks" alt="A queue of three jobs and a sleep." />
+```
+
+To add a picture, add it to the lists in `apps/extension/screenshots/take.ts`. The data is in `screenshots/sample`. Never use real players' names there, or the game's pictures of items.
+
+The script can't show the panel next to the game, or notifications: those belong to the browser and the system.
 
 ## Check your work
 
 ```bash
-bun run types:check && bun run build
+bun run types:check && bun run build && bun run check:links
 ```
 
-The build doesn't report broken links, so click the ones you add.
+`check:links` looks for links, headings and pictures that don't exist in the site you just built.
+
+## Deployment
+
+The site is at [thegamefatherco.github.io/twestern](https://thegamefatherco.github.io/twestern/). `.github/workflows/docs.yml` runs the checks above and publishes it with GitHub Pages when a change to the docs reaches `main`. For pull requests it only runs the checks.
+
+In the repository's settings, under **Pages**, the source has to be **GitHub Actions**.
+
+The address is only in `astro.config.mjs`, as `site` and `base`. In pages, leave `/twestern` out of links: write `/docs/guide/alerts`. In components, use `withBase` from `src/lib/shared.ts`.
 
 ## Keep it true
 
@@ -62,6 +92,7 @@ When you change the extension, these pages are the first to become wrong:
 | A kind of alert or a limit | [Alerts](/docs/guide/alerts) |
 | A market | [Supported markets](/docs/guide#supported-markets) |
 | A message to the user | [Troubleshooting](/docs/guide/troubleshooting) |
+| How a tool looks | Its [screenshots](#screenshots) |
 
 ## For AI tools
 

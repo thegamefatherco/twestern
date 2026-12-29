@@ -1,0 +1,100 @@
+---
+title: Fort battle
+description: Both sides of a fort battle at a glance, before, during and after it.
+---
+
+The Fort battle tool shows the fort battle you have open in the game: who is there, who is still standing, and who shot whom.
+
+1. Open the battle's window in the game, before it starts if you can.
+2. Pick **Fort battle** in the panel's menu.
+3. Click **Open in tab** for the map and the table next to each other.
+
+The tool is empty while no battle window is open.
+
+If several are open, it shows the last one you opened. Close that one, and it goes back to the one before.
+
+## More about fort battles
+
+- [The map](/docs/guide/fort-battle/map): who stands where, what happened in a round, and the heatmap
+- [The player table](/docs/guide/fort-battle/players): search, filter and sort, and who is a tank
+- [Replays and saved battles](/docs/guide/fort-battle/replay): go back to earlier rounds, and open past battles
+- [Play as a team](/docs/guide/fort-battle/team): see where your teammates are going
+- [Upcoming battles](/docs/guide/fort-battle/upcoming): the battles you joined, for your calendar
+
+## Before the battle
+
+Once you have joined, you see your own side. The game doesn't send the other side's players before the battle starts.
+
+<Screenshot
+  name="fort-waiting"
+  alt="A battle that starts in 48 minutes: your side has 40 players for 40 places, with their positions on the map and a table of names, health, place and sector."
+/>
+
+| Shown | Meaning |
+| --- | --- |
+| **Starts in** | The time until the battle. |
+| **Players** | How many signed up, and for how many places. More players can sign up than there are places. |
+| **Health** | The health of everyone together. |
+| **Classes** | How many players each class has. Point at one for its share of the health. |
+| **Warning sign** | Next to a player who isn't at the fort or has less than half their health. Point at it to see why. |
+| **Place** | **At the fort**, **Near** or **Away**, with the same limits as the game's own list. |
+
+The [map](/docs/guide/fort-battle/map) shows the cells your side picked to start on.
+
+The game asks for the players again every minute while the window is open, and the tool follows.
+
+If you haven't joined yet, you only see the start, the player limits and the number of towns on each side.
+
+## During the battle
+
+<Screenshot
+  name="fort-live"
+  alt="A battle in round 28: 35 of 40 attackers and 32 of 40 defenders are standing. The map is on the left, and the actions of the round are on the right."
+/>
+
+You see both sides, as of the last round: who is still standing, their health and classes, and how each player has fought. Averages, classes and health count only players who are still standing. A warning sign marks everyone on either side who is still standing with less than half their health.
+
+The [map](/docs/guide/fort-battle/map) shows where everyone who is still standing is, on both sides. You can also go back to [earlier rounds](/docs/guide/fort-battle/replay).
+
+Both sides are in one [table](/docs/guide/fort-battle/players), with the most damage dealt first. These columns show how each player has fought:
+
+| Column | Meaning |
+| --- | --- |
+| **Damage dealt** | Everything since the battle began. |
+| **Last hit** | The damage of the player's last shot that hit. Only during the battle. |
+| **Biggest hit** | The most damage with one shot. Only during the battle. |
+| **Hits** and **Misses** | How many shots hit, and how many didn't. |
+| **Hit rate** | The share of shots that hit. 12 hits and 4 misses are 75%. |
+| **Leadership** | The bonus from the soldiers nearby. Only during the battle and for your own side: the game doesn't show you the other side's. |
+
+A shot that knocks someone out counts for the health they had left, as in the game.
+
+<Callout title="Open the battle before it starts">
+  The game doesn't send totals of the hits and misses during a battle, so
+  Western counts them, round by round, while the battle's window is open. If you
+  open it later or miss a round, a line above the table says from which round on
+  it counted. The damage dealt is always complete. The
+  [replay](/docs/guide/fort-battle/replay) begins when you open the window too.
+</Callout>
+
+## After the battle
+
+When a battle ends while you watch, or when you open a past battle at the fort's cemetery, you see its results: who won, and each player's damage, hits, misses, hit rate, dodges and health.
+
+The map is there too, with a [replay](/docs/guide/fort-battle/replay) of the whole battle. The game keeps a log of every battle, so this also works for battles you weren't in. See [Past battles](/docs/guide/fort-battle/replay#past-battles).
+
+<Screenshot
+  name="fort-results"
+  alt="The results of a battle in which the fort was held until the last round, with the replay, the map and the table of all players."
+/>
+
+The results don't have anyone's last hit or biggest hit. Point at a player on the map to see them for the round it shows. The table has the class and level only when there is a replay.
+
+## In the side panel
+
+A narrow panel shows the same, one below the other: the two sides, the map, the rounds, what happened, and the table.
+
+<Screenshot
+  name="fort-panel"
+  alt="The Fort battle tool in a narrow side panel, with the map below the two sides."
+/>

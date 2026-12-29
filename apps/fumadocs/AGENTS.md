@@ -16,7 +16,9 @@ This site is built with [Fumadocs](https://fumadocs.dev) on Astro. The APIs and 
 - Every page needs `title` and `description`, and a line in `pages` in its folder's `meta.json`. Without that line, it isn't in the sidebar.
 - The layout shows the title, so start headings at `##`.
 - Link with full paths, such as `/docs/guide/alerts#sounds`.
+- The site is served under `/twestern`, set in `astro.config.mjs`. Leave it out of links in pages; in components, use `withBase` from `src/lib/shared.ts`.
 - `src/components/mdx.tsx` lists the components that pages can use without importing them.
+- Pictures: `<Screenshot name="tasks" alt="…" />`. `bun run screenshots` in `apps/extension` makes them; never edit or add one by hand.
 
 ## Writing
 
@@ -28,7 +30,8 @@ This site is built with [Fumadocs](https://fumadocs.dev) on Astro. The APIs and 
 ## Check
 
 ```bash
-bun run dev          # http://localhost:4000
+bun run dev          # http://localhost:4000/twestern
 bun run types:check  # the root check-types skips this site
-bun run build        # doesn't report broken links: check those yourself
+bun run build
+bun run check:links  # after the build, which doesn't report broken links
 ```
