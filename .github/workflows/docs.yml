@@ -1,6 +1,6 @@
 name: Docs
 
-# Builds the documentation site and publishes it to GitHub Pages. The other workspaces have no CI.
+# Builds the documentation site and publishes it to GitHub Pages.
 on:
   push:
     branches: [main]

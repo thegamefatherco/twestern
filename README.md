@@ -14,7 +14,7 @@ Western is an independent project, not made by InnoGames. It never plays for you
 
 ## Use it
 
-There is no store version yet. [Install Western](apps/fumadocs/content/docs/guide/install.mdx) explains how to build and load it.
+There is no store version yet. Download the [latest release](https://github.com/thegamefatherco/twestern/releases/latest) for Chrome or Firefox, then [load it in your browser](apps/fumadocs/content/docs/guide/install.mdx).
 
 ## Develop it
 

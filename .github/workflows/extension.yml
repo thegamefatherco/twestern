@@ -1,0 +1,97 @@
+name: Extension
+
+# Builds the extension for Chrome and Firefox. A version tag, such as v0.1.0, also publishes both as a release.
+on:
+  push:
+    # Numbers only: browsers accept nothing else as a version.
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  pull_request:
+    paths:
+      - .github/workflows/extension.yml
+      - .nvmrc
+      - apps/extension/**
+      - bun.lock
+      - package.json
+      - packages/config/**
+      - packages/inventory/**
+      - packages/player/**
+      - packages/proxy/**
+      - packages/relay/**
+      - packages/types/**
+      - packages/ui/**
+      - tsconfig.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/extension
+    env:
+      # Optional: without it, the build has no fort teams.
+      VITE_RELAY_URL: ${{ vars.VITE_RELAY_URL }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check that the tag is the extension's version
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(jq -r .version package.json)"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but the version in apps/extension/package.json is $version."
+            exit 1
+          fi
+      - name: Check the relay's address
+        if: env.VITE_RELAY_URL != ''
+        run: |
+          if [[ "$VITE_RELAY_URL" != wss://* ]]; then
+            echo "::error::The variable VITE_RELAY_URL has to start with wss://."
+            exit 1
+          fi
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      # Without scripts: the root's `postinstall` prepares the other apps, which aren't installed here.
+      - run: bun install --frozen-lockfile --ignore-scripts --filter western --filter extension
+        working-directory: .
+      - run: bun run env:generate
+      # Before the tests: it also makes the `.wxt` folder, which holds their TypeScript config.
+      - run: bun run check-types
+      - run: bun run test
+      - run: bun run zip
+      - run: bun run zip:firefox
+      - uses: actions/upload-artifact@v7
+        with:
+          name: extension
+          path: |
+            apps/extension/.output/*-chrome.zip
+            apps/extension/.output/*-firefox.zip
+          if-no-files-found: error
+          # `.output` counts as hidden.
+          include-hidden-files: true
+
+  # Apart from the build, so that none of the repository's code runs with permission to write.
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: extension
+      - run: gh release create "$GITHUB_REF_NAME" ./*.zip --verify-tag --generate-notes
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}

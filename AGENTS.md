@@ -35,7 +35,7 @@ cd apps/extension && bun test features/alerts/rules.test.ts
 cd apps/fumadocs && bun run types:check
 ```
 
-CI only builds and publishes the docs site (`.github/workflows/docs.yml`). Before you call a change done, run `check`, `test` and `check-types` for the workspaces you changed.
+CI builds and publishes the docs site (`.github/workflows/docs.yml`), and tests and builds the extension (`extension.yml`), which a tag such as `v0.1.0` also releases. It doesn't run `check`, or cover the other apps. Before you call a change done, run `check`, `test` and `check-types` for the workspaces you changed.
 
 `check-types` in the root needs `VITE_SERVER_URL` in `apps/web/.env`, or `web` fails. For one workspace, use `bunx turbo run check-types -F <workspace>`.
 

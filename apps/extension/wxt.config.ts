@@ -70,4 +70,6 @@ export default defineConfig({
     keepProfileChanges: true,
     startUrls: ["https://www.the-west.net"],
   },
+  // Names the files of a release: western-0.1.0-chrome.zip.
+  zip: { name: "western" },
 });

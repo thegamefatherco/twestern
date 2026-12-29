@@ -54,8 +54,26 @@ Fort teams need [the relay](/docs/developers/web-and-api#the-relay). Its address
 VITE_RELAY_URL=wss://api.example.com/relay bun run build
 ```
 
-Without it, the Fort battle tool has no teams. For a release, the address has to start with `wss://`. A `ws://` address only works on `localhost`.
+Without it, the Fort battle tool has no teams. For [a release](#releases), the address has to start with `wss://`. A `ws://` address only works on `localhost`.
 
-## Before publishing
+## Releases
 
-The repository has no release process yet. For Firefox, replace the placeholder id `western@western.invalid` in `wxt.config.ts`, and don't change it after the first release: Firefox uses it to recognize the extension.
+`.github/workflows/extension.yml` builds the extension for both browsers when you push a version tag, and publishes the two `.zip` files as a [GitHub release](https://github.com/thegamefatherco/twestern/releases):
+
+1. Raise `version` in `apps/extension/package.json`, and get the change on `main`.
+2. Tag that commit with the same version, and push the tag:
+
+```bash
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+The workflow stops when the tag and `package.json` differ, or when the type check or a test fails. A version has three numbers and nothing else: browsers don't accept names such as `0.2.0-beta`.
+
+For pull requests that touch the extension, it does the same without the release. The files are then on the page of the run, under **Artifacts**. You can also start it by hand from the **Actions** tab.
+
+For fort teams, set the relay's address as the variable `VITE_RELAY_URL` in the repository's settings, under **Secrets and variables** > **Actions** > **Variables**. Without it, the release has no teams.
+
+### Not done yet
+
+The Firefox file isn't signed, so Firefox only loads it as a temporary add-on. Before you sign it or publish it in a store, replace the placeholder id `western@western.invalid` in `wxt.config.ts`. Don't change it after that: Firefox uses it to recognize the extension.

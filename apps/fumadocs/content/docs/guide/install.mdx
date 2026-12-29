@@ -1,19 +1,75 @@
 ---
 title: Install Western
-description: Build the extension and load it in Chrome or Firefox.
+description: Download the extension and load it in Chrome or Firefox.
 ---
 
-There is no store version yet. You build the extension from its source code, then load it in your browser. This takes a terminal and a few commands.
+There is no store version yet. You download the extension from GitHub, then load it in your browser.
 
-## Before you start
+## Download it
 
-You need:
+You need Chrome 116 or later, or Firefox 128 or later.
 
-- [Git](https://git-scm.com) and access to the [source code](https://github.com/thegamefatherco/twestern)
+Open the [latest release](https://github.com/thegamefatherco/twestern/releases/latest) and download the file for your browser, under **Assets**:
+
+| Browser | File                            |
+| ------- | ------------------------------- |
+| Chrome  | `western-<version>-chrome.zip`  |
+| Firefox | `western-<version>-firefox.zip` |
+
+## Load it in Chrome
+
+1. Unzip the file into a folder that you will keep.
+2. Open `chrome://extensions`.
+3. Turn on **Developer mode**.
+4. Click **Load unpacked** and pick the folder.
+5. Open the puzzle icon in the toolbar and pin **Western**.
+
+<Screenshot
+  name="install-chrome"
+  alt="The top of Chrome's page of extensions, with Developer mode turned on and the button Load unpacked."
+/>
+
+Keep the folder where it is: Chrome loads the extension from there.
+
+## Load it in Firefox
+
+1. Open `about:debugging` and click **This Firefox**.
+2. Click **Load Temporary Add-on**.
+3. Pick the `.zip` file. You don't need to unzip it.
+
+<Callout type="warn" title="Firefox forgets it when it restarts">
+  A temporary add-on is removed when Firefox closes, so keep the file and load
+  it again each time.
+</Callout>
+
+## Check that it works
+
+1. Open a world in The West. If one was already open, reload its page.
+2. Click the Western button in the toolbar.
+
+The panel opens on the **Player** tool with your character. If it says "No player yet", see [Troubleshooting](/docs/guide/troubleshooting).
+
+Next, take the [first steps](/docs/guide/first-steps).
+
+## Update
+
+Western doesn't update itself. Download the [latest release](https://github.com/thegamefatherco/twestern/releases/latest), then:
+
+- **In Chrome**, replace the files in the folder you loaded with the new ones. Then open `chrome://extensions` and click the reload button on Western. Use the same folder: in another one, Chrome sees a new extension, without your alerts and settings.
+- **In Firefox**, [load](#load-it-in-firefox) the new file.
+
+Then reload your game tabs.
+
+## Remove
+
+Remove Western like any other extension. The browser then also deletes everything it stored: your alerts, sounds and settings.
+
+## Build it yourself
+
+You can also build Western from its [source code](https://github.com/thegamefatherco/twestern). You need a terminal and:
+
+- [Git](https://git-scm.com)
 - [Bun](https://bun.sh) 1.4.3
-- Chrome, or Firefox 128 or later
-
-## Build the extension
 
 <Steps>
 <Step>
@@ -62,52 +118,6 @@ The result is in `apps/extension/.output/firefox-mv3`.
   <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>.</kbd> in the picker to see it.
 </Callout>
 
-## Load it in Chrome
+Load the folder in [Chrome](#load-it-in-chrome) as above. In [Firefox](#load-it-in-firefox), pick any file in it, such as `manifest.json`.
 
-1. Open `chrome://extensions`.
-2. Turn on **Developer mode**.
-3. Click **Load unpacked** and pick the `chrome-mv3` folder.
-4. Open the puzzle icon in the toolbar and pin **Western**.
-
-<Screenshot
-  name="install-chrome"
-  alt="The top of Chrome's page of extensions, with Developer mode turned on and the button Load unpacked."
-/>
-
-Keep the folder where it is: Chrome loads the extension from there.
-
-## Load it in Firefox
-
-1. Open `about:debugging` and click **This Firefox**.
-2. Click **Load Temporary Add-on**.
-3. Pick any file in the `firefox-mv3` folder, such as `manifest.json`.
-
-<Callout type="warn" title="Firefox forgets it when it restarts">
-  A temporary add-on is removed when Firefox closes, so load it again each time.
-</Callout>
-
-## Check that it works
-
-1. Open a world in The West. If one was already open, reload its page.
-2. Click the Western button in the toolbar.
-
-The panel opens on the **Player** tool with your character. If it says "No player yet", see [Troubleshooting](/docs/guide/troubleshooting).
-
-Next, take the [first steps](/docs/guide/first-steps).
-
-## Update
-
-Get the latest code and build again:
-
-```bash
-git pull
-bun install
-cd apps/extension
-bun run build
-```
-
-In Firefox, use `bun run build:firefox` instead. Then open the browser's extension page, reload Western there, and reload your game tabs.
-
-## Remove
-
-Remove Western like any other extension. The browser then also deletes everything it stored: your alerts, sounds and settings.
+To update, run `git pull` and `bun install`, and build again. Then reload Western on the browser's extension page, and reload your game tabs.

@@ -39,7 +39,7 @@ Bug reports, ideas and pull requests are welcome. For anything larger than a fix
 
 ## Before you push
 
-Only the docs site has CI, so run the checks yourself. In the last one, name the workspace you changed:
+CI only covers the docs site and the extension, and it doesn't check formatting or lint rules, so run the checks yourself. In the last one, name the workspace you changed:
 
 ```bash
 bun run check
