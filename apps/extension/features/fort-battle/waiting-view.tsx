@@ -3,6 +3,9 @@ import { useMemo } from "react";
 
 import { Countdown } from "@/core/countdown";
 
+import { TeamBar } from "../fort-team/team-bar.tsx";
+import { withSharedStarts } from "../fort-team/team-moves.ts";
+import { useTeamMembers, useTeamOnMap } from "../fort-team/use-team.ts";
 import { TableSection } from "./battle-layout.tsx";
 import { Facts, SIDE_NAMES, SideCard } from "./battle-parts.tsx";
 import { distanceTo } from "./battle.ts";
@@ -95,7 +98,7 @@ const columnsFor = (
 const WaitingPlayers = ({
   map,
   ownId,
-  view: { fort, ownSide, players },
+  view: { fort, ownSide, players: joined },
 }: {
   map: FortMap | null;
   ownId: number | null;
@@ -105,6 +108,11 @@ const WaitingPlayers = ({
   const { pickedId, setRowId, tableIds, togglePicked } = highlight;
   // Every update brings a new `fort` object for the same place.
   const { x, y } = fort;
+  const members = useTeamMembers();
+  const players = useMemo(
+    () => withSharedStarts(joined, members),
+    [joined, members]
+  );
   const towns = useTowns(players);
   const { columns, warningsOf } = useMemo(() => {
     const place = { x, y };
@@ -118,6 +126,13 @@ const WaitingPlayers = ({
     () => players.map((player) => ({ ...player, side: ownSide })),
     [ownSide, players]
   );
+  const team = useTeamOnMap({
+    hasStarted: false,
+    isShown: true,
+    map,
+    players: mapPlayers,
+    side: ownSide,
+  });
   const table = (
     <PlayerTable
       columns={columns}
@@ -142,6 +157,7 @@ const WaitingPlayers = ({
         map,
         ownId,
         players: mapPlayers,
+        team,
       }}
       table={table}
       warningsOf={warningsOf}
@@ -173,6 +189,7 @@ export const WaitingView = ({
       title={`Your side: ${SIDE_NAMES[view.ownSide]}`}
     />
     {/* <Warnings warnings={waitingWarnings(view.players, view.fort)} /> */}
+    <TeamBar />
     <WaitingPlayers map={map} ownId={ownId} view={view} />
   </>
 );

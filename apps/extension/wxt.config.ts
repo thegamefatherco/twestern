@@ -1,4 +1,5 @@
 import tailwindcss from "@tailwindcss/vite";
+import { varlockVitePlugin } from "@varlock/vite-integration";
 import { GAME_HOST_PATTERNS } from "@western/proxy/domains";
 import { defineConfig } from "wxt";
 
@@ -25,6 +26,11 @@ export default defineConfig({
     ...(browser === "firefox" && {
       browser_specific_settings: {
         gecko: {
+          // Only in a fort team: see features/fort-team/consent.ts.
+          data_collection_permissions: {
+            optional: ["websiteContent"],
+            required: ["none"],
+          },
           id: "western@western.invalid",
           // The first version with content scripts in the page's own world.
           strict_min_version: "128.0",
@@ -39,6 +45,8 @@ export default defineConfig({
     description: "Tools for The West in a side panel next to the game.",
     // Lets the background read the URL of game tabs, without the broad "tabs" permission.
     host_permissions: GAME_HOST_PATTERNS,
+    // The first version in which a connection keeps the background running.
+    ...(browser !== "firefox" && { minimum_chrome_version: "116" }),
     name: "Western",
     permissions: [
       "alarms",
@@ -55,7 +63,7 @@ export default defineConfig({
   manifestVersion: 3,
   modules: ["@wxt-dev/module-react"],
   vite: () => ({
-    plugins: [tailwindcss()],
+    plugins: [varlockVitePlugin(), tailwindcss()],
   }),
   webExt: {
     chromiumArgs: ["--user-data-dir=./.wxt/chrome-data"],

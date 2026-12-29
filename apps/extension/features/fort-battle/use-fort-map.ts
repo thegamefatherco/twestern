@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 
+import type { TeamOnMap } from "../fort-team/use-team.ts";
 import type { BattleSide, FortMap } from "./battle.ts";
 import type { HeatSource } from "./heat.ts";
 import { focusOf } from "./map-focus.ts";
@@ -33,6 +34,8 @@ export interface FortMapSource<T extends MapPlayer> {
   ownId: number | null;
   /** Those to show; the ones without a place on the grid are left out. Keep the same array between renders. */
   players: readonly T[];
+  /** The next moves of the user's team; left out when there are none to show. */
+  team?: TeamOnMap;
   /** The whole battle of the player who is tracked; `null` for nobody. Left out before the battle. */
   track?: PlayerTrack | null;
 }
@@ -49,6 +52,8 @@ export interface FortMapModel<T extends MapPlayer> extends FortMapSource<T> {
   /** The player whose row in the table is pointed at. */
   ofRow: T | undefined;
   owners: ReadonlyMap<string, BattleSide>;
+  /** Whom the user is planning a move for. */
+  planned: T | undefined;
   tracked: T | undefined;
 }
 
@@ -58,7 +63,8 @@ export const useFortMap = <T extends MapPlayer>(
 ): FortMapModel<T> => {
   const { actions, everyone, highlight, map, moves, ownId, players, track } =
     source;
-  const { action, pickedId, pointedCell, rowId } = highlight;
+  const canPlan = typeof source.team?.plan === "function";
+  const { action, isPlanning, pickedId, pointedCell, rowId } = highlight;
   const occupied = useMemo(
     () => occupiedCells(map, players, ownId),
     [map, ownId, players]
@@ -76,6 +82,7 @@ export const useFortMap = <T extends MapPlayer>(
   // Looked up again: the players may have moved since they were pointed at.
   const pointed = cellOfPlayer(occupied, pointedCell?.players[0].id ?? null);
   const pickedPlayer = playerOf(pickedId);
+  const planned = canPlan && isPlanning ? pickedPlayer : undefined;
   const tracked = track ? pickedPlayer : undefined;
   // Whoever passed out has a row in the table, but no marker on the map.
   const shownPlayer = ofRow ?? (pointed ? undefined : pickedPlayer);
@@ -114,6 +121,7 @@ export const useFortMap = <T extends MapPlayer>(
     occupied,
     ofRow,
     owners,
+    planned,
     tracked,
   };
 };

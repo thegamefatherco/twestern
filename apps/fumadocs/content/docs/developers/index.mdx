@@ -11,7 +11,7 @@ Western is a TypeScript monorepo, managed with Bun workspaces and Turborepo. The
 | --- | --- | --- |
 | `apps/extension` | The browser extension, built with WXT | Active |
 | `apps/web` | Web app, built with TanStack Start | Starter, plus a page that shows a sample player card |
-| `apps/server` | API, built with Hono and oRPC | Starter |
+| `apps/server` | API, built with Hono and oRPC | Starter, plus the relay for fort teams |
 | `apps/fumadocs` | This site, built with Fumadocs and Astro | Active |
 
 ## Packages
@@ -20,6 +20,7 @@ Western is a TypeScript monorepo, managed with Bun workspaces and Turborepo. The
 | --- | --- | --- |
 | `packages/proxy` | Captures the game's requests; lists the markets | Extension |
 | `packages/player` | Reads, validates and shows a player | Extension, web |
+| `packages/relay` | The messages between the extension and the relay for fort teams | Extension, server |
 | `packages/types` | Types of the game's global objects | Extension, player, inventory |
 | `packages/ui` | shadcn/ui components and styles | Extension, player, web |
 | `packages/api` | oRPC procedures | Server, web |

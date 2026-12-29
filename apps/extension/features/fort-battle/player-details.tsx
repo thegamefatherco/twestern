@@ -58,6 +58,7 @@ export const PlayerDetails = <T extends MapPlayer>({
   action,
   columns,
   isOwn,
+  notes,
   player,
   sector,
   warnings,
@@ -67,6 +68,8 @@ export const PlayerDetails = <T extends MapPlayer>({
   /** The table's own, so that the two always tell the same. */
   columns: readonly PlayerColumn<T>[];
   isOwn: boolean;
+  /** What else there is to say, one line each. */
+  notes?: readonly string[];
   player: T;
   sector: string | undefined;
   warnings: readonly PlayerWarning[];
@@ -80,9 +83,9 @@ export const PlayerDetails = <T extends MapPlayer>({
   ];
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex items-start gap-2">
+      <div className="flex flex-wrap items-start justify-end gap-2">
         {/* In a narrow panel, the name keeps the first line to itself. */}
-        <div className="flex min-h-6 min-w-0 flex-1 flex-wrap items-center gap-x-1.5">
+        <div className="flex min-h-6 min-w-0 flex-1 basis-40 flex-wrap items-center gap-x-1.5">
           <span className="flex min-w-0 items-center gap-1">
             <ClassIcon characterClass={player.characterClass} isDecorative />
             <span
@@ -99,6 +102,11 @@ export const PlayerDetails = <T extends MapPlayer>({
         </div>
         {action}
       </div>
+      {notes?.map((note) => (
+        <p className="font-medium" key={note}>
+          {note}
+        </p>
+      ))}
       {DETAIL_GROUPS.map((group) => {
         const inGroup = columns.filter((column) => column.group === group);
         return inGroup.length === 0 ? null : (

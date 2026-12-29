@@ -19,11 +19,11 @@ bun install
 bunx lefthook install
 ```
 
-`bun install` also generates `src/env.ts` in the web app and server. The last command turns on the [Git hooks](/docs/developers/workflow#git-hooks).
+`bun install` also generates `src/env.ts` in the web app, the server and the extension. The last command turns on the [Git hooks](/docs/developers/workflow#git-hooks).
 
 ## Run the extension
 
-The extension needs no environment variables or server.
+The extension needs no environment variables or server. Only fort teams do: see [the relay](/docs/developers/web-and-api#the-relay).
 
 ```bash
 cd apps/extension
@@ -70,7 +70,8 @@ bun run dev:web
 | `BETTER_AUTH_URL` | Server | The API's own address. |
 | `CORS_ORIGIN` | Server | The web app's address, the only one that may call the API. |
 | `VITE_SERVER_URL` | Web | The API's address. It is public: the browser sees it. |
-| `NODE_ENV` | Both | `development` by default; also `production` or `test`. |
+| `VITE_RELAY_URL` | Extension | The address of the relay for fort teams. Optional and public. |
+| `NODE_ENV` | All | `development` by default; also `production` or `test`. |
 
 After you change a schema, run `bun run env:generate` to update the types. In code, import `ENV` instead of reading `process.env`. Bun's own `.env` loading is off in `bunfig.toml`, because [Varlock](https://varlock.dev) loads and checks the values.
 

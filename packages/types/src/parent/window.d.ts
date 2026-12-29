@@ -1040,6 +1040,8 @@ export interface FortBattleCharacter {
   /** -1 greenhorn, 0 adventurer, 1 duelist, 2 worker, 3 soldier. */
   characterclass: number;
   damage: { damagemax: number; damagemin: number };
+  /** The cell the player is on their way to. The game only keeps it up to date for the viewer. */
+  destinycell: number;
   /** Can drop below 0. */
   health: number;
   healthmax: number;
@@ -1062,6 +1064,8 @@ export interface FortBattleCharacter {
 /** Signaled as `fort_battle_<fort id>_received_game_info`, first after connecting. */
 export interface FortBattleGameInfo {
   flagroundcounter: number;
+  /** 1 when the viewer can give orders to their side. */
+  isLeader: number;
   /** The viewer's `playerid`; 4095 for a spectator. */
   playerid: number;
   roundnumber: number;

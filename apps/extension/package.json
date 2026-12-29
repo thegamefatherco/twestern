@@ -13,17 +13,20 @@
     "zip:firefox": "wxt zip -b firefox",
     "check-types": "wxt prepare && tsc --noEmit",
     "postinstall": "wxt prepare",
-    "test": "bun test"
+    "test": "bun test",
+    "env:generate": "varlock codegen"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
     "@western/inventory": "workspace:*",
     "@western/player": "workspace:*",
     "@western/proxy": "workspace:*",
+    "@western/relay": "workspace:*",
     "@western/ui": "workspace:*",
     "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "varlock": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -31,6 +34,7 @@
     "@types/bun": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@varlock/vite-integration": "catalog:",
     "@western/types": "workspace:*",
     "@wxt-dev/module-react": "^1.1.5",
     "tailwindcss": "catalog:",

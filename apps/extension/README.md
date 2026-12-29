@@ -27,6 +27,12 @@ Each round is added to a recording on the user's disk (`battle-store.ts`), which
 
 The stage during a battle was written from the game's script. The log was worked out from one real answer: replaying it gives the same totals and last positions as the results next to it, for all 70 players.
 
+## Fort teams
+
+Shows where teammates are about to go, on the map of a battle that hasn't started or is running. The game only tells the player their own order, so the extensions of a team tell each other, through the relay in `apps/server`. Everything is sealed with the team's code. `features/fort-team/background.ts` keeps the connection, `team-moves.ts` decides what is shown, and `use-team.ts` brings it to the map.
+
+It needs `VITE_RELAY_URL` in the build: see `.env.schema`. The orders and the leader's flag were written from the game's script. The first target before a battle was checked against real answers.
+
 ## Shop
 
 Buys many of one item from the Union Pacific shop. The panel sends an order to one game tab, and `features/shop/page.ts` does it there with the game's own `requestBuy`, one item at a time. `purchase.ts` decides when to stop, and `pacing.ts` has the pauses, which the user can change.

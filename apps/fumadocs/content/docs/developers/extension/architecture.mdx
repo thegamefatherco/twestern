@@ -29,7 +29,7 @@ Background        checks the sender and the message, then routes it
 Panel and tab     re-render when storage changes
 ```
 
-Data only flows one way, and the only link between the background and the panel is storage. Recorded fort battles are in [a database of their own](/docs/developers/extension/storage#fort-battles).
+Data only flows one way, apart from [fort teams](#fort-teams), and the only link between the background and the panel is storage. Recorded fort battles are in [a database of their own](/docs/developers/extension/storage#fort-battles).
 
 ### Page messages aren't trusted
 
@@ -60,6 +60,29 @@ What a command did comes back as a page message, like all other data. Before you
 - **Send it to one tab.** `sendToGame` picks one, so nothing is done twice. `sendToAllGameTabs` is for commands that are safe to repeat, such as Stop.
 - **Ask the user first** when it spends something.
 
+### Fort teams
+
+A fort team is the one feature that sends something out of the browser. It goes through [the relay](/docs/developers/web-and-api#the-relay), and only the background talks to it:
+
+```text
+Game page         the player's own order, and "alive" every 20 seconds
+    │
+Background        seals the member's state and sends it; opens those of the others
+    │  WebSocket                      ▲
+Relay             passes sealed boxes on within a room
+```
+
+The panel still only uses storage: it writes the team's code and the leader's plans, and reads the team's state. The code is in `features/fort-team`:
+
+- **Each member sends all of their state, every time.** A lost message, a late joiner or a new connection then needs nothing special.
+- **`crypto.ts` makes the room's id and the key** from the code, the world, the battle's window and the side. So the two sides never meet, and the relay can't read anything.
+- **What teammates send isn't trusted.** `member-state.ts` checks its shape, and `team-moves.ts` drops whatever doesn't fit what the game says: players of the other side, cells off the grid, or plans from someone whose rank isn't enough.
+- **`syncTeam` is safe to call at any time.** It compares what should be with what is: it connects, sends or leaves only when something changed.
+
+During a battle, the game doesn't tell the ranks of others, so there the word of a teammate who says they lead has to be enough.
+
+The background stops after about 30 seconds without anything to do. In Chrome 116 and later, a message on a WebSocket every 20 seconds keeps it running. In Firefox it doesn't, so the game's page also sends `fort-battle-alive`. That counts as something to do, and if the background has stopped all the same, it wakes it and has it connect again.
+
 ### Timing
 
 Both content scripts start at `document_start`, before any of the game's scripts. Request capture needs this, to patch `XMLHttpRequest` and `fetch` before the game uses them. Collectors that read the game's objects wait for them with `onGameLoaded`, then listen to the game's own events.
@@ -76,6 +99,7 @@ Both content scripts start at `document_start`, before any of the game's scripts
       <Folder name="alerts" />
       <Folder name="faro" />
       <Folder name="fort-battle" />
+      <Folder name="fort-team" />
       <Folder name="game-calls" />
       <Folder name="items" />
       <Folder name="player" />

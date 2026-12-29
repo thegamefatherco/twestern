@@ -1,6 +1,6 @@
 # Western
 
-A browser extension with tools for The West, a browser game by InnoGames. The extension (`apps/extension`) is the product. The web app and API are mostly starter code, and the extension uses neither.
+A browser extension with tools for The West, a browser game by InnoGames. The extension (`apps/extension`) is the product. The web app and API are mostly starter code. The extension only uses the API's relay, `/relay`, for fort teams.
 
 Bun workspaces and Turborepo. Use Bun 1.4.3: older versions fail on `bun install`.
 
@@ -11,6 +11,7 @@ Bun workspaces and Turborepo. Use Bun 1.4.3: older versions fail on `bun install
 - `apps/web`: TanStack Start. `apps/server`: Hono and oRPC. Procedures are in `packages/api`, auth in `packages/auth`.
 - `packages/proxy`: patches `XMLHttpRequest` and `fetch` in the game's page; holds the list of markets.
 - `packages/player`: the player's schema, reader and card. `packages/types`: types of the game's globals, written by hand.
+- `packages/relay`: the messages and limits of the relay in `apps/server/src/relay`, for fort teams. The relay must not log, and never gets anything it could read.
 - `packages/ui`: shadcn/ui on Base UI, not Radix. Add components with `npx shadcn@latest add <name> -c packages/ui`. Also our own shared parts: `Gauge`, `Fact`, `EmptyState`, and `lib/text.ts` for numbers and words.
 - `packages/inventory`: the game's items and sets, and the search for the best outfit.
 - `fixtures`: the game's own script and item data. Large files: search them, don't read them whole.

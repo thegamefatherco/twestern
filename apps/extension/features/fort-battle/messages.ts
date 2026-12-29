@@ -103,6 +103,30 @@ export const fortBattleLiveMessageSchema = pageMessageOf("fort-battle-live", {
   battle: liveBattleSchema,
 });
 
+/** What the player chose to do next in a battle in progress. */
+export const ownOrderSchema = z.object({
+  fortId: z.number(),
+  /** Whether the game lets the player give orders to their side. */
+  isLeader: z.boolean(),
+  /** The same id as `LivePlayer.id`. */
+  playerId: z.number(),
+  /** The cell they go to, as in `FortMap.cells`; `null` to stay. */
+  target: z.number().int().nonnegative().nullable(),
+});
+
+export type OwnOrder = z.infer<typeof ownOrderSchema>;
+
+/** Sent when the player's order may have changed. Never for spectators. */
+export const fortBattleOrderMessageSchema = pageMessageOf("fort-battle-order", {
+  order: ownOrderSchema,
+});
+
+/** Sent now and then while a battle's window is open, so that the background doesn't sleep. */
+export const fortBattleAliveMessageSchema = pageMessageOf(
+  "fort-battle-alive",
+  {}
+);
+
 /** The results of a past battle that was opened from the list of them. */
 export const fortBattlePastMessageSchema = pageMessageOf("fort-battle-past", {
   /** Only the page can ask the game for the names of the sectors. `null` when that failed. */

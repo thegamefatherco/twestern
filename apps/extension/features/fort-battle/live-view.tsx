@@ -3,6 +3,8 @@ import { useMemo } from "react";
 
 import { Countdown } from "@/core/countdown";
 
+import { TeamBar } from "../fort-team/team-bar.tsx";
+import { useTeamOnMap } from "../fort-team/use-team.ts";
 import { TableSection } from "./battle-layout.tsx";
 import { Facts, SIDE_NAMES, SideBoxes, SideCard } from "./battle-parts.tsx";
 import { playersBySide } from "./battle.ts";
@@ -67,6 +69,13 @@ export const LiveView = ({
   const towns = useTowns(players);
   const columns = useMemo(() => liveColumns(map, towns), [map, towns]);
   const isLive = nextRoundAt !== null;
+  const team = useTeamOnMap({
+    hasStarted: true,
+    isShown: isLive && position.isLatest,
+    map,
+    players,
+    side: battle.ownSide,
+  });
   const table = (
     <>
       {countedFromRound > 1 ? (
@@ -116,6 +125,7 @@ export const LiveView = ({
       </SideBoxes>
       {/* Only worth a warning while something can still be done about it. */}
       {/* {isLive && isLatest ? <Warnings warnings={liveWarnings(battle)} /> : null} */}
+      {isLive && battle.ownSide !== null ? <TeamBar /> : null}
       {map === null ? (
         <TableSection>{table}</TableSection>
       ) : (
@@ -127,6 +137,7 @@ export const LiveView = ({
           position={position}
           replay={replay}
           table={table}
+          team={team}
         />
       )}
     </>

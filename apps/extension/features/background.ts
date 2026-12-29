@@ -9,6 +9,11 @@ import {
   saveLiveBattle,
   savePastBattle,
 } from "./fort-battle/background.ts";
+import {
+  fortTeamSharing,
+  saveOwnOrder,
+  syncTeam,
+} from "./fort-team/background.ts";
 import { gameCallLog } from "./game-calls/dev-log.ts";
 import { saveGear, saveItemCatalog } from "./items/background.ts";
 import type { PageMessage } from "./messages.ts";
@@ -27,6 +32,7 @@ const BACKGROUND_FEATURES: readonly BackgroundFeature[] = [
   alertNotifications,
   faroBlocking,
   fortBattleTracking,
+  fortTeamSharing,
   taskTracking,
   upcomingBattleTracking,
   ...(import.meta.env.DEV ? [gameCallLog] : []),
@@ -53,6 +59,10 @@ export const routePageMessage = async (
   server: string
 ): Promise<void> => {
   switch (message.type) {
+    case "fort-battle-alive": {
+      await syncTeam(server);
+      return;
+    }
     case "fort-battle-finished": {
       await saveFinishedBattle(server, message.fortId, message.results);
       return;
@@ -63,6 +73,10 @@ export const routePageMessage = async (
     }
     case "fort-battle-map": {
       await saveFortMap(server, message.fortId, message.map);
+      return;
+    }
+    case "fort-battle-order": {
+      await saveOwnOrder(server, message.order);
       return;
     }
     case "fort-battle-past": {

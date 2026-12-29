@@ -21,6 +21,10 @@ const TEXTS: Readonly<
     label: "Roles",
     title: "Who stands out as a tank or a damage dealer",
   },
+  hasTeamMoves: {
+    label: "Team moves",
+    title: "Where your team is about to go, and what its leaders plan",
+  },
 };
 
 const updateOptions = createQueuedUpdater(

@@ -27,6 +27,8 @@ export interface Highlight {
   action: RoundAction | null;
   /** Whether the map and the list are about the whole battle of the picked player. */
   isTracking: boolean;
+  /** Whether the next click on the map says where the picked player should go. */
+  isPlanning: boolean;
   /**
    * Picks a player on the map and opens their details, or lets go with `null`. While tracking, that
    * only goes from one player to another: a stray click shouldn't end it.
@@ -39,6 +41,7 @@ export interface Highlight {
   /** Whose row in the table is under the pointer. */
   rowId: number | null;
   setAction: (action: RoundAction | null) => void;
+  setIsPlanning: (isPlanning: boolean) => void;
   setIsTracking: (isTracking: boolean) => void;
   setPointedCell: (cell: OccupiedCell | null) => void;
   setRowId: (playerId: number | null) => void;
@@ -53,11 +56,14 @@ export interface Highlight {
 export const useHighlight = (): Highlight => {
   const [action, setAction] = useState<RoundAction | null>(null);
   const [pickedId, setPickedId] = useState<number | null>(null);
+  const [isPlanning, setIsPlanning] = useState(false);
   const [isTracking, setIsTracking] = useState(false);
   const [pointedCell, setPointedCell] = useState<OccupiedCell | null>(null);
   const [rowId, setRowId] = useState<number | null>(null);
   const togglePicked = useCallback(
     (playerId: number): void => {
+      // A plan is for the player it was begun for.
+      setIsPlanning(false);
       setPickedId((current) =>
         current === playerId && !isTracking ? null : playerId
       );
@@ -67,6 +73,7 @@ export const useHighlight = (): Highlight => {
   const [tab, setTab] = useState<SideTab>("details");
   const pickOnMap = useCallback(
     (playerId: number | null): void => {
+      setIsPlanning(false);
       if (playerId !== null) {
         setPickedId(playerId);
         setTab("details");
@@ -82,12 +89,14 @@ export const useHighlight = (): Highlight => {
   );
   return {
     action,
+    isPlanning,
     isTracking,
     pickOnMap,
     pickedId,
     pointedCell,
     rowId,
     setAction,
+    setIsPlanning,
     setIsTracking,
     setPointedCell,
     setRowId,

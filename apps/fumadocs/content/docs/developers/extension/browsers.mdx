@@ -14,7 +14,9 @@ One codebase builds for both. The code checks whether an API exists, not which b
 | Alert sounds | Played by an offscreen page | Played by the background |
 | Notification sound | Silent when the alert has its own sound | The system may add its own |
 | Extra permissions | `offscreen`, `sidePanel` | None |
-| Oldest version | Not set in the manifest | 128, the first with content scripts in the page's world |
+| Connection of a fort team | Keeps the background running | The game's page wakes the background every 20 seconds |
+| Question before joining a fort team | None | From 140 on, for the data category `websiteContent` |
+| Oldest version | 116, the first in which a WebSocket keeps the background running | 128, the first with content scripts in the page's world |
 
 Chrome closes the offscreen page after 30 seconds without sound, so `play-sound.ts` opens it again when needed.
 
@@ -43,6 +45,16 @@ WXT generates the manifest from `wxt.config.ts`. Two parts come from code:
 - **The Faro rules** are written to `rules/faro.json` during the build, from `features/faro/rules.ts`.
 
 A new permission can disable the extension until the user accepts it. Add one only when you need it, and update [Privacy and permissions](/docs/guide/privacy#permissions).
+
+## The relay's address
+
+Fort teams need [the relay](/docs/developers/web-and-api#the-relay). Its address is built into the extension from `VITE_RELAY_URL`:
+
+```bash
+VITE_RELAY_URL=wss://api.example.com/relay bun run build
+```
+
+Without it, the Fort battle tool has no teams. For a release, the address has to start with `wss://`. A `ws://` address only works on `localhost`.
 
 ## Before publishing
 

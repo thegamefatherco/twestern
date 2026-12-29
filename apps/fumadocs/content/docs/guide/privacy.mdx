@@ -3,8 +3,8 @@ title: Privacy and permissions
 description: What Western reads, stores and changes, and why it needs each permission.
 ---
 
-- Everything Western stores stays in your browser. It sends none of it to us or to anyone else.
-- It makes no requests of its own, with two exceptions: it loads the icons of tasks and items it shows, from the address the game gives, and it [buys what you order](#orders-in-the-shop) in the Shop tool.
+- Everything Western stores stays in your browser, unless you join a [fort team](#fort-teams). Then your moves in fort battles go to your team, encrypted.
+- It makes no requests of its own, with three exceptions: it connects to our server while you are in a fort team, it loads the icons of tasks and items it shows, from the address the game gives, and it [buys what you order](#orders-in-the-shop) in the Shop tool.
 - It has no account, no analytics and no tracking.
 - It changes what the game sends in two ways: it [blocks Faro](#blocked-telemetry) and [removes two lists from chat requests](#changes-to-chat-requests).
 
@@ -16,6 +16,7 @@ Western only runs on the game page of [supported markets](/docs/guide#supported-
 - **Your items**, from the game's page: what is in your bag that you can wear, what you wear, and your skill points, class and sex, which decide what you can wear.
 - **The game's list of all items and sets**, from the game's page.
 - **The fort battle you have open**, from the game's page: the players the game shows you, with their name, town, level, class, health, damage, shots, leadership bonus, position in the fort and whether they are online.
+- **What you chose to do next in a fort battle**, from the game's page: the cell you go to, and whether the game lets you lead your side. Before the battle, the start and the first target you picked.
 - **The fort battles you joined**, from the game's chat rooms: the fort, its name, your side and the start. Western doesn't read the messages in them.
 - **The Union Pacific shop**, from the game's page once you open it: its items, their prices and how many are left.
 - **The game's own requests to `game.php` and their answers.** Western looks in them for job motivation, fort battles and the answers to your orders in the shop, and ignores the rest. It removes your session token from the request before passing it on inside the extension, and doesn't store the requests or answers.
@@ -39,6 +40,8 @@ All of it is in the extension's storage in your browser:
 | Fort battles you had open while they ran, with their players, the fort's map and every round | On your disk, until you delete them under **Saved battles** in the Fort battle tool |
 | What you show on the fort's map, and what its heatmap counts | One for all worlds |
 | How wide the fort's map is, with and without the table, and whether you hide one | One for all worlds |
+| The code of your fort team | One for each world, until you leave the team |
+| Your own and your teammates' next moves, and the plans you made as a leader | One list for each world; your teammates' are deleted when the connection ends, and all of it at the latest when you close the browser |
 | The fort battles you joined | One list for each world; each battle until it starts |
 | The items of the Union Pacific shop, and your last order | One for each world; deleted when you load the game again, and at the latest when you close the browser |
 | The item you picked in the Shop tool, its amount and what you pay with | One for each world |
@@ -55,6 +58,20 @@ When you click **Save as file**, your browser saves the battle as a file, like a
 **Add to calendar** and **Export all** in the Alerts tool save a file in the same way. It has the fort's name, your side, the start and the world.
 
 Removing the extension deletes everything, except the files you saved.
+
+## Fort teams
+
+Nothing here happens until you create or join a [team](/docs/guide/fort-battle#play-as-a-team). Then, while you have a battle open that you are in, Western connects to our server, the relay, and sends:
+
+- the number the game has for your character
+- the cell you go to next, and before the battle the cell you start on
+- whether you lead your side in the game, and the moves you plan for others
+
+Your extension encrypts this with a key made from the team's code. Everyone who has the code and is on the same side can read it. The relay can't, because the code is never sent to it.
+
+What the relay does see is your IP address, a scrambled name for the team's room, when you send something and how much, and how many are in the room. It keeps the last message of each member in memory while they are connected, and forgets it when they leave. It writes none of this down.
+
+To stop, click **Leave team**. Closing the battle's window in the game also ends the connection.
 
 ## Blocked telemetry
 
@@ -93,5 +110,7 @@ InnoGames decides which tools and scripts are allowed. Read the rules of your ma
 | Block content (`declarativeNetRequest`) | To block Faro. The browser does the blocking itself. |
 | Side panel (Chrome) | To show the panel. |
 | Offscreen pages (Chrome) | To play your alert sounds, which Chrome doesn't allow in the background. |
+
+In Firefox 140 and later, the browser asks you before you join your first fort team, because your moves are then sent to others. You can take this back in `about:addons`, in the permissions of Western.
 
 Western doesn't ask to read your other tabs or your browsing history.

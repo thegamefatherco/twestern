@@ -15,6 +15,7 @@ import type { FortMap } from "./battle.ts";
 import { readFortMap } from "./read-fort-map.ts";
 import { readLiveBattle } from "./read-live-battle.ts";
 import type { RoundClock } from "./read-live-battle.ts";
+import { readOwnOrder } from "./read-own-order.ts";
 import { countRound, resumeCount } from "./shot-stats.ts";
 import type { ShotCount } from "./shot-stats.ts";
 import {
@@ -25,6 +26,9 @@ import {
 
 /** Players come online in bursts, and the game applies a round after it signals it. */
 const LIVE_DELAY_MS = 100;
+
+/** Browsers may stop the background after 30 seconds without a message. */
+const ALIVE_INTERVAL_MS = 20_000;
 
 type Listen = TheWestWindow["EventHandler"]["listen"];
 
@@ -92,6 +96,7 @@ const watchBattle = (
 ): void => {
   let characters: readonly FortBattleCharacter[] | undefined;
   let clock: RoundClock | undefined;
+  let isLeader = false;
   let ownPlayerId: number | undefined;
   let shots: { count: ShotCount; round: number } | undefined;
 
@@ -116,6 +121,19 @@ const watchBattle = (
   };
   const sendSoon = createDelayedSend(send, LIVE_DELAY_MS);
 
+  // On its own: a new order isn't a new round, which would be saved again.
+  const sendOrder = createDelayedSend((): void => {
+    const order = readOwnOrder({
+      characters: characters ?? [],
+      fortId,
+      isLeader,
+      ownPlayerId,
+    });
+    if (order !== null) {
+      post({ order, type: "fort-battle-order" });
+    }
+  }, LIVE_DELAY_MS);
+
   const signal = `fort_battle_${fortId}_received`;
   listen(`${signal}_game_info`, (info: FortBattleGameInfo) => {
     // The first message of a connection: the characters of an earlier one are out of date.
@@ -125,6 +143,7 @@ const watchBattle = (
       nextRoundAt: Date.now() + info.starttime,
       round: info.roundnumber,
     };
+    isLeader = Boolean(info.isLeader);
     ownPlayerId = info.playerid;
   });
   listen(`${signal}_map_info`, (info: FortBattleMapInfo) => {
@@ -135,6 +154,7 @@ const watchBattle = (
     const round = clock?.round ?? 0;
     shots = { count: resumeCount(shots, characters, round), round };
     sendSoon();
+    sendOrder();
   });
   listen(`${signal}_round_info`, (info: FortBattleRoundInfo) => {
     clock = {
@@ -149,7 +169,10 @@ const watchBattle = (
       };
     }
     sendSoon();
+    sendOrder();
   });
+  // The game confirms every order, and then keeps it with the player's character.
+  listen(`${signal}_confirmation`, sendOrder);
   listen(`${signal}_online_state`, sendSoon);
   listen(`${signal}_finish_msg`, onFinish);
 };
@@ -169,6 +192,11 @@ const watchWindows = (
   const sendWindows = (): void => {
     post({ type: "fort-battle-windows", windows });
   };
+  setInterval(() => {
+    if (windows.some((uid) => fortIdOf(uid) !== null)) {
+      post({ type: "fort-battle-alive" });
+    }
+  }, ALIVE_INTERVAL_MS);
   const watchFort = (fortId: number): void => {
     // The game drops its own listeners with the window; these stay for the next time.
     if (watchedForts.has(fortId)) {

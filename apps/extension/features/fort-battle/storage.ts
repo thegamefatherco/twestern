@@ -20,6 +20,8 @@ export interface FortMapOptions {
   hasMoves: boolean;
   /** Who stands out as a tank or a damage dealer. Newer than the others, so it can be missing. */
   hasRoles?: boolean;
+  /** Where the team is about to go. Can be missing, too. */
+  hasTeamMoves?: boolean;
 }
 
 /** The same for all worlds. Only the panel writes it. */

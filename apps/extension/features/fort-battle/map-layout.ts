@@ -230,12 +230,18 @@ export const trailPath = (
     )
     .join("");
 
+/** The line of an arrow and its head as SVG paths: a dashed line still has a solid head. */
+interface Arrow {
+  head: string;
+  line: string;
+}
+
 /** From the middle of the old cell to the edge of the player's marker in the new one. */
 const moveArrow = (
   map: FortMap,
   { from, side, to }: Move,
   { cellSize, markerSize }: { cellSize: number; markerSize: number }
-): string => {
+): Arrow => {
   const { x: startX, y: startY } = middleOf(map, from, cellSize);
   const end = middleOf(map, to, cellSize);
   const [dx, dy] = [end.x - startX, end.y - startY];
@@ -249,15 +255,17 @@ const moveArrow = (
   const tip = inPath(tipX, tipY);
   const left = inPath(tipX - x * back + y * out, tipY - y * back - x * out);
   const right = inPath(tipX - x * back - y * out, tipY - y * back + x * out);
-  return `M${inPath(startX, startY)}L${tip}M${left}L${tip}L${right}`;
+  return {
+    head: `M${left}L${tip}L${right}`,
+    line: `M${inPath(startX, startY)}L${tip}`,
+  };
 };
 
-/** An arrow for each move as one SVG path. The tips end at markers as large as `markerSize`. */
-export const moveArrows = (
+const arrowsOf = (
   map: FortMap,
   moves: readonly Move[],
   sizes: { cellSize: number; markerSize: number }
-): string =>
+): Arrow[] =>
   moves
     // Only what is on the grid can be drawn.
     .filter(
@@ -266,8 +274,31 @@ export const moveArrows = (
         map.cells[from] !== undefined &&
         map.cells[to] !== undefined
     )
-    .map((move) => moveArrow(map, move, sizes))
+    .map((move) => moveArrow(map, move, sizes));
+
+/** An arrow for each move as one SVG path. The tips end at markers as large as `markerSize`. */
+export const moveArrows = (
+  map: FortMap,
+  moves: readonly Move[],
+  sizes: { cellSize: number; markerSize: number }
+): string =>
+  arrowsOf(map, moves, sizes)
+    .map(({ head, line }) => line + head)
     .join("");
+
+/** Arrows to where players are about to go, as one path for the lines and one for the heads. */
+export const nextMoveArrows = (
+  map: FortMap,
+  moves: readonly Move[],
+  cellSize: number
+): Arrow => {
+  // Nobody's marker is there yet, so the tips go up to the middle.
+  const arrows = arrowsOf(map, moves, { cellSize, markerSize: 0 });
+  return {
+    head: arrows.map(({ head }) => head).join(""),
+    line: arrows.map(({ line }) => line).join(""),
+  };
+};
 
 /** The lines between sectors as an SVG path, with each cell `size` wide. */
 export const sectorBorders = (map: FortMap, size: number): string => {
@@ -357,6 +388,19 @@ export const cellOfPlayer = <T extends MapPlayer>(
   playerId: number | null
 ): OccupiedCell<T> | undefined =>
   occupied.find(({ players }) => players.some(({ id }) => id === playerId));
+
+/** The cell a step away; the same one at the edge of the grid. */
+export const cellBeside = (
+  { height, width }: Pick<FortMap, "height" | "width">,
+  cell: number,
+  step: MapPoint
+): number => {
+  const { x, y } = pointOf({ width }, cell);
+  const [nextX, nextY] = [x + step.x, y + step.y];
+  return nextX >= 0 && nextX < width && nextY >= 0 && nextY < height
+    ? nextY * width + nextX
+    : cell;
+};
 
 /** The next occupied cell, or the previous one, starting over at the end. */
 export const stepFrom = <T extends MapPlayer>(

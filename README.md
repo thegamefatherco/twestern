@@ -8,7 +8,7 @@ Tools for [The West](https://www.the-west.net) in a side panel next to the game.
 - **Alerts**: notifications about your queue, cash, health, energy, motivation and level
 - **Settings**: a switch that blocks the game's telemetry
 
-Western is an independent project, not made by InnoGames. It never plays for you, and your data stays in your browser. It does change some of the game's requests: see [Privacy and permissions](apps/fumadocs/content/docs/guide/privacy.mdx).
+Western is an independent project, not made by InnoGames. It never plays for you, and your data stays in your browser unless you share your moves with a fort team. It does change some of the game's requests: see [Privacy and permissions](apps/fumadocs/content/docs/guide/privacy.mdx).
 
 ## Use it
 
@@ -38,9 +38,10 @@ The web app and API need environment variables first: see [Setup](apps/fumadocs/
 | `apps/extension` | The browser extension: the product |
 | `apps/fumadocs` | The documentation site |
 | `apps/web` | Web app, still mostly starter code |
-| `apps/server` | API, still mostly starter code |
+| `apps/server` | API, still mostly starter code, with the relay for fort teams |
 | `packages/proxy` | Captures the game's requests; lists the supported markets |
 | `packages/player` | Reads, validates and shows a player |
+| `packages/relay` | The messages between the extension and the relay |
 | `packages/types` | Types of the game's global objects |
 | `packages/ui` | Shared shadcn/ui components |
 | `packages/api` | oRPC procedures |

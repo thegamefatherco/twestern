@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 
+import type { TeamOnMap } from "../fort-team/use-team.ts";
 import { BATTLE_SIDES } from "./battle.ts";
 import type { FortMap } from "./battle.ts";
 import { FortLayout } from "./fort-layout.tsx";
@@ -25,6 +26,7 @@ export const ReplayMap = ({
   position,
   replay,
   table,
+  team,
 }: {
   /** Shared with the table. */
   highlight: Highlight;
@@ -35,6 +37,8 @@ export const ReplayMap = ({
   replay: BattleReplay;
   /** The players, of the round or of the whole battle. */
   table: ReactNode;
+  /** The next moves of the user's team; left out when there are none to show. */
+  team?: TeamOnMap;
 }) => {
   const { battle, index, moves, players, showRound } = position;
   const actions = useMemo(() => actionsOf(battle, moves), [battle, moves]);
@@ -68,6 +72,7 @@ export const ReplayMap = ({
         moves,
         ownId,
         players: standing,
+        team,
         track,
       }}
       table={table}

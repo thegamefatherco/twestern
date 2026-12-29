@@ -1,9 +1,11 @@
 import { z } from "zod";
 
 import {
+  fortBattleAliveMessageSchema,
   fortBattleFinishedMessageSchema,
   fortBattleLiveMessageSchema,
   fortBattleMapMessageSchema,
+  fortBattleOrderMessageSchema,
   fortBattlePastMessageSchema,
   fortBattleWindowsMessageSchema,
 } from "./fort-battle/messages.ts";
@@ -29,9 +31,11 @@ import {
  * A feature that sends data from the page adds its schema here and a case in features/background.ts.
  */
 export const pageMessageSchema = z.discriminatedUnion("type", [
+  fortBattleAliveMessageSchema,
   fortBattleFinishedMessageSchema,
   fortBattleLiveMessageSchema,
   fortBattleMapMessageSchema,
+  fortBattleOrderMessageSchema,
   fortBattlePastMessageSchema,
   fortBattleWindowsMessageSchema,
   gameCallMessageSchema,

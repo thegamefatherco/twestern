@@ -114,9 +114,16 @@ export const updateFortBattles = (
     }
     case "players": {
       // These answers leave out the start and the fort, which the first one had.
-      const { limits, players } = change;
+      const { limits, ownTarget, players } = change;
       return withView(state, change.uid, (view) =>
-        view?.stage === "waiting" ? { ...view, limits, players } : view
+        view?.stage === "waiting"
+          ? {
+              ...view,
+              limits,
+              ownTarget: ownTarget === undefined ? view.ownTarget : ownTarget,
+              players,
+            }
+          : view
       );
     }
     case "started": {

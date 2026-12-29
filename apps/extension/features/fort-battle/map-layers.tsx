@@ -3,12 +3,15 @@ import { formatCompact } from "@western/ui/lib/text";
 import { cn } from "@western/ui/lib/utils";
 import { memo } from "react";
 
+import { crowdedCells } from "../fort-team/team-moves.ts";
+import type { TeamMoves } from "../fort-team/team-moves.ts";
 import { BATTLE_SIDES } from "./battle.ts";
 import type { BattleSide, FortMap, MapPoint } from "./battle.ts";
 import {
   gridLines,
   innerBorders,
   moveArrows,
+  nextMoveArrows,
   pointOf,
   sectorBorders,
   sectorLabels,
@@ -193,6 +196,122 @@ export const Moves = memo(
     })
 );
 Moves.displayName = "Moves";
+
+/** Told apart from the moves of the last round, which are solid, and from each other. */
+export const MOVE_DASHES = "5 5";
+export const PLAN_DASHES = "0.5 5";
+/** Around the cell a leader wants someone to go to. */
+const PLAN_RING = CELL_SIZE * 0.4;
+
+/** Arrows that aren't true yet. */
+const NextArrows = ({
+  className,
+  dashes,
+  isHighlight,
+  map,
+  moves,
+}: {
+  className: string;
+  dashes: string;
+  isHighlight: boolean;
+  map: FortMap;
+  moves: readonly Move[];
+}) => {
+  const { head, line } = nextMoveArrows(map, moves, CELL_SIZE);
+  return (
+    <g
+      className={cn("fill-none", className)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {/* Sets it apart from whatever is below. */}
+      {isHighlight ? (
+        <path className="stroke-background stroke-[6]" d={line + head} />
+      ) : null}
+      <g
+        className={cn(
+          "stroke-current",
+          isHighlight ? "stroke-[3]" : "stroke-2"
+        )}
+      >
+        <path d={line} strokeDasharray={dashes} />
+        <path d={head} />
+      </g>
+    </g>
+  );
+};
+
+/** Where the team is about to go by their own choice, and where its leaders want them. */
+export const NextMoves = memo(
+  ({
+    isHighlight = false,
+    map,
+    side,
+    team: { moves, plans },
+  }: {
+    /** For the players who stand out. */
+    isHighlight?: boolean;
+    map: FortMap;
+    side: BattleSide;
+    team: TeamMoves;
+  }) => (
+    <g className="pointer-events-none">
+      <NextArrows
+        className={SIDE_CLASSES[side]}
+        dashes={MOVE_DASHES}
+        isHighlight={isHighlight}
+        map={map}
+        moves={moves.map((move) => ({ ...move, side }))}
+      />
+      <NextArrows
+        className="text-foreground"
+        dashes={PLAN_DASHES}
+        isHighlight={isHighlight}
+        map={map}
+        moves={plans.flatMap(({ from, playerId, to }) =>
+          from === null ? [] : [{ from, playerId, side, to }]
+        )}
+      />
+      {plans.map(({ playerId, to }) => {
+        const { x, y } = pointOf(map, to);
+        return (
+          <circle
+            className={cn(
+              "stroke-foreground fill-none",
+              isHighlight ? "stroke-[2.5]" : "stroke-[1.5]"
+            )}
+            cx={(x + 0.5) * CELL_SIZE}
+            cy={(y + 0.5) * CELL_SIZE}
+            key={playerId}
+            r={PLAN_RING}
+          />
+        );
+      })}
+    </g>
+  )
+);
+NextMoves.displayName = "NextMoves";
+
+/** How many go to the same cell, although it only has room for one. */
+export const CrowdedCells = memo(
+  ({ map, moves }: { map: FortMap; moves: TeamMoves["moves"] }) =>
+    [...crowdedCells(moves)].map(([cell, count]) => {
+      const { x, y } = pointOf(map, cell);
+      return (
+        <text
+          className="fill-foreground stroke-background hidden stroke-[4] text-[14px] font-bold [paint-order:stroke] @min-[30rem]/map:block"
+          dominantBaseline="central"
+          key={cell}
+          textAnchor="middle"
+          x={(x + 1) * CELL_SIZE}
+          y={y * CELL_SIZE}
+        >
+          {count}
+        </text>
+      );
+    })
+);
+CrowdedCells.displayName = "CrowdedCells";
 
 const HELD_BORDER = { cellSize: CELL_SIZE, thickness: 3 };
 const POINTED_BORDER = { cellSize: CELL_SIZE, thickness: 5 };

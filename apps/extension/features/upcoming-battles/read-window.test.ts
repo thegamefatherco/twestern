@@ -8,6 +8,7 @@ const WAITING: BattleReading = {
   fort: { x: 1, y: 2 },
   limits: LIMITS,
   ownSide: "defense",
+  ownTarget: null,
   players: [],
   startsAt: 5,
   type: "waiting",

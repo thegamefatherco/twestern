@@ -38,6 +38,7 @@ test("reads a battle the player waits for", () => {
     fort: { x: 100, y: 200 },
     limits: LIMITS,
     ownSide: "attack",
+    ownTarget: null,
     players: [WAITING_PLAYER],
     startsAt: NOW + 60_000,
     type: "waiting",
@@ -109,6 +110,17 @@ test("takes the player's own position from the answer, not the older list", () =
   expect(
     readBattleCall(callOf({ action: "updatechars" }, body), NOW)
   ).toMatchObject({ players: [{ cell: 14 }, { cell: null }] });
+});
+
+test("reads where the player goes first", () => {
+  const page = { ...WAITING_PAGE, selfTarget: 20 };
+  expect(readBattleCall(callOf({ mode: "index" }, page), NOW)).toMatchObject({
+    ownTarget: 20,
+  });
+  const body = { playerlist: [], rules: RULES, selftarget: -1 };
+  expect(
+    readBattleCall(callOf({ action: "updatechars" }, body), NOW)
+  ).toMatchObject({ ownTarget: null });
 });
 
 test("reads a past battle, with health never below zero", () => {

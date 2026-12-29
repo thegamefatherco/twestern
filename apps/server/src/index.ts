@@ -4,6 +4,7 @@ import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
 import { appRouter } from "@western/api/routers/index";
+import { RELAY_PATH } from "@western/relay/limits";
 import { initLogger } from "evlog";
 import { createAuthMiddleware } from "evlog/better-auth";
 import type { BetterAuthInstance } from "evlog/better-auth";
@@ -15,6 +16,7 @@ import { cors } from "hono/cors";
 
 import { createContext } from "./context";
 import { ENV } from "./env.server";
+import { relayRoute, relaySocket } from "./relay/route";
 import { auth } from "./services";
 
 initLogger({
@@ -27,6 +29,9 @@ const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
 });
 
 const app = new Hono<EvlogVariables>();
+
+// Before the logging and the sign-in below: the relay keeps no record of who uses it.
+app.get(RELAY_PATH, relayRoute);
 
 app.use(
   evlog({
@@ -97,4 +102,4 @@ app.use("/*", async (c, next) => {
 
 app.get("/", (c) => c.text("OK"));
 
-export default app;
+export default { fetch: app.fetch, websocket: relaySocket };

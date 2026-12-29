@@ -1,6 +1,8 @@
 import { ScrollArea } from "@western/ui/components/scroll-area";
 import { cn } from "@western/ui/lib/utils";
 
+import { PlanButtons } from "../fort-team/planning.tsx";
+import { nextMoveTexts } from "../fort-team/team-text.ts";
 import { ActionList } from "./action-list.tsx";
 import { ActionTable } from "./action-table.tsx";
 import { sectorNameAt } from "./map-layout.ts";
@@ -17,10 +19,18 @@ export const MapDetails = <T extends MapPlayer>({
   model: {
     actions,
     detailed: players,
-    highlight: { isTracking, pickedId, setAction, setIsTracking },
+    highlight: {
+      isPlanning,
+      isTracking,
+      pickedId,
+      setAction,
+      setIsPlanning,
+      setIsTracking,
+    },
     map,
     names,
     ownId,
+    team,
     track,
   },
   warningsOf,
@@ -31,6 +41,30 @@ export const MapDetails = <T extends MapPlayer>({
 }) => {
   const [player] = players;
   const isEmpty = player === undefined;
+  /** Only for the one who stays when the pointer goes to the button. */
+  const showButtons = ({ health, id }: T) => {
+    if (id !== pickedId) {
+      return null;
+    }
+    const isTeammate = team?.plannable.has(id) === true && health > 0;
+    return (
+      <span className="flex flex-wrap gap-1.5">
+        {isTeammate && team.plan !== null ? (
+          <PlanButtons
+            hasPlan={team.plans.some(({ playerId }) => playerId === id)}
+            isPlanning={isPlanning}
+            onChange={setIsPlanning}
+            onRemove={() => {
+              team.plan?.(id, null);
+            }}
+          />
+        ) : null}
+        {track === undefined ? null : (
+          <TrackButton isTracking={isTracking} onChange={setIsTracking} />
+        )}
+      </span>
+    );
+  };
   const showPlayers = () => (
     <output className="flex shrink-0 flex-col gap-3">
       {isEmpty ? (
@@ -41,14 +75,11 @@ export const MapDetails = <T extends MapPlayer>({
       ) : (
         players.map((shown) => (
           <PlayerDetails
-            action={
-              track !== undefined && shown.id === pickedId ? (
-                <TrackButton isTracking={isTracking} onChange={setIsTracking} />
-              ) : null
-            }
+            action={showButtons(shown)}
             columns={columns}
             isOwn={shown.id === ownId}
             key={shown.id}
+            notes={team === undefined ? [] : nextMoveTexts(map, team, shown.id)}
             player={shown}
             sector={sectorNameAt(map, shown.cell)}
             warnings={warningsOf(shown)}

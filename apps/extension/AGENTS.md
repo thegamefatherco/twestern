@@ -21,11 +21,12 @@ page collector → content script → background → storage → panel
 ```
 
 - The panel only reads storage, and writes the user's own choices. The one exception are the Shop tool's commands, which go panel → content script → game page (`core/game-tab.ts`, `core/panel-command.ts`). Don't add others without asking. Any script on the page can forge one, so the page checks them itself, and never pays with nuggets.
+- Only the background talks to a server, and only for fort teams (`features/fort-team`). Everything it sends is sealed with the team's code first, and what comes back isn't trusted. Don't send anything else without asking.
 - The background checks each page message against `features/messages.ts`. Any script on the page can forge one, so take the world from the sender's address, never from the message.
 
 ## What may run where
 
-- **Background** (`features/*/background.ts`): no React and no DOM. In Chrome it is a service worker that can stop at any time, so keep state in storage and use alarms, not timers.
+- **Background** (`features/*/background.ts`): no React and no DOM. In Chrome it is a service worker that can stop at any time, so keep state in storage and use alarms, not timers. The one exception is the connection of a fort team, which keeps it running.
 - **Game page** (`features/*/page.ts`): no `browser` or `storage`, only `post()`. It starts before the game's scripts, so read the game's objects in `onGameLoaded`, and expect them to be missing when logged out. Group bursts of signals with `createDelayedSend`. Don't import zod here, or a file that does. The game replaces `String.prototype.replaceAll`, so there use it with regular expressions only.
 - **Panel** (`features/*/tool.tsx`): loaded with `lazy()`.
 - Check that an API exists (`browser.sidePanel === undefined`) instead of checking which browser it is.

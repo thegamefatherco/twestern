@@ -3,7 +3,7 @@ title: Web app and API
 description: What the starter apps do today, and how to extend them.
 ---
 
-The web app and API are a base with little of their own yet. The extension doesn't use either of them.
+The web app and API are a base with little of their own yet. The extension only uses [the relay](#the-relay) in the API, and nothing of the web app.
 
 <Callout type="warn" title="Accounts are lost on restart">
   No database is set up, so Better Auth keeps users and sessions in memory. Add
@@ -33,8 +33,26 @@ Files in `src/routes/_auth` need a session. The folder's name isn't part of the 
 | `/rpc/*`         | oRPC, used by the web app                            |
 | `/api-reference` | The same procedures over HTTP, with a reference page |
 | `/api/auth/*`    | Better Auth                                          |
+| `/relay`         | A WebSocket for [fort teams](#the-relay)             |
 
-Only `CORS_ORIGIN` may call it from a browser. Session cookies are `Secure` and `SameSite=None`, so that the web app and API can have different domains. Outside `localhost`, both need HTTPS.
+Only `CORS_ORIGIN` may call it from a browser, except for the relay. Session cookies are `Secure` and `SameSite=None`, so that the web app and API can have different domains. Outside `localhost`, both need HTTPS.
+
+## The relay
+
+`/relay` lets the members of a [fort team](/docs/guide/fort-battle#play-as-a-team) see each other's moves. It is in `apps/server/src/relay`, and its messages and limits are in `packages/relay`, which the extension uses too.
+
+A member joins a room and publishes a box, which the relay passes on to the others. Whoever joins later gets the last box of everyone. The boxes are sealed by the extension, and the relay can't open them: see [Fort teams](/docs/developers/extension/architecture#fort-teams).
+
+- **It keeps rooms in memory, in one process.** With several, members of the same team wouldn't find each other. A restart loses nothing: everyone connects again and sends their state.
+- **It has no sign-in.** A room's id is 128 bits long and comes from a code that nobody can guess.
+- **It logs nothing.** The route comes before the logging and sign-in in `src/index.ts`. Keep it there, and turn off the access logs of a proxy in front of it if they keep IP addresses.
+- **It has limits**, in `limits.ts`: for the size of a message, the members of a room, the connections of the server and how fast a member can send. There is no limit for each IP address: set that in the proxy.
+
+To try it, run the server and give the extension its address:
+
+```dotenv title="apps/extension/.env"
+VITE_RELAY_URL=ws://localhost:3000/relay
+```
 
 ## Add a procedure
 

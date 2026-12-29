@@ -51,6 +51,7 @@ export const GAME_CHARACTER: FortBattleCharacter = {
   characterclass: 3,
   characterid: 0,
   damage: { damagemax: 90, damagemin: 40 },
+  destinycell: 14,
   health: 900,
   healthmax: 1000,
   level: 100,

@@ -18,7 +18,6 @@ export const GAME_DOMAINS = [
   "the-west.ru",
   "the-west.ru.com",
   "the-west.sk",
-  "the-werst.net",
 ] as const;
 
 export const GAME_PATH = "/game.php";

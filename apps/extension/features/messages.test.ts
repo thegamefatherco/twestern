@@ -27,6 +27,8 @@ const BATTLE = {
   shots: [{ damage: null, shooterId: 1, targetId: 2 }],
 };
 
+const ORDER = { fortId: 12, isLeader: false, playerId: 1, target: null };
+
 const GEAR = {
   build: sampleBuild(),
   gear: { owned: [{ id: 1, upgrade: 2 }], worn: [] },
@@ -71,6 +73,8 @@ test("accepts the extension's own messages", () => {
       windows: ["fortbattle-12", "fortbattle-m12", "cemetery"],
     },
     { battle: BATTLE, source: "western", type: "fort-battle-live" },
+    { order: ORDER, source: "western", type: "fort-battle-order" },
+    { source: "western", type: "fort-battle-alive" },
     {
       fortId: 12,
       results: "{}",
@@ -138,6 +142,11 @@ test("rejects forged or malformed messages", () => {
       type: "fort-battle-live",
     },
     { map: null, source: "western", type: "fort-battle-past" },
+    {
+      order: { ...ORDER, target: -1 },
+      source: "western",
+      type: "fort-battle-order",
+    },
     {
       battles: [{ fortId: 12, name: "", side: null, startsAt: 1 }],
       source: "western",

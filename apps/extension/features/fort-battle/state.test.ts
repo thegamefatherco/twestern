@@ -18,6 +18,7 @@ const WAITING: BattleReading = {
   fort: { x: 100, y: 200 },
   limits: LIMITS,
   ownSide: "attack",
+  ownTarget: 20,
   players: [WAITING_PLAYER],
   startsAt: 1000,
   type: "waiting",
@@ -67,6 +68,19 @@ test("shows a battle while its window is open, and forgets it after", () => {
 
 test("ignores an answer that arrives after its window was closed", () => {
   expect(run(windows(UID), windows(), WAITING)).toEqual([]);
+});
+
+test("only an answer that has the player's target changes it", () => {
+  const players = { limits: LIMITS, players: [], type: "players", uid: UID };
+  const targetAfter = (change: object): unknown =>
+    currentView(
+      run(windows(UID), WAITING, {
+        ...players,
+        ...change,
+      } as FortBattlesChange)
+    );
+  expect(targetAfter({})).toMatchObject({ ownTarget: 20 });
+  expect(targetAfter({ ownTarget: null })).toMatchObject({ ownTarget: null });
 });
 
 test("new players keep the start and the fort", () => {

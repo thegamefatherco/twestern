@@ -40,6 +40,8 @@ const battlePageSchema = z.discriminatedUnion("stage", [
     isDefender: z.boolean(),
     playerlist: z.array(waitingPlayerSchema),
     rules: rulesSchema,
+    /** The cell the player goes to first; negative until picked. The others' is a secret. */
+    selfTarget: numeric.optional(),
     stage: z.literal("waiting"),
     /** Seconds until the battle. */
     startTime: numeric,
@@ -65,6 +67,7 @@ const playerUpdateSchema = z.object({
   playerlist: z.array(waitingPlayerSchema),
   rules: rulesSchema,
   selfpos: numeric.optional(),
+  selftarget: numeric.optional(),
 });
 
 const resultPlayerSchema = z.object({
@@ -109,6 +112,8 @@ export type BattleReading =
       fort: MapPoint;
       limits: PlayerLimits;
       ownSide: BattleSide;
+      /** The cell the player goes to first; `null` until picked. */
+      ownTarget: number | null;
       players: WaitingPlayer[];
       /** Real time, in milliseconds. */
       startsAt: number;
@@ -126,6 +131,8 @@ export type BattleReading =
   | { type: "none"; uid: string }
   | {
       limits: PlayerLimits;
+      /** Left out when the answer doesn't say. */
+      ownTarget?: number | null;
       players: WaitingPlayer[];
       type: "players";
       uid: string;
@@ -133,10 +140,13 @@ export type BattleReading =
   /** The list of past battles, which replaces the results of one. */
   | { type: "results-list" };
 
+/** The game's number for a cell; negative when none is picked. */
+const toCell = (index: number): number | null => (index >= 0 ? index : null);
+
 const toWaitingPlayer = (
   player: z.infer<typeof waitingPlayerSchema>
 ): WaitingPlayer => ({
-  cell: player.idx >= 0 ? player.idx : null,
+  cell: toCell(player.idx),
   characterClass: player.class,
   coords: player.coords,
   damage: player.weapon_damage,
@@ -228,6 +238,7 @@ const readBattlePage = (
         ...common,
         fort: page.fortCoords,
         ownSide: page.isDefender ? "defense" : "attack",
+        ownTarget: toCell(page.selfTarget ?? -1),
         players: page.playerlist.map(toWaitingPlayer),
         type: "waiting",
       }
@@ -246,9 +257,10 @@ const readPlayerUpdate = (body: unknown, uid: string): BattleReading | null => {
   if (!update.success) {
     return null;
   }
-  const { playerId, playerlist, rules, selfpos } = update.data;
+  const { playerId, playerlist, rules, selfpos, selftarget } = update.data;
   return {
     limits: toLimits(rules),
+    ...(selftarget === undefined ? {} : { ownTarget: toCell(selftarget) }),
     players: playerlist.map((player) =>
       toWaitingPlayer(
         // The list still has the player's position from before this very request.

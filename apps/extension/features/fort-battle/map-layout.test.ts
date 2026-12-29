@@ -2,10 +2,12 @@ import { expect, test } from "bun:test";
 
 import type { FortMap } from "./battle.ts";
 import {
+  cellBeside,
   cellOfPlayer,
   gridLines,
   innerBorders,
   moveArrows,
+  nextMoveArrows,
   occupiedCells,
   sectorBorders,
   sectorLabels,
@@ -203,4 +205,19 @@ test("draws a trail for each run of cells, but not for a single one", () => {
   expect(trailPath(MAP, [[0, 1, 4], [5], [3, 4]], 10)).toBe(
     "M5 5L15 5L15 15M5 15L15 15"
   );
+});
+
+test("the arrow of a next move ends in the middle, with its head apart", () => {
+  const move = { from: 0, playerId: 1, side: "attack", to: 1 } as const;
+  const { head, line } = nextMoveArrows(MAP, [move, move], 20);
+  expect(line).toBe("M10 10L28 10M10 10L28 10");
+  expect(head.match(/M/gu)).toHaveLength(2);
+});
+
+test("goes from cell to cell, but not off the grid", () => {
+  expect(cellBeside(MAP, 0, { x: 1, y: 0 })).toBe(1);
+  expect(cellBeside(MAP, 0, { x: 0, y: 1 })).toBe(3);
+  // The end of a row isn't next to the start of the one below.
+  expect(cellBeside(MAP, 2, { x: 1, y: 0 })).toBe(2);
+  expect(cellBeside(MAP, 0, { x: 0, y: -1 })).toBe(0);
 });
