@@ -8,7 +8,6 @@
     "compile": "bun build --compile --no-compile-autoload-dotenv --minify --sourcemap --bytecode ./src/index.ts --outfile server",
     "dev": "bun run --hot src/index.ts",
     "start": "bun run dist/index.mjs",
-    "test": "bun test",
     "env:generate": "varlock codegen"
   },
   "dependencies": {
@@ -18,9 +17,10 @@
     "@western/api": "workspace:*",
     "@western/auth": "workspace:*",
     "@western/relay": "workspace:*",
+    "@western/relay-server": "workspace:*",
     "better-auth": "catalog:",
     "evlog": "catalog:",
-    "hono": "^4.13.18",
+    "hono": "catalog:",
     "varlock": "catalog:",
     "zod": "catalog:"
   },

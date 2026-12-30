@@ -41,9 +41,11 @@ The web app and API need environment variables first: see [Setup](apps/fumadocs/
 | `apps/fumadocs` | The documentation site |
 | `apps/web` | Web app, still mostly starter code |
 | `apps/server` | API, still mostly starter code, with the relay for fort teams |
+| `apps/tui` | `western-relay`, for those who run their own relay |
 | `packages/proxy` | Captures the game's requests; lists the supported markets |
 | `packages/player` | Reads, validates and shows a player |
 | `packages/relay` | The messages between the extension and the relay |
+| `packages/relay-server` | The relay for fort teams |
 | `packages/types` | Types of the game's global objects |
 | `packages/ui` | Shared shadcn/ui components |
 | `packages/api` | oRPC procedures |
@@ -58,7 +60,8 @@ Run these from the root:
 
 | Command               | What it does                                  |
 | --------------------- | --------------------------------------------- |
-| `bun run dev`         | Starts all apps                               |
+| `bun run dev`         | Starts all apps, except the relay's TUI       |
+| `bun run dev:tui`     | Starts the relay's TUI                        |
 | `bun run build`       | Builds everything; needs the web app's `.env` |
 | `bun run test`        | Runs all tests                                |
 | `bun run check-types` | Checks types, except in the docs site         |
@@ -68,6 +71,7 @@ Run these from the root:
 ## Documentation
 
 - [Player guide](https://thegamefatherco.github.io/twestern/docs/guide)
+- [Run your own relay](https://thegamefatherco.github.io/twestern/docs/developers/self-hosting)
 - [Developer docs](https://thegamefatherco.github.io/twestern/docs/developers)
 
 Their pages are in `apps/fumadocs/content/docs`. To see your changes, run `bun run dev` in `apps/fumadocs` and open `http://localhost:4000/twestern`.

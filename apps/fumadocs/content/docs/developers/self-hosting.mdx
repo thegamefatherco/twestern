@@ -1,0 +1,173 @@
+---
+title: Run your own relay
+description: Let your fort team meet on your own server, with one program or a Docker image.
+---
+
+A [fort team](/docs/guide/fort-battle/team) meets on a relay, a small server that passes the moves on. `western-relay` is that server in one program. It asks how your team will reach it, starts, and shows what it is doing.
+
+You don't need the source code, Bun or an account.
+
+## Start it
+
+<Tabs items={["macOS", "Linux", "Windows", "Docker"]}>
+<Tab value="macOS">
+
+For a Mac with an Apple chip. With an Intel chip, use `western-relay-macos-x64.tar.gz`.
+
+```bash
+curl -fL https://github.com/thegamefatherco/twestern/releases/latest/download/western-relay-macos-arm64.tar.gz | tar -xz
+./western-relay
+```
+
+Use `curl` as above. macOS blocks the file when you download it with a browser, because it isn't signed by Apple.
+
+</Tab>
+<Tab value="Linux">
+
+For most servers. On an ARM processor, use `western-relay-linux-arm64.tar.gz`.
+
+```bash
+curl -fL https://github.com/thegamefatherco/twestern/releases/latest/download/western-relay-linux-x64.tar.gz | tar -xz
+./western-relay
+```
+
+It needs a system with glibc, such as Debian, Ubuntu or Fedora. On Alpine, use Docker.
+
+</Tab>
+<Tab value="Windows">
+
+1. Download `western-relay-windows-x64.zip` from the [latest release](https://github.com/thegamefatherco/twestern/releases/latest) and unzip it.
+2. Open Windows Terminal in that folder and run `.\western-relay.exe`.
+
+Windows may warn you, because the file isn't signed. Click **More info**, then **Run anyway**.
+
+</Tab>
+<Tab value="Docker">
+
+```bash
+docker run -it --rm -p 3000:3000 ghcr.io/thegamefatherco/twestern-relay
+```
+
+It runs on x64 and ARM.
+
+</Tab>
+</Tabs>
+
+To check a download, compare it with `western-relay-checksums.txt` in the same release.
+
+Then:
+
+1. Answer the questions. [Which way to pick](#how-your-team-reaches-it) is below.
+2. Wait until the status says **Reachable**.
+3. Press `c` to copy the address, and send it to your team.
+4. Everyone pastes it in Western, under [Settings > Fort team relay](/docs/guide/settings#fort-team-relay).
+
+The relay runs for as long as the program does. Press `q` to stop it.
+
+## How your team reaches it
+
+Western only connects to addresses that start with `wss://`, which means encrypted. The relay itself has no certificate, so something in front of it has to.
+
+| Choice | Good for | What you need |
+| --- | --- | --- |
+| **A free Cloudflare tunnel** | One battle, or trying it with friends | [cloudflared](https://developers.cloudflare.com/tunnel/downloads). The Docker image has it. |
+| **My own domain** | A relay that stays | A domain, and a proxy with a certificate |
+| **Only this computer** | Trying it alone | Nothing |
+
+### Cloudflare tunnel
+
+This uses a [quick tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/). It needs no account and no open port on your router.
+
+<Callout type="warn" title="Not for a relay that stays">
+  The address changes each time you start the relay, and then everyone needs the
+  new one. Cloudflare means these tunnels for testing: they promise no uptime,
+  and take 200 requests at once.
+</Callout>
+
+If the status stays at "Doesn't answer yet", stop the relay and start it again for a new address.
+
+### Your own domain
+
+Point the domain to your server, and let a proxy pass WebSockets on to the relay. With [Caddy](https://caddyserver.com), which gets the certificate by itself, this is all of the `Caddyfile`:
+
+```text title="Caddyfile"
+relay.example.com {
+	reverse_proxy 127.0.0.1:3000
+}
+```
+
+```bash
+./western-relay --domain relay.example.com
+```
+
+If your proxy uses another path than `/relay`, give the whole address, such as `--domain wss://example.com/west/relay`. The proxy then has to pass it on as `/relay`.
+
+The same with Docker Compose:
+
+```yaml title="compose.yaml"
+services:
+  relay:
+    image: ghcr.io/thegamefatherco/twestern-relay
+    restart: unless-stopped
+    environment:
+      RELAY_DOMAIN: relay.example.com
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    command: caddy reverse-proxy --from relay.example.com --to relay:3000
+    ports: ["80:80", "443:443"]
+    volumes: ["caddy:/data"]
+volumes:
+  caddy:
+```
+
+## Without the questions
+
+Say how the relay is reached, and it starts at once. The dashboard shows the command for what you chose.
+
+| Option | Variable | What it does |
+| --- | --- | --- |
+| `--local` | `RELAY_LOCAL=true` | Only for this computer |
+| `--tunnel` | `RELAY_TUNNEL=true` | Opens a Cloudflare tunnel |
+| `--domain <domain>` | `RELAY_DOMAIN` | Uses your own domain |
+| `--port <port>` | `RELAY_PORT` | The port to listen on, `3000` if you leave it out |
+| `--host <address>` | `RELAY_HOST` | The network address to listen on. `127.0.0.1` if you leave it out, so that only this computer can connect; `0.0.0.0` in Docker. |
+| `--max-connections <n>` | `RELAY_MAX_CONNECTIONS` | Up to `5000`, which it is if you leave it out |
+| `--no-tui` | `RELAY_NO_TUI=true` | Plain text instead of the dashboard |
+
+An option counts more than its variable. Use only one of `--local`, `--tunnel` and `--domain`.
+
+Without a terminal, such as with `docker run -d` or in a service, there is no dashboard. The relay writes its address once and then only what goes wrong. `western-relay health` ends with code 0 when a relay runs on this computer; the Docker image uses it as its health check.
+
+If your proxy is on another computer, add `--host 0.0.0.0`.
+
+## What you can see, and what you can't
+
+The dashboard shows how many players and teams are connected and how many messages they sent. The relay knows no more than that about them: the moves are encrypted, and it writes down nothing.
+
+Others in between can write down IP addresses: turn off the access logs of your proxy if it keeps them. With a tunnel, all traffic goes through Cloudflare. Players read about this in [Privacy and permissions](/docs/guide/privacy#fort-teams).
+
+Anyone with the address can use your relay for their own teams. They can't see yours without its code.
+
+- **Run only one.** Rooms are in memory, so members of a team on two relays don't find each other.
+- **Restarting is safe.** Everyone connects again by themselves, as long as the address stays the same.
+
+## Work on it
+
+The program is in `apps/tui`, with [OpenTUI](https://opentui.com) and components from [termcn](https://www.termcn.dev). The relay itself is in `packages/relay-server`: see [The relay](/docs/developers/web-and-api#the-relay).
+
+```bash
+bun run dev:tui          # from the root
+cd apps/tui
+bun run build            # dist/western-relay, for your computer
+bun run smoke            # tries that file: a team, the dashboard, stopping
+```
+
+For the image, from the root:
+
+```bash
+docker build -f apps/tui/Dockerfile -t western-relay .
+cd apps/tui && bun run smoke --image western-relay
+```
+
+`.github/workflows/relay.yml` does this for each system. A version tag [releases](/docs/developers/extension/browsers#releases) the files and the image together with the extension.

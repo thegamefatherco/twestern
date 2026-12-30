@@ -20,6 +20,15 @@ export interface RoomsUpdate {
 
 export const NO_ROOMS: Rooms = new Map();
 
+/** How many are in all rooms together. */
+export const countMembers = (rooms: Rooms): number => {
+  let members = 0;
+  for (const room of rooms.values()) {
+    members += room.size;
+  }
+  return members;
+};
+
 const withRoom = (rooms: Rooms, id: string, room: Room): Rooms => {
   const next = new Map(rooms);
   if (room.size === 0) {

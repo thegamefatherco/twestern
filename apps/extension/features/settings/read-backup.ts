@@ -6,6 +6,7 @@ import { ITEM_SOURCES } from "@western/inventory/find-outfit";
 import { FORT_ROLES, FORT_SIDES } from "@western/inventory/fort-battle";
 import { STATS } from "@western/inventory/stats";
 import { GAME_PATH, gameServerOf } from "@western/proxy/domains";
+import { parseRelayUrl } from "@western/relay/address";
 import { z } from "zod";
 
 import { MAX_VOLUME } from "../alerts/options.ts";
@@ -15,7 +16,6 @@ import { MAX_LIBRARY_LENGTH } from "../alerts/sound-file.ts";
 import { BATTLE_SIDES } from "../fort-battle/battle.ts";
 import { HEAT_MEASURES, HEAT_RANGES } from "../fort-battle/heat.ts";
 import type { LayoutView } from "../fort-battle/storage.ts";
-import { parseRelayUrl } from "../fort-team/relay-address.ts";
 import { MAX_WEIGHT, MIN_WEIGHT } from "../items/choices.ts";
 import type { FinderChoices } from "../items/choices.ts";
 import { isPacing } from "../shop/pacing.ts";

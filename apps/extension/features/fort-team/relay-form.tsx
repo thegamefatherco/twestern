@@ -1,3 +1,4 @@
+import { parseRelayUrl } from "@western/relay/address";
 import { Button } from "@western/ui/components/button";
 import { Input } from "@western/ui/components/input";
 import { Label } from "@western/ui/components/label";
@@ -5,7 +6,6 @@ import { useId, useState } from "react";
 
 import { useStorageItem } from "@/core/use-storage-item";
 
-import { parseRelayUrl } from "./relay-address.ts";
 import { DEFAULT_RELAY_URL } from "./relay-url.ts";
 import { relayUrlItem } from "./storage.ts";
 

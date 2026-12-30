@@ -9,9 +9,10 @@ Bun workspaces and Turborepo. Use Bun 1.4.3: older versions fail on `bun install
 - `apps/extension`: WXT and React, Manifest V3. **Read `apps/extension/AGENTS.md` before you change it.**
 - `apps/fumadocs`: documentation site. Pages are in `content/docs`; see `apps/fumadocs/AGENTS.md`.
 - `apps/web`: TanStack Start. `apps/server`: Hono and oRPC. Procedures are in `packages/api`, auth in `packages/auth`.
+- `apps/tui`: `western-relay`, a TUI with which anyone can run their own relay. OpenTUI and React; components from termcn, which we changed.
 - `packages/proxy`: patches `XMLHttpRequest` and `fetch` in the game's page; holds the list of markets.
 - `packages/player`: the player's schema, reader and card. `packages/types`: types of the game's globals, written by hand.
-- `packages/relay`: the messages and limits of the relay in `apps/server/src/relay`, for fort teams. The relay must not log, and never gets anything it could read.
+- `packages/relay`: the messages and limits of the relay, for fort teams. `packages/relay-server`: the relay itself, for `apps/server` and `apps/tui`. The relay must not log, shows at most totals, and never gets anything it could read.
 - `packages/ui`: shadcn/ui on Base UI, not Radix. Add components with `npx shadcn@latest add <name> -c packages/ui`. Also our own shared parts: `Gauge`, `Fact`, `EmptyState`, and `lib/text.ts` for numbers and words.
 - `packages/inventory`: the game's items and sets, and the search for the best outfit.
 - `fixtures`: the game's own script and item data. Large files: search them, don't read them whole.
@@ -35,7 +36,7 @@ cd apps/extension && bun test features/alerts/rules.test.ts
 cd apps/fumadocs && bun run types:check
 ```
 
-CI builds and publishes the docs site (`.github/workflows/docs.yml`), and tests and builds the extension (`extension.yml`), which a tag such as `v0.1.0` also releases. It doesn't run `check`, or cover the other apps. Before you call a change done, run `check`, `test` and `check-types` for the workspaces you changed.
+CI builds and publishes the docs site (`.github/workflows/docs.yml`), and tests and builds the extension (`extension.yml`) and the relay (`relay.yml`). A tag such as `v0.1.0` releases both (`release.yml`). It doesn't run `check`, or cover the other apps. Before you call a change done, run `check`, `test` and `check-types` for the workspaces you changed.
 
 `check-types` in the root needs `VITE_SERVER_URL` in `apps/web/.env`, or `web` fails. For one workspace, use `bunx turbo run check-types -F <workspace>`.
 
@@ -48,7 +49,7 @@ CI builds and publishes the docs site (`.github/workflows/docs.yml`), and tests 
 - **Game data is untrusted.** Validate it with zod, and turn its HTML into text: it can hold other players' names.
 - **Secrets.** Never commit `.env` or `.har` files, or print what is in them. HAR files hold session cookies.
 - **Generated files.** Never edit `src/env.ts`, `routeTree.gen.ts`, `.wxt`, `.output` or `dist`. After changing an `.env.schema`, run `bun run env:generate`.
-- **Environment.** Import `ENV`; don't read `process.env`.
+- **Environment.** Import `ENV`; don't read `process.env`. Only `apps/tui` does, in `src/index.ts`: a standalone file has no `.env.schema` for varlock.
 - **Dependencies** that several workspaces share have their version in `workspaces.catalog` in the root `package.json`. Refer to them as `"catalog:"`. Keep all `@orpc/*` packages on the same version.
 
 ## Code style

@@ -1,4 +1,4 @@
-/** Checks the address of a relay. Apart from `relay-url.ts`, which needs the build's settings. */
+/** Checks the address of a relay, for those who set one and those who run one. */
 
 export type RelayUrlResult = { problem: string } | { url: string };
 

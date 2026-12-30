@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { parseRelayUrl } from "./relay-address.ts";
+import { parseRelayUrl } from "./address.ts";
 
 test("takes encrypted addresses, and others only on the user's own computer", () => {
   for (const url of [

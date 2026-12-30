@@ -73,7 +73,7 @@ Your extension encrypts this with a key made from the team's code. Everyone who 
 
 What the relay does see is your IP address, a scrambled name for the team's room, when you send something and how much, and how many are in the room. It keeps the last message of each member in memory while they are connected, and forgets it when they leave. It writes none of this down.
 
-This is how our relay works. If you set [another relay](/docs/guide/settings#fort-team-relay) in Settings, Western connects to that one instead of ours. It can't read your moves either, but whoever runs it decides what they write down.
+This is how our relay works. If you set [another relay](/docs/guide/settings#fort-team-relay) in Settings, Western connects to that one instead of ours. It can't read your moves either, but whoever runs it decides what they write down. The [relay we offer for this](/docs/developers/self-hosting) writes down nothing, and shows its owner only how many players and teams are connected and how many messages they sent. If its address ends in `trycloudflare.com`, everything also goes through Cloudflare, which sees your IP address too.
 
 To stop, click **Leave team**. Closing the battle's window in the game also ends the connection.
 

@@ -1,0 +1,60 @@
+name: Release
+
+# Publishes the extension and western-relay when a version tag is pushed, such as v0.1.0. Both have the version in
+# apps/extension/package.json. If one of them can't be built, neither is published.
+on:
+  push:
+    # Numbers only: browsers accept nothing else as a version.
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+jobs:
+  extension:
+    uses: ./.github/workflows/extension.yml
+
+  relay:
+    uses: ./.github/workflows/relay.yml
+
+  # Apart from the builds, so that none of the repository's code runs with permission to write.
+  image:
+    needs: [extension, relay]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/twestern-relay
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: image
+      - name: Push the image
+        run: |
+          echo "$GH_TOKEN" | skopeo login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          for tag in "${GITHUB_REF_NAME#v}" latest; do
+            skopeo copy --all oci-archive:relay-image.tar "docker://$IMAGE:$tag"
+          done
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  release:
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: extension
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+          pattern: relay-*
+      - run: sha256sum western-relay-* > western-relay-checksums.txt
+      - run: gh release create "$GITHUB_REF_NAME" ./*.zip ./*.tar.gz western-relay-checksums.txt --verify-tag --generate-notes
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}

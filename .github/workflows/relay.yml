@@ -1,0 +1,109 @@
+name: Relay
+
+# Tests western-relay (apps/tui), and builds it for each system and as a Docker image. release.yml runs it for a
+# version tag, and publishes all of it.
+on:
+  workflow_call:
+  pull_request:
+    paths:
+      - .dockerignore
+      - .github/workflows/relay.yml
+      - apps/tui/**
+      - bun.lock
+      - package.json
+      - packages/config/**
+      - packages/relay/**
+      - packages/relay-server/**
+      - tsconfig.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      # Without scripts: the root's `postinstall` prepares the other apps, which aren't installed here.
+      - run: bun install --frozen-lockfile --ignore-scripts --filter western --filter tui
+      - run: bun run --filter tui --filter '@western/relay*' check-types
+      - run: bun run --filter tui --filter '@western/relay*' test
+
+  # On each system itself, so that every file is tried where it will run.
+  build:
+    needs: test
+    strategy:
+      matrix:
+        include:
+          - { runner: ubuntu-latest, target: linux-x64 }
+          - { runner: ubuntu-24.04-arm, target: linux-arm64 }
+          - { runner: macos-latest, target: macos-arm64 }
+          - { runner: macos-15-intel, target: macos-x64 }
+          - { runner: windows-latest, target: windows-x64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/tui
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile --ignore-scripts --filter western --filter tui
+        working-directory: .
+      - run: bun run build "$TARGET"
+      - run: bun run smoke
+      # An archive keeps the file's permission to run.
+      - name: Pack
+        run: |
+          cd dist
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z a "western-relay-$TARGET.zip" western-relay.exe
+          else
+            tar -czf "western-relay-$TARGET.tar.gz" western-relay
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: relay-${{ matrix.target }}
+          path: |
+            apps/tui/dist/*.tar.gz
+            apps/tui/dist/*.zip
+          if-no-files-found: error
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: docker/setup-buildx-action@v4
+      - run: docker buildx build --file apps/tui/Dockerfile --tag western-relay --load .
+      - run: bun install --frozen-lockfile --ignore-scripts --filter western --filter tui
+      - run: bun run smoke --image western-relay
+        working-directory: apps/tui
+      # As a file, for release.yml to push: nothing here may write to the registry.
+      - run: >
+          docker buildx build --file apps/tui/Dockerfile --platform linux/amd64,linux/arm64 --output type=oci,dest=relay-image.tar .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: image
+          path: relay-image.tar
+          if-no-files-found: error

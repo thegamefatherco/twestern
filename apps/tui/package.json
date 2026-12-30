@@ -1,0 +1,28 @@
+{
+  "name": "tui",
+  "private": true,
+  "type": "module",
+  "module": "src/index.ts",
+  "scripts": {
+    "build": "bun run scripts/build.ts",
+    "check-types": "tsc --noEmit",
+    "dev": "bun run --watch src/index.ts",
+    "smoke": "bun run scripts/smoke.ts",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@opentui/core": "^0.9.19",
+    "@opentui/react": "^0.9.19",
+    "@western/relay": "workspace:*",
+    "@western/relay-server": "workspace:*",
+    "hono": "catalog:",
+    "react": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/react": "catalog:",
+    "@western/config": "workspace:*",
+    "typescript": "catalog:"
+  }
+}

@@ -5,7 +5,6 @@ A Hono server on Bun. It serves the oRPC procedures of [`packages/api`](../../pa
 ```bash
 bun run dev          # http://localhost:3000
 bun run check-types
-bun run test
 bun run build        # dist/, run it with `bun run start`
 ```
 
@@ -18,7 +17,7 @@ It needs `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and `CORS_ORIGIN` in `apps/serv
 | `/api/auth/*`    | Better Auth                          |
 | `/relay`         | A WebSocket for fort teams           |
 
-The relay keeps its rooms in memory, so run only one process. It logs nothing about them.
+The relay comes from [`packages/relay-server`](../../packages/relay-server/README.md). It keeps its rooms in memory, so run only one process. It logs nothing about them.
 
 No database is set up, so accounts are lost when the server restarts.
 

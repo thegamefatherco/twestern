@@ -1,0 +1,14 @@
+# For apps/tui/Dockerfile, which builds from the root.
+**/.env
+**/.env.*
+!**/.env.schema
+**/*.har
+**/node_modules
+**/dist
+**/.output
+**/.wxt
+**/.turbo
+**/.evlog
+**/.cache
+.git
+fixtures
