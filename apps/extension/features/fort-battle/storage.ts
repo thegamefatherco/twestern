@@ -10,6 +10,12 @@ export const fortBattlesItem = storage.defineItem<
   Record<string, FortBattlesState>
 >("session:fort-battles", { fallback: {} });
 
+/** Whether battles are saved while they run. The same for all worlds. Only the panel writes it. */
+export const recordBattlesItem = storage.defineItem<boolean>(
+  "local:record-fort-battles",
+  { fallback: true }
+);
+
 /** What the user can turn on and off on the map. */
 export interface FortMapOptions {
   /** The lines around every cell. */

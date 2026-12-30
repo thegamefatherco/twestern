@@ -1,9 +1,11 @@
+import { Button } from "@western/ui/components/button";
 import { EmptyState } from "@western/ui/components/empty-state";
 import { Bell } from "lucide-react";
 
 import { createServerUpdater } from "@/core/queued-update";
 import { useStorageItem } from "@/core/use-storage-item";
 import { useGameServer } from "@/shell/game-server";
+import { useOpenTool } from "@/shell/tool-navigation";
 
 import { BattleList } from "../upcoming-battles/battle-list.tsx";
 import type { UpcomingBattle } from "../upcoming-battles/state.ts";
@@ -13,7 +15,11 @@ import { NewAlert } from "./new-alert.tsx";
 import type { AlertRule } from "./rules.ts";
 import type { SoundLibrary } from "./sound-library.ts";
 import { SoundList } from "./sound-list.tsx";
-import { alertRulesItem, alertSoundsItem } from "./storage.ts";
+import {
+  alertOptionsItem,
+  alertRulesItem,
+  alertSoundsItem,
+} from "./storage.ts";
 
 const updateRules = createServerUpdater(alertRulesItem, "the alerts");
 
@@ -28,6 +34,28 @@ const NoAlerts = ({ server }: { server: string | null }) => (
     title={server === null ? "No world open" : "No alerts yet"}
   />
 );
+
+/** Otherwise, someone could wait for an alert that never comes. */
+const PausedNote = () => {
+  const openTool = useOpenTool();
+  const options = useStorageItem(alertOptionsItem);
+  return options?.isPaused === true ? (
+    <div className="flex flex-wrap items-center gap-2 border p-2 text-xs">
+      <p className="min-w-0 flex-1 basis-48">
+        Alerts are paused, so you get no notifications.
+      </p>
+      <Button
+        onClick={() => {
+          openTool("settings");
+        }}
+        size="sm"
+        variant="outline"
+      >
+        Open Settings
+      </Button>
+    </div>
+  ) : null;
+};
 
 const AlertList = ({
   battles,
@@ -45,6 +73,7 @@ const AlertList = ({
       Notifications for {server}. Cash, health, energy and levels are checked
       while the game is open in a tab, and new fort battles are found then.
     </p>
+    <PausedNote />
     {rules.length === 0 ? (
       <NoAlerts server={server} />
     ) : (

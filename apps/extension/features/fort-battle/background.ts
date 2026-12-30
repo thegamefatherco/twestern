@@ -14,7 +14,7 @@ import { readPastBattle } from "./read-past-battle.ts";
 import { fillBattle } from "./saved-battle.ts";
 import { updateFortBattles, windowOfFort } from "./state.ts";
 import type { FortBattlesChange, FortBattlesState, SavedId } from "./state.ts";
-import { fortBattlesItem } from "./storage.ts";
+import { fortBattlesItem, recordBattlesItem } from "./storage.ts";
 
 const updateBattles = createServerUpdater(fortBattlesItem, "the fort battles");
 
@@ -47,12 +47,15 @@ const stateOf = async (server: string): Promise<FortBattlesState> => {
   return servers[server] ?? [];
 };
 
-/** Adds a round to the battle on the disk; `null` when that fails. */
+/** Adds a round to the battle on the disk; `null` when that fails, `undefined` when recording is off. */
 const saveToDisk = async (
   server: string,
   battle: LiveBattle
-): Promise<SavedId> => {
+): Promise<SavedId | undefined> => {
   try {
+    if (!(await recordBattlesItem.getValue())) {
+      return undefined;
+    }
     const state = await stateOf(server);
     return await saveRound({
       at: Date.now(),
@@ -66,13 +69,14 @@ const saveToDisk = async (
   }
 };
 
-/** Shows the latest round of a battle in progress, and saves it. */
+/** Shows the latest round of a battle in progress, and saves it unless the user turned that off. */
 export const saveLiveBattle = async (
   server: string,
   battle: LiveBattle
 ): Promise<void> => {
   // Shown first, so that a problem with the disk doesn't hide it.
   await applyChange(server, { battle, type: "live" });
+  // Without an id, the panel goes back to the latest round: the recording wouldn't go on.
   const savedId = await saveToDisk(server, battle);
   await applyChange(server, {
     fortId: battle.fortId,

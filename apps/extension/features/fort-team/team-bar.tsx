@@ -8,13 +8,14 @@ import { Label } from "@western/ui/components/label";
 import { useId, useState } from "react";
 
 import { createServerUpdater } from "@/core/queued-update";
+import { useStorageItem } from "@/core/use-storage-item";
 import { useGameServer } from "@/shell/game-server";
 import { useServerItem } from "@/shell/use-server-item";
 
 import { createTeamCode, parseTeamCode } from "./code.ts";
 import { useAskToShare } from "./consent.ts";
-import { RELAY_URL } from "./relay-url.ts";
-import { teamCodesItem, teamsItem } from "./storage.ts";
+import { relayUrlOf } from "./relay-url.ts";
+import { relayUrlItem, teamCodesItem, teamsItem } from "./storage.ts";
 import { NO_TEAM } from "./team-state.ts";
 import { statusText } from "./team-text.ts";
 
@@ -209,10 +210,12 @@ const JoinedTeam = ({
 export const TeamBar = () => {
   const server = useGameServer();
   const code = useServerItem(teamCodesItem);
+  const customRelay = useStorageItem(relayUrlItem);
   const team = useServerItem(teamsItem);
   // Nothing to show yet: the form would flash before the team.
   if (
-    RELAY_URL === null ||
+    customRelay === undefined ||
+    relayUrlOf(customRelay) === null ||
     server === null ||
     code === undefined ||
     team === undefined
@@ -235,6 +238,12 @@ export const TeamBar = () => {
           onChange={change}
           status={statusText(team ?? NO_TEAM)}
         />
+      )}
+      {customRelay === null ? null : (
+        <p className="text-muted-foreground wrap-anywhere">
+          Your team meets on {new URL(customRelay).host}. Everyone in it needs
+          the same relay in their Settings.
+        </p>
       )}
     </section>
   );

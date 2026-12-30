@@ -14,9 +14,14 @@ import {
   ownStateOf,
   teamBattleOf,
 } from "./own-state.ts";
-import { RELAY_URL } from "./relay-url.ts";
+import { loadRelayUrl } from "./relay-url.ts";
 import { retryDelay } from "./retry.ts";
-import { teamCodesItem, teamPlansItem, teamsItem } from "./storage.ts";
+import {
+  relayUrlItem,
+  teamCodesItem,
+  teamPlansItem,
+  teamsItem,
+} from "./storage.ts";
 import { NO_TEAM, updateTeam } from "./team-state.ts";
 import type { TeamChange } from "./team-state.ts";
 
@@ -36,6 +41,8 @@ interface Connection {
   /** `null` while waiting for the next try. */
   link: TeamLink | null;
   timer?: ReturnType<typeof setTimeout>;
+  /** The relay it goes through. */
+  url: string;
 }
 
 const connections = new Map<string, Connection>();
@@ -50,8 +57,8 @@ const disconnect = (server: string): void => {
 const isSameBattle = (a: TeamBattle, b: TeamBattle): boolean =>
   a.code === b.code && a.side === b.side && a.uid === b.uid;
 
-const connect = async (url: string, connection: Connection): Promise<void> => {
-  const { battle } = connection;
+const connect = async (connection: Connection): Promise<void> => {
+  const { battle, url } = connection;
   const { server, uid } = battle;
   await applyChange(server, { type: "connecting", uid });
   const room = await deriveRoom(battle);
@@ -70,7 +77,7 @@ const connect = async (url: string, connection: Connection): Promise<void> => {
       connection.failures += 1;
       connection.timer = setTimeout(
         () => {
-          void retry(url, connection);
+          void retry(connection);
         },
         retryDelay(connection.failures, change.problem, Math.random())
       );
@@ -79,8 +86,9 @@ const connect = async (url: string, connection: Connection): Promise<void> => {
 };
 
 /** Connects, stays connected or leaves, and tells the team what is new. */
-const sync = async (url: string, server: string): Promise<void> => {
-  const [codes, battles, players, plans, teams] = await Promise.all([
+const sync = async (server: string): Promise<void> => {
+  const [url, codes, battles, players, plans, teams] = await Promise.all([
+    loadRelayUrl(),
     teamCodesItem.getValue(),
     fortBattlesItem.getValue(),
     playersItem.getValue(),
@@ -90,7 +98,7 @@ const sync = async (url: string, server: string): Promise<void> => {
   const team = teams[server] ?? NO_TEAM;
   const open = currentWindow(battles[server] ?? []);
   const battle = teamBattleOf(server, codes[server] ?? null, open);
-  if (battle === null || open === null) {
+  if (url === null || battle === null || open === null) {
     disconnect(server);
     if (team.status !== "off") {
       await applyChange(server, { type: "off" });
@@ -99,11 +107,15 @@ const sync = async (url: string, server: string): Promise<void> => {
   }
 
   const existing = connections.get(server);
-  if (existing === undefined || !isSameBattle(existing.battle, battle)) {
+  if (
+    existing === undefined ||
+    existing.url !== url ||
+    !isSameBattle(existing.battle, battle)
+  ) {
     disconnect(server);
-    const connection: Connection = { battle, failures: 0, link: null };
+    const connection: Connection = { battle, failures: 0, link: null, url };
     connections.set(server, connection);
-    await connect(url, connection);
+    await connect(connection);
     return;
   }
   if (existing.link === null || team.status !== "connected") {
@@ -152,20 +164,16 @@ const enqueue = async (
 
 /** Safe to call at any time: it does nothing when nothing changed. */
 export async function syncTeam(server: string): Promise<void> {
-  if (RELAY_URL === null) {
-    return;
-  }
-  const url = RELAY_URL;
   await enqueue(server, async () => {
-    await sync(url, server);
+    await sync(server);
   });
 }
 
-const retry = async (url: string, connection: Connection): Promise<void> => {
+const retry = async (connection: Connection): Promise<void> => {
   const { server } = connection.battle;
   await enqueue(server, async () => {
     if (connections.get(server) === connection && connection.link === null) {
-      await connect(url, connection);
+      await connect(connection);
     }
   });
 };
@@ -175,7 +183,7 @@ export const saveOwnOrder = async (
   server: string,
   order: OwnOrder
 ): Promise<void> => {
-  if (RELAY_URL === null) {
+  if ((await loadRelayUrl()) === null) {
     return;
   }
   await applyChange(server, { order, type: "order" });
@@ -185,8 +193,10 @@ export const saveOwnOrder = async (
 /** After any change: worlds that nothing changed for are done at once. */
 const syncAll = async (): Promise<void> => {
   try {
-    const servers = Object.keys(await teamCodesItem.getValue());
-    await Promise.all(servers.map(syncTeam));
+    const codes = await teamCodesItem.getValue();
+    // Also worlds that are only connected: deleting all data leaves no code to find them by.
+    const servers = new Set([...Object.keys(codes), ...connections.keys()]);
+    await Promise.all([...servers].map(syncTeam));
   } catch (error) {
     console.error("[western] Could not read the fort teams", error);
   }
@@ -196,10 +206,8 @@ const syncAll = async (): Promise<void> => {
 export const fortTeamSharing: BackgroundFeature = {
   id: "fort-team",
   setup: () => {
-    if (RELAY_URL === null) {
-      return;
-    }
-    for (const item of [fortBattlesItem, teamCodesItem, teamPlansItem]) {
+    const items = [fortBattlesItem, relayUrlItem, teamCodesItem, teamPlansItem];
+    for (const item of items) {
       item.watch(() => {
         void syncAll();
       });

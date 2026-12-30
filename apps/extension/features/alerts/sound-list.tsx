@@ -2,9 +2,8 @@ import { Button } from "@western/ui/components/button";
 import { Play, Trash2 } from "lucide-react";
 import { useId } from "react";
 
-import { deleteSound } from "./sound-library.ts";
+import { deleteSound, previewSound } from "./sound-library.ts";
 import type { SoundLibrary } from "./sound-library.ts";
-import { playAudio } from "./sound-player.ts";
 
 /** The sounds the user added, for all worlds. */
 export const SoundList = ({ sounds }: { sounds: SoundLibrary }) => {
@@ -23,15 +22,18 @@ export const SoundList = ({ sounds }: { sounds: SoundLibrary }) => {
         default.
       </p>
       <ul className="flex flex-col gap-2">
-        {entries.map(([id, { dataUrl, name }]) => (
+        {entries.map(([id, sound]) => (
           <li className="flex items-center gap-1 border p-2" key={id}>
-            <span className="min-w-0 flex-1 truncate text-xs" title={name}>
-              {name}
+            <span
+              className="min-w-0 flex-1 truncate text-xs"
+              title={sound.name}
+            >
+              {sound.name}
             </span>
             <Button
-              aria-label={`Play: ${name}`}
+              aria-label={`Play: ${sound.name}`}
               onClick={() => {
-                void playAudio(dataUrl);
+                void previewSound(sound);
               }}
               size="icon-sm"
               title="Play"
@@ -40,7 +42,7 @@ export const SoundList = ({ sounds }: { sounds: SoundLibrary }) => {
               <Play aria-hidden />
             </Button>
             <Button
-              aria-label={`Delete: ${name}`}
+              aria-label={`Delete: ${sound.name}`}
               onClick={() => {
                 void deleteSound(id);
               }}

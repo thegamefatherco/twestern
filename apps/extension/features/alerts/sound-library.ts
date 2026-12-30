@@ -1,7 +1,8 @@
 import { createQueuedUpdater } from "../../core/queued-update.ts";
 import { hasRoomFor, readSoundFile } from "./sound-file.ts";
 import type { AlertSound } from "./sound-file.ts";
-import { alertSoundsItem } from "./storage.ts";
+import { playAudio } from "./sound-player.ts";
+import { alertOptionsItem, alertSoundsItem } from "./storage.ts";
 
 export type SoundLibrary = Readonly<Record<string, AlertSound>>;
 
@@ -24,6 +25,16 @@ export const addSound = async (
   const id = crypto.randomUUID();
   const isSaved = await updateSounds((sounds) => ({ ...sounds, [id]: sound }));
   return isSaved ? { id, sound } : { problem: "Could not save the sound." };
+};
+
+/** Lets the user hear a sound, as loud as an alert would play it. */
+export const previewSound = async ({ dataUrl }: AlertSound): Promise<void> => {
+  try {
+    const { volume } = await alertOptionsItem.getValue();
+    await playAudio(dataUrl, volume);
+  } catch (error) {
+    console.error("[western] Could not read the volume", error);
+  }
 };
 
 /** Alerts that used the sound go back to the browser's own: their id then finds nothing. */

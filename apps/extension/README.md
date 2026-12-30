@@ -1,6 +1,6 @@
 # Western extension
 
-Tools for The West in a side panel next to the game. Each tool can also open in a full tab. Today: the player card, the task queue, the fort battle overview, the item finder, buying from the Union Pacific shop, alerts, and a Settings tool that blocks Faro, the game's telemetry.
+Tools for The West in a side panel next to the game. Each tool can also open in a full tab. Today: the player card, the task queue, the fort battle overview, the item finder, buying from the Union Pacific shop, alerts, and a Settings tool: blocking Faro (the game's telemetry), recording battles, pausing alerts, the relay, and saving or deleting the stored data.
 
 More detail is in the [developer docs](../fumadocs/content/docs/developers/extension/architecture.mdx), and the [player guide](../fumadocs/content/docs/guide/index.mdx) explains each tool.
 
@@ -11,7 +11,7 @@ More detail is in the [developer docs](../fumadocs/content/docs/developers/exten
 
 Each world has its own list of alerts, sent as browser notifications: the queue is empty, a job's motivation is low, a fort battle the player joined is found or about to start, cash, health or energy crosses a value, or the character levels up. An alert with a value is sent once, and again only after the value has been back on the other side. Cash, health, energy and levels are only known while the world is open in a tab.
 
-An alert can play one of the user's own audio files (1 MB and 30 seconds at most, 8 MB in total) instead of the browser's sound. The files are kept in extension storage and shared by all worlds. Chrome's background can't play audio, so it asks the offscreen page to. In Firefox the background plays it, and the system may add its own notification sound.
+An alert can play one of the user's own audio files (1 MB and 30 seconds at most, 8 MB in total) instead of the browser's sound. The files are kept in extension storage and shared by all worlds. Chrome's background can't play audio, so it asks the offscreen page to. In Firefox the background plays it, and the system may add its own notification sound. Their volume, and a pause for all alerts, are in the Settings tool (`alert-settings.tsx`).
 
 To add a kind, add it to `features/alerts/rules.ts`; type-checking then fails until it has a check and a text.
 
@@ -23,7 +23,7 @@ Shows the fort battle window that is open in the game. The three stages come fro
 - **During:** the game's own signals (`fort_battle_<id>_received_…`), because the battle runs over a WebSocket, which isn't captured. The collector keeps the game's list of characters and reads it once the game has applied a round.
 - **After:** the answer to `fort_battleresultpage`, or the signal the game gives when a battle ends. The answer has a log of the whole battle, which `past-battle.ts` turns into a replay. The signal's data is read the same way, if it has a log.
 
-Each round is added to a recording on the user's disk (`battle-store.ts`), which goes on after the game is loaded again. The map can play it, and the user can save it as a file (`replay-file.ts`). During a battle, the game never sends a round twice, so rounds that ended while the window was closed are missing. Other players' files can fill them in (`combine-replays.ts`), and so does the game's log once the battle is over.
+Unless the user turned recording off, each round is added to a recording on their disk (`battle-store.ts`), which goes on after the game is loaded again. The map can play it, and the user can save it as a file (`replay-file.ts`). During a battle, the game never sends a round twice, so rounds that ended while the window was closed are missing. Other players' files can fill them in (`combine-replays.ts`), and so does the game's log once the battle is over.
 
 The stage during a battle was written from the game's script. The log was worked out from one real answer: replaying it gives the same totals and last positions as the results next to it, for all 70 players.
 
@@ -31,7 +31,7 @@ The stage during a battle was written from the game's script. The log was worked
 
 Shows where teammates are about to go, on the map of a battle that hasn't started or is running. The game only tells the player their own order, so the extensions of a team tell each other, through the relay in `apps/server`. Everything is sealed with the team's code. `features/fort-team/background.ts` keeps the connection, `team-moves.ts` decides what is shown, and `use-team.ts` brings it to the map.
 
-It needs `VITE_RELAY_URL` in the build: see `.env.schema`. The orders and the leader's flag were written from the game's script. The first target before a battle was checked against real answers.
+The relay is the one in `VITE_RELAY_URL` (see `.env.schema`), unless the user set another in the Settings tool. Without either, there are no teams. The orders and the leader's flag were written from the game's script. The first target before a battle was checked against real answers.
 
 ## Shop
 

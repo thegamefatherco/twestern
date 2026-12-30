@@ -48,13 +48,13 @@ A new permission can disable the extension until the user accepts it. Add one on
 
 ## The relay's address
 
-Fort teams need [the relay](/docs/developers/web-and-api#the-relay). Its address is built into the extension from `VITE_RELAY_URL`:
+Fort teams need [the relay](/docs/developers/web-and-api#the-relay). The default address is built into the extension from `VITE_RELAY_URL`:
 
 ```bash
 VITE_RELAY_URL=wss://api.example.com/relay bun run build
 ```
 
-Without it, the Fort battle tool has no teams. For [a release](#releases), the address has to start with `wss://`. A `ws://` address only works on `localhost`.
+Users can set another one in the [Settings tool](/docs/guide/settings#fort-team-relay). Without either, the Fort battle tool has no teams. For [a release](#releases), the address has to start with `wss://`. A `ws://` address only works on `localhost`.
 
 ## Releases
 
@@ -72,7 +72,7 @@ The workflow stops when the tag and `package.json` differ, or when the type chec
 
 For pull requests that touch the extension, it does the same without the release. The files are then on the page of the run, under **Artifacts**. You can also start it by hand from the **Actions** tab.
 
-For fort teams, set the relay's address as the variable `VITE_RELAY_URL` in the repository's settings, under **Secrets and variables** > **Actions** > **Variables**. Without it, the release has no teams.
+For fort teams, set the relay's address as the variable `VITE_RELAY_URL` in the repository's settings, under **Secrets and variables** > **Actions** > **Variables**. Without it, only users who set their own relay have teams.
 
 ### Not done yet
 

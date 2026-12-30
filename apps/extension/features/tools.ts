@@ -63,7 +63,7 @@ export const TOOLS: readonly [Tool, ...Tool[]] = [
       const { SettingsTool } = await import("./settings/tool.tsx");
       return { default: SettingsTool };
     }),
-    description: "Switches for the extension, such as blocking telemetry.",
+    description: "Telemetry, recording, alerts, the relay and your data.",
     id: "settings",
     label: "Settings",
   },

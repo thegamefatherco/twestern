@@ -11,9 +11,8 @@ import {
 import { Music, Plus } from "lucide-react";
 import { useRef, useState } from "react";
 
-import { addSound } from "./sound-library.ts";
+import { addSound, previewSound } from "./sound-library.ts";
 import type { SoundLibrary } from "./sound-library.ts";
-import { playAudio } from "./sound-player.ts";
 
 /** The menu's value for the browser's own sound; the ids of sounds are never empty. */
 const BROWSER_DEFAULT = "";
@@ -48,7 +47,7 @@ export const SoundMenu = ({
       return;
     }
     onChange(result.id);
-    await playAudio(result.sound.dataUrl);
+    await previewSound(result.sound);
   };
 
   return (
@@ -79,16 +78,16 @@ export const SoundMenu = ({
             <DropdownMenuRadioItem closeOnClick value={BROWSER_DEFAULT}>
               Browser default
             </DropdownMenuRadioItem>
-            {Object.entries(sounds).map(([id, { dataUrl, name }]) => (
+            {Object.entries(sounds).map(([id, sound]) => (
               <DropdownMenuRadioItem
                 closeOnClick
                 key={id}
                 onClick={() => {
-                  void playAudio(dataUrl);
+                  void previewSound(sound);
                 }}
                 value={id}
               >
-                <span className="truncate">{name}</span>
+                <span className="truncate">{sound.name}</span>
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>

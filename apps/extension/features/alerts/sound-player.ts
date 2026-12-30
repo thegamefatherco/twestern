@@ -1,14 +1,22 @@
+import { MAX_VOLUME } from "./options.ts";
+
 const PLAY_SOUND = "play-alert-sound";
 
 /** What the background sends to the offscreen page. */
 export interface PlaySoundMessage {
   dataUrl: string;
   type: typeof PLAY_SOUND;
+  /** In percent. */
+  volume: number;
 }
 
-export const playSoundMessage = (dataUrl: string): PlaySoundMessage => ({
+export const playSoundMessage = (
+  dataUrl: string,
+  volume: number
+): PlaySoundMessage => ({
   dataUrl,
   type: PLAY_SOUND,
+  volume,
 });
 
 export const isPlaySoundMessage = (
@@ -20,12 +28,22 @@ export const isPlaySoundMessage = (
   message.type === PLAY_SOUND &&
   "dataUrl" in message &&
   typeof message.dataUrl === "string" &&
-  message.dataUrl.startsWith("data:");
+  message.dataUrl.startsWith("data:") &&
+  "volume" in message &&
+  typeof message.volume === "number" &&
+  message.volume >= 0 &&
+  message.volume <= MAX_VOLUME;
 
 /** Resolves to whether the sound started. Needs a page: service workers can't play audio. */
-export const playAudio = async (dataUrl: string): Promise<boolean> => {
+export const playAudio = async (
+  dataUrl: string,
+  /** In percent. */
+  volume: number
+): Promise<boolean> => {
   try {
-    await new Audio(dataUrl).play();
+    const audio = new Audio(dataUrl);
+    audio.volume = volume / MAX_VOLUME;
+    await audio.play();
     return true;
   } catch (error) {
     console.error("[western] Could not play a sound", error);
@@ -46,7 +64,7 @@ export const listenForSounds = (): void => {
         return false;
       }
       const respond = async (): Promise<void> => {
-        sendResponse(await playAudio(message.dataUrl));
+        sendResponse(await playAudio(message.dataUrl, message.volume));
       };
       void respond();
       // Keeps the channel open for the response.

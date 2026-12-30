@@ -8,7 +8,6 @@ import type { BattleSide, FortMap } from "../fort-battle/battle.ts";
 import type { MapPlayer } from "../fort-battle/map-layout.ts";
 import type { MemberState } from "./member-state.ts";
 import { withPlan } from "./plans.ts";
-import { RELAY_URL } from "./relay-url.ts";
 import { teamPlansItem, teamsItem } from "./storage.ts";
 import { teamMovesOf } from "./team-moves.ts";
 import type { TeamMoves } from "./team-moves.ts";
@@ -89,10 +88,7 @@ export const useTeamOnMap = ({
   }, [hasStarted, map, members, players, side]);
   return useMemo(
     () =>
-      RELAY_URL === null ||
-      !isShown ||
-      shown === null ||
-      team?.status !== "connected"
+      !isShown || shown === null || team?.status !== "connected"
         ? undefined
         : { ...shown, plan: canPlan ? plan : null },
     [canPlan, isShown, plan, shown, team?.status]

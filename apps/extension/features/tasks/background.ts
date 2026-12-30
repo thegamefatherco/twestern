@@ -1,7 +1,7 @@
 import { createServerUpdater } from "../../core/queued-update.ts";
 import { createServerIds } from "../../core/server-id.ts";
+import { watchActiveRules } from "../alerts/active-rules.ts";
 import { checkTaskAlerts } from "../alerts/background.ts";
-import { alertRulesItem } from "../alerts/storage.ts";
 import type { BackgroundFeature } from "../types.ts";
 import type { GameTask } from "./messages.ts";
 import { readMotivations } from "./motivation.ts";
@@ -92,7 +92,7 @@ export const taskTracking: BackgroundFeature = {
       }
       void applyChange(server, { type: "time" });
     });
-    alertRulesItem.watch(() => {
+    watchActiveRules(() => {
       void checkAllServers();
     });
     void checkAllServers();

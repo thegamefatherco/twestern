@@ -209,6 +209,19 @@ export const deleteBattle = async (id: string): Promise<void> => {
   tellPanels(id);
 };
 
+/** Deletes every battle, of all worlds. */
+export const deleteAllBattles = async (): Promise<void> => {
+  const ids = await inTransaction("readwrite", async (stores) => {
+    const deleted = await getSummaries(stores);
+    await resultOf(stores.battles.clear());
+    await resultOf(stores.summaries.clear());
+    return deleted.map(({ id }) => id);
+  });
+  for (const id of ids) {
+    tellPanels(id);
+  }
+};
+
 export const loadBattle = async (id: string): Promise<SavedBattle | null> =>
   await inTransaction(
     "readonly",

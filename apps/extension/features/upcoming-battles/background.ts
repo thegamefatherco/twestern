@@ -2,8 +2,8 @@ import type { GameCall } from "@western/proxy/game-call-schema";
 
 import { createServerUpdater } from "../../core/queued-update.ts";
 import { createServerIds } from "../../core/server-id.ts";
+import { loadActiveRules, watchActiveRules } from "../alerts/active-rules.ts";
 import { checkBattleAlerts } from "../alerts/background.ts";
-import { alertRulesItem } from "../alerts/storage.ts";
 import { readBattleCall } from "../fort-battle/read-calls.ts";
 import type { BackgroundFeature } from "../types.ts";
 import { changeOf } from "./read-window.ts";
@@ -26,7 +26,7 @@ const scheduleNext = async (
 ): Promise<void> => {
   const id = alarmIds.create(server);
   try {
-    const rules = (await alertRulesItem.getValue())[server] ?? [];
+    const rules = await loadActiveRules(server);
     const when = nextWake(battles, rules, now);
     await (when === null
       ? browser.alarms.clear(id)
@@ -103,7 +103,7 @@ export const upcomingBattleTracking: BackgroundFeature = {
       }
       void applyChange(server, { type: "time" });
     });
-    alertRulesItem.watch(() => {
+    watchActiveRules(() => {
       void checkAllServers();
     });
     void checkAllServers();

@@ -8,9 +8,14 @@ import { playersItem } from "../player/storage.ts";
 import type { TasksUpdate } from "../tasks/state.ts";
 import type { BackgroundFeature } from "../types.ts";
 import type { BattlesUpdate } from "../upcoming-battles/state.ts";
+import { loadActiveRules, watchActiveRules } from "./active-rules.ts";
 import { textOf } from "./alert-text.ts";
 import { playSound } from "./play-sound.ts";
-import { alertRulesItem, alertSoundsItem, alertStateItem } from "./storage.ts";
+import {
+  alertOptionsItem,
+  alertSoundsItem,
+  alertStateItem,
+} from "./storage.ts";
 import { EMPTY_ALERT_STATE, updateAlerts } from "./update-alerts.ts";
 import type { Alert, AlertChange } from "./update-alerts.ts";
 
@@ -30,12 +35,15 @@ const playSounds = async (
     return started;
   }
   try {
-    const sounds = await alertSoundsItem.getValue();
+    const [sounds, { volume }] = await Promise.all([
+      alertSoundsItem.getValue(),
+      alertOptionsItem.getValue(),
+    ]);
     await Promise.all(
       [...soundIds].map(async (id) => {
         const sound = sounds[id];
         // None when the user deleted it.
-        if (sound !== undefined && (await playSound(sound.dataUrl))) {
+        if (sound !== undefined && (await playSound(sound.dataUrl, volume))) {
           started.add(id);
         }
       })
@@ -76,7 +84,7 @@ const checkAlerts = async (
   change: AlertChange
 ): Promise<void> => {
   try {
-    const rules = (await alertRulesItem.getValue())[server] ?? [];
+    const rules = await loadActiveRules(server);
     const alerts: Alert[] = [];
     await updateState(server, (state = EMPTY_ALERT_STATE) => {
       const update = updateAlerts(state, rules, change);
@@ -162,7 +170,7 @@ export const alertNotifications: BackgroundFeature = {
       void openGame(server);
     });
     // The queue and the fort battles also depend on the time, so their features do it themselves.
-    alertRulesItem.watch(() => {
+    watchActiveRules(() => {
       void checkAllPlayers();
     });
   },

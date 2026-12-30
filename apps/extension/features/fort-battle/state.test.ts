@@ -136,6 +136,20 @@ test("results cover the battle until their window is closed", () => {
   ).toBe("waiting");
 });
 
+test("forgets the saved battle once recording is turned off", () => {
+  const live = run(
+    windows(UID),
+    { battle: BATTLE, type: "live" },
+    { fortId: 12, savedId: "saved-1", type: "saved" },
+    { battle: { ...BATTLE, round: 2 }, type: "live" },
+    { fortId: 12, savedId: undefined, type: "saved" }
+  );
+  const view = currentView(live);
+  expect(view).toMatchObject({ battle: { round: 2 }, stage: "live" });
+  // `null` would say that the disk is full.
+  expect(view?.stage === "live" ? view.savedId : null).toBeUndefined();
+});
+
 test("keeps the latest round and where all of them are, also with the results", () => {
   const map = { cells: ["a", "b"], height: 1, labels: { a: "N1" }, width: 2 };
   const live = run(

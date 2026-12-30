@@ -5,8 +5,9 @@ import { FloppyDiskIcon } from "@phosphor-icons/react/FloppyDisk";
 import { FolderOpenIcon } from "@phosphor-icons/react/FolderOpen";
 import { XIcon } from "@phosphor-icons/react/X";
 import { Button } from "@western/ui/components/button";
-import { useRef, useState } from "react";
-import type { ReactNode } from "react";
+import { useState } from "react";
+
+import { FilesButton } from "@/core/files-button";
 
 import { combineFiles } from "./combine-files.ts";
 import type { NamedBattle, RecordedBattle } from "./combine-files.ts";
@@ -63,49 +64,6 @@ const readFiles = async (
     }
   }
   return { files, problems };
-};
-
-/** A button that lets the user pick replay files. */
-const FilesButton = ({
-  children,
-  label,
-  onPick,
-}: {
-  children: ReactNode;
-  /** For the file input, which has no words of its own. */
-  label: string;
-  onPick: (files: File[]) => void;
-}) => {
-  const fileInput = useRef<HTMLInputElement>(null);
-  return (
-    <>
-      <Button
-        onClick={() => {
-          fileInput.current?.click();
-        }}
-        size="sm"
-        variant="outline"
-      >
-        {children}
-      </Button>
-      <input
-        accept="application/json,.json"
-        aria-label={label}
-        hidden
-        multiple
-        onChange={(event) => {
-          const picked = [...(event.target.files ?? [])];
-          // Cleared, so picking the same file again counts as a change.
-          event.target.value = "";
-          if (picked.length > 0) {
-            onPick(picked);
-          }
-        }}
-        ref={fileInput}
-        type="file"
-      />
-    </>
-  );
 };
 
 /** Saves the battle on screen, also as a file, adds files to it, and opens other battles. */
@@ -220,6 +178,7 @@ export const ReplayActions = ({
             )}
             {onAdd === undefined ? null : (
               <FilesButton
+                isMultiple
                 label="Files to add to this battle"
                 onPick={(files) => {
                   void add(files, onAdd);
@@ -232,6 +191,7 @@ export const ReplayActions = ({
           </>
         )}
         <FilesButton
+          isMultiple
           label="Files to open"
           onPick={(files) => {
             void open(files);

@@ -68,13 +68,13 @@ The state has two parts:
 - **`firedKeys`** marks alerts already sent. A key stays while the condition is true, so the alert isn't repeated. The key is the rule's id; for motivation it is `<rule>:<job>`, so that each job counts on its own, and for a battle's start `<rule>:<fort>:<start>`.
 - **`lastLevel`** is the highest level seen, and whose. It only goes up, so an outdated tab can't cause a false "Level up".
 
-A rule that a change says nothing about keeps its marks. A rule that is off or deleted loses them.
+A rule that a change says nothing about keeps its marks. A rule that is off or deleted loses them. While alerts are paused in Settings, `loadActiveRules` gives no rules at all, which does the same.
 
-When the user changes the alerts, every world is checked again with its stored data.
+When the user changes the alerts or ends a pause, every world is checked again with its stored data.
 
 ## Sending an alert
 
-1. The background plays the alerts' own sounds, each one once.
+1. The background plays the alerts' own sounds, each one once, at the volume from Settings.
 2. It then shows the notifications. In Chrome they are silent if their own sound started, so a broken sound falls back to the browser's.
 3. The notification's id holds the world and the alert. A repeated alert replaces the old one, and a click knows which world to open.
 

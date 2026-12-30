@@ -1,32 +1,16 @@
-import { Label } from "@western/ui/components/label";
-import { Switch } from "@western/ui/components/switch";
-
 import { useStorageItem } from "@/core/use-storage-item";
 
+import { SettingSwitch } from "../settings/setting-switch.tsx";
 import { blockFaroItem } from "./storage.ts";
 
-const SWITCH_ID = "block-faro";
-const HINT_ID = "block-faro-hint";
-
-export const FaroSwitch = () => {
-  const isBlocking = useStorageItem(blockFaroItem);
-  return (
-    <div className="flex items-start justify-between gap-4">
-      <div className="flex flex-col gap-1">
-        <Label htmlFor={SWITCH_ID}>Block Faro</Label>
-        <p className="text-muted-foreground text-xs" id={HINT_ID}>
-          Stops the game&apos;s telemetry. Changes apply when the game reloads.
-        </p>
-      </div>
-      <Switch
-        aria-describedby={HINT_ID}
-        checked={isBlocking ?? true}
-        disabled={isBlocking === undefined}
-        id={SWITCH_ID}
-        onCheckedChange={(checked) => {
-          void blockFaroItem.setValue(checked);
-        }}
-      />
-    </div>
-  );
-};
+export const FaroSwitch = () => (
+  <SettingSwitch
+    isOn={useStorageItem(blockFaroItem)}
+    label="Block Faro"
+    onChange={(isOn) => {
+      void blockFaroItem.setValue(isOn);
+    }}
+  >
+    Stops the game&apos;s telemetry. Changes apply when the game reloads.
+  </SettingSwitch>
+);

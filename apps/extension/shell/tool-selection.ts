@@ -26,6 +26,15 @@ export const saveToolId = (id: string): void => {
   }
 };
 
+/** The panel then opens on the default tool next time. */
+export const forgetToolId = (): void => {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Storage is unavailable, so nothing was remembered.
+  }
+};
+
 /** Opens a tool in a browser tab, for the game server the panel shows. */
 export const openToolInTab = (id: string, server: string | null): void => {
   const query = server === null ? "" : `?${new URLSearchParams({ server })}`;

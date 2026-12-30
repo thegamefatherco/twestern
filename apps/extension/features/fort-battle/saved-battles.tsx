@@ -4,9 +4,12 @@ import { Button } from "@western/ui/components/button";
 import { EmptyState } from "@western/ui/components/empty-state";
 import { useEffect, useState } from "react";
 
+import { useStorageItem } from "@/core/use-storage-item";
+
 import { Section } from "./battle-parts.tsx";
 import { deleteBattle, listBattles, watchBattles } from "./battle-store.ts";
 import type { BattleSummary } from "./saved-battle.ts";
+import { recordBattlesItem } from "./storage.ts";
 
 const DATE_FORMAT = new Intl.DateTimeFormat("en", {
   dateStyle: "medium",
@@ -155,12 +158,17 @@ const useSavedBattles = (): BattleSummary[] | undefined => {
 /** Every battle that was recorded and not deleted, of all worlds. */
 export const SavedBattles = ({ onOpen }: { onOpen: (id: string) => void }) => {
   const battles = useSavedBattles();
-  if (battles === undefined) {
+  const isRecording = useStorageItem(recordBattlesItem);
+  if (battles === undefined || isRecording === undefined) {
     return null;
   }
   return battles.length === 0 ? (
     <EmptyState
-      description="Open a fort battle in the game while it runs, and Western saves it here."
+      description={
+        isRecording
+          ? "Open a fort battle in the game while it runs, and Western saves it here."
+          : "Recording is off. Turn it on in Settings, and Western saves the battles you watch here."
+      }
       icon={ArchiveIcon}
       title="No saved battles yet"
     />

@@ -1,13 +1,24 @@
 import { FlagIcon } from "@phosphor-icons/react/Flag";
 import { EmptyState } from "@western/ui/components/empty-state";
 
+import { useStorageItem } from "@/core/use-storage-item";
+
 import type { FortMap } from "./battle.ts";
 import { LiveView } from "./live-view.tsx";
 import { toReplay } from "./replay.ts";
 import { ResultsView } from "./results-view.tsx";
 import type { SavedBattle } from "./saved-battle.ts";
 import type { BattleView } from "./state.ts";
+import { recordBattlesItem } from "./storage.ts";
 import { OpenView, WaitingView } from "./waiting-view.tsx";
+
+const RecordingOff = () =>
+  useStorageItem(recordBattlesItem) === false ? (
+    <p className="text-muted-foreground text-xs">
+      Recording is off, so you only see the latest round. You can turn it on in
+      Settings.
+    </p>
+  ) : null;
 
 /** The fort battle in front in the game, at whichever stage it is. */
 export const Overview = ({
@@ -61,6 +72,7 @@ export const Overview = ({
               round. Check that your disk isn&apos;t full.
             </p>
           ) : null}
+          {view.savedId === undefined ? <RecordingOff /> : null}
           <LiveView
             map={map}
             nextRoundAt={view.battle.nextRoundAt}

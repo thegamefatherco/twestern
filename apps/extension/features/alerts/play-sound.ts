@@ -30,15 +30,19 @@ const ensureOffscreenPage = async (): Promise<void> => {
 };
 
 /** Plays a sound from the background. Resolves to whether it started. */
-export const playSound = async (dataUrl: string): Promise<boolean> => {
+export const playSound = async (
+  dataUrl: string,
+  /** In percent. */
+  volume: number
+): Promise<boolean> => {
   // Firefox has no offscreen pages: its background is a page itself.
   if (browser.offscreen === undefined) {
-    return await playAudio(dataUrl);
+    return await playAudio(dataUrl, volume);
   }
   try {
     await ensureOffscreenPage();
     const hasStarted: unknown = await browser.runtime.sendMessage(
-      playSoundMessage(dataUrl)
+      playSoundMessage(dataUrl, volume)
     );
     return hasStarted === true;
   } catch (error) {

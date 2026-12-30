@@ -1,13 +1,13 @@
 ---
 title: Settings
-description: Block the game's telemetry.
+description: Choose what Western records, sends and blocks, and keep a copy of your settings.
 ---
 
 Settings apply to every world. Pick **Settings** in the panel's menu.
 
 <Screenshot
   name="settings"
-  alt="The Settings tool with the Block Faro switch turned on."
+  alt="The Settings tool: switches to block Faro, record fort battles and pause alerts, a slider for the volume, the address of the relay, and buttons to save, load and delete data."
 />
 
 ## Block Faro
@@ -19,3 +19,49 @@ Faro is the telemetry of InnoGames: two scripts that the game loads to report to
 - The game works without Faro: it checks that Faro is there before using it.
 
 This switch only covers Faro. See [Privacy and permissions](/docs/guide/privacy) for everything else the extension reads or changes.
+
+## Record fort battles
+
+With this on, Western saves every round of a battle you watch, so that you can [play it again](/docs/guide/fort-battle/replay). It is **on** when you install Western.
+
+With it off:
+
+- You only see the latest round of a battle that runs. If you turn it off during a battle, the rounds until then stay saved.
+- Battles you already saved stay. When you open one of them in the cemetery, Western still adds the rounds that were missing.
+- You can still open past battles and click **Save**.
+
+## Pause alerts
+
+Stops all notifications, on every world. Your [alerts](/docs/guide/alerts) stay as they are.
+
+When you turn the pause off, Western tells you what is still true, such as low health. What only lasted a moment isn't sent later, such as a new level or an empty queue.
+
+## Sound volume
+
+How loud [your own sounds](/docs/guide/alerts#sounds) are. The browser's own notification sound can't be changed here: use your system's settings.
+
+## Fort team relay
+
+The relay is the server that passes the moves of a [fort team](/docs/guide/fort-battle/team) on. You only need this if your team runs its own.
+
+1. Paste the address, such as `wss://example.com/relay`.
+2. Click **Save**. If you are in a team with a battle open, Western moves to the new relay at once.
+
+**Use default** goes back to the relay that comes with Western. If your version has none, the button is called **Remove**.
+
+<Callout type="warn" title="Everyone in the team needs the same relay">
+  Players on different relays don't see each other, even with the same code, and
+  Western can't tell you about it.
+</Callout>
+
+The address has to start with `wss://`. Only a relay on your own computer can use `ws://`. The relay can't read your moves, but whoever runs it sees your IP address: see [Fort teams](/docs/guide/privacy#fort-teams).
+
+## Your data
+
+- **Save as file** saves your settings, alerts and sounds, what you show on the fort's map, the pauses in the Shop tool and what you look for in the Items tool.
+- **Load file** replaces yours with those in such a file, after asking you. Use it to move to another browser.
+- **Delete everything** deletes all that Western has stored, also your team codes and saved battles. It can't be undone.
+
+The codes of your fort teams aren't in the file, because everyone who has a code can read the team's moves. Saved battles aren't in it either: [save each as its own file](/docs/guide/fort-battle/replay).
+
+After you delete everything, reload the game to use its tools again. Western then stores what it reads there again, such as your character. To stop that, [remove Western](/docs/guide/install).

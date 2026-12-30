@@ -7,6 +7,15 @@ export const teamCodesItem = storage.defineItem<Record<string, string | null>>(
   { fallback: {} }
 );
 
+/**
+ * The relay the user picked instead of the build's, for all worlds; `null` for the build's own.
+ * Only the panel writes it, after `parseRelayUrl`.
+ */
+export const relayUrlItem = storage.defineItem<string | null>(
+  "local:fort-relay-url",
+  { fallback: null }
+);
+
 /** What the user, as a leader, wants others to do in one battle. */
 export interface StoredPlans {
   /** Whether they were made during the battle. Those from before it are about the start. */

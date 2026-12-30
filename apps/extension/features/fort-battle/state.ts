@@ -9,7 +9,10 @@ type Reading<T extends BattleReading["type"]> = Omit<
   "type" | "uid"
 >;
 
-/** Which saved battle this is; `null` when it couldn't be saved. Left out until it is. */
+/**
+ * Which saved battle this is; `null` when it couldn't be saved. Left out until it is, and while the
+ * user doesn't want battles recorded.
+ */
 export type SavedId = string | null;
 
 /** A battle that is over, with what the game says about it. */
@@ -52,8 +55,8 @@ export type FortBattlesChange =
   | { type: "windows"; uids: readonly string[] }
   | { battle: LiveBattle; type: "live" }
   | { fortId: number; map: FortMap; type: "fort-map" }
-  /** The latest round of a live battle was saved, or couldn't be. */
-  | { fortId: number; savedId: SavedId; type: "saved" }
+  /** The latest round of a live battle was saved, couldn't be, or wasn't meant to be. */
+  | { fortId: number; savedId: SavedId | undefined; type: "saved" }
   /** The results of a battle that just ended. */
   | ({ fortId: number; type: "finished" } & Omit<ShownResults, "savedId">)
   /** The results of a battle from the cemetery's list. */

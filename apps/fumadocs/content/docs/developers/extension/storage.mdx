@@ -16,9 +16,11 @@ The extension keeps its data in `browser.storage.local`, through [WXT storage](h
 | `session:item-catalogs` | The items and sets of the last two markets, over 2 MB each | `Record<market, StoredCatalog>` | Background |
 | `local:fort-map-options` | What the user shows on the fort's map | `FortMapOptions` | Fort battle tool |
 | `local:fort-heat-options` | Whether the heatmap is on the fort's map, and what it counts | `HeatOptions` | Fort battle tool |
+| `local:record-fort-battles` | Whether battles are saved while they run; `true` by default | `boolean` | Settings tool |
 | `local:fort-battle-layout` | Whether the user sees the map, the table or both, and how wide the map is | `FortBattleLayout` | Fort battle tool |
 | `session:fort-battles` | The open fort battle windows, what each shows, the fort's grid, and the latest round of a battle or the log of a past one | `Record<host, FortBattlesState>` | Background |
 | `local:fort-team-codes` | The code of the user's fort team; `null` after leaving | `Record<host, string \| null>` | Fort battle tool |
+| `local:fort-relay-url` | The user's own relay; `null` for the one in the build | `string \| null` | Settings tool |
 | `session:fort-plans` | The moves the user plans for others as a leader, in one stage of one battle | `Record<host, StoredPlans>` | Fort battle tool |
 | `session:fort-team` | How the connection stands, the user's own order and state, those of the teammates, and which plans are done | `Record<host, TeamState>` | Background |
 | `local:upcoming-battles` | The fort battles the player joined, until they start | `Record<host, UpcomingBattle[]>` | Background |
@@ -27,6 +29,7 @@ The extension keeps its data in `browser.storage.local`, through [WXT storage](h
 | `local:shop-pacing` | How long orders in the shop wait between items and batches | `Pacing` | Shop tool |
 | `local:alerts` | The user's alerts | `Record<host, AlertRule[]>` | Alerts tool |
 | `local:alert-state` | Which alerts were already sent, and the last level | `Record<host, AlertState>` | Background |
+| `local:alert-options` | Whether all alerts are paused, and the volume of the user's sounds | `AlertOptions` | Settings tool |
 | `local:alert-sounds` | The user's sounds, as data URLs | `Record<id, AlertSound>` | Alerts tool |
 | `local:block-faro` | Whether Faro is blocked; `true` by default | `boolean` | Settings tool |
 
@@ -93,6 +96,14 @@ Both resolve to `true` once saved. If an update fails, they log the error, resol
   them write an item. This is why alerts and their state are two items: the tool
   writes one, the background the other.
 </Callout>
+
+## Backups and deleting
+
+The Settings tool can save what the user set up as a file, load it again, and delete everything. `features/settings/stored-data.ts` does it, apart from the queues above:
+
+- **A backup only has items that the panel writes.** When you add a setting, add it to `BackupData`, `BACKUP_ITEMS` and the schema in `read-backup.ts`. Type-checking finds the first two.
+- **A file can be from anyone.** `read-backup.ts` checks all of it, and one wrong part refuses the whole file. Team codes are left out on purpose.
+- **Deleting clears both areas and the database**, also what the background writes. Code that watches an item gets its fallback then, so don't rely on a world still being in it.
 
 ## Reading
 
