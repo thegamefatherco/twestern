@@ -1,5 +1,6 @@
 import { Card } from "fumadocs-ui/components/card";
 import { File, Files, Folder } from "fumadocs-ui/components/files";
+import { ImageZoom } from "fumadocs-ui/components/image-zoom";
 import { Step, Steps } from "fumadocs-ui/components/steps";
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { DocsBody } from "fumadocs-ui/layouts/docs/page";
@@ -34,6 +35,7 @@ export function getMDXComponents(components?: MDXComponents) {
     Tab,
     Tabs,
     a: PageLink,
+    img: (props) => <ImageZoom {...(props as any)} />,
     ...components,
   } satisfies MDXComponents;
 }

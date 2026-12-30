@@ -3,6 +3,7 @@ import { RootProvider } from "fumadocs-ui/provider/astro";
 import type { ComponentProps, ReactNode } from "react";
 
 import SearchDialog from "@/components/search";
+import { WebMCP } from "@/components/webmcp";
 import { withBase, withoutBase } from "@/lib/shared";
 
 export interface ProviderProps {
@@ -34,6 +35,7 @@ export function Provider({ pathname, params, children }: ProviderProps) {
       search={{ SearchDialog }}
     >
       {children}
+      <WebMCP />
     </RootProvider>
   );
 }

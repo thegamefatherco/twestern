@@ -3,6 +3,9 @@ import tailwindcss from "@tailwindcss/vite";
 // @ts-check
 import { defineConfig } from "astro/config";
 
+// Some components of Fumadocs import CSS, which Node can't load, so Vite has to.
+const bundleFumadocs = { resolve: { noExternal: ["fumadocs-ui"] } };
+
 export default defineConfig({
   // The only place with the site's address. Everything else reads it from here.
   base: "/twestern",
@@ -22,9 +25,10 @@ export default defineConfig({
   site: "https://thegamefatherco.github.io",
   vite: {
     plugins: [tailwindcss()],
-    // Some of its components import CSS, which Node can't load.
+    // `astro dev` renders in `ssr`, and `astro build` in `prerender`.
     environments: {
-      prerender: { resolve: { noExternal: ["fumadocs-ui"] } },
+      prerender: bundleFumadocs,
+      ssr: bundleFumadocs,
     },
   },
 });

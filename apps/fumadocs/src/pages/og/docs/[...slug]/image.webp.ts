@@ -13,9 +13,9 @@ export const getStaticPaths = (() => {
   }));
 }) satisfies GetStaticPaths;
 
-export const GET: APIRoute<InferGetStaticPropsType<typeof getStaticPaths>> = ({
-  props: { page },
-}) => {
+export const GET: APIRoute<
+  InferGetStaticPropsType<typeof getStaticPaths>
+> = async ({ props: { page } }) => {
   return generateOGImage({
     title: page.data.title,
     description: page.data.description,
