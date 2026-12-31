@@ -58,17 +58,18 @@ Users can set another one in the [Settings tool](/docs/guide/settings#fort-team-
 
 ## Releases
 
-`.github/workflows/release.yml` builds the extension for both browsers when you push a version tag, and publishes the two `.zip` files as a [GitHub release](https://github.com/thegamefatherco/twestern/releases). The same release has [the relay](/docs/developers/self-hosting) for each system, and its Docker image goes to GitHub's registry:
+`.github/workflows/release.yml` builds the extension for both browsers when you push a version tag, and publishes the two `.zip` files as a [GitHub release](https://github.com/thegamefatherco/twestern/releases). The same release has [the relay](/docs/developers/self-hosting) for each system, and its Docker image goes to GitHub's registry.
 
-1. Raise `version` in `apps/extension/package.json`, and get the change on `main`.
-2. Tag that commit with the same version, and push the tag:
+The tag sets the version, so don't change `package.json` yourself. Tag a commit on `main`, and push the tag:
 
 ```bash
 git tag v0.2.0
 git push origin v0.2.0
 ```
 
-The workflow stops when the tag and `package.json` differ, or when a type check, a test or a build fails, of the extension or of the relay. Then nothing is published. The relay has the same version as the extension. A version has three numbers and nothing else: browsers don't accept names such as `0.2.0-beta`.
+The workflow stops when a type check, a test or a build fails, of the extension or of the relay. Then nothing is published. The relay has the same version as the extension. A version has three numbers and nothing else: browsers don't accept names such as `0.2.0-beta`.
+
+After the release, the workflow commits the version to `main`, so pull before you go on. `scripts/set-version.ts` writes it to `package.json` in the root and in `apps/extension`, and to `bun.lock`. It leaves them alone when `main` already has that version or a later one.
 
 For pull requests that touch the extension, `extension.yml` does the same without the release, and `relay.yml` for the relay. The files are then on the page of the run, under **Artifacts**. You can also start it by hand from the **Actions** tab.
 

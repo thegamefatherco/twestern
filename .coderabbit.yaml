@@ -1,0 +1,71 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit also reads the AGENTS.md files by itself. The instructions here are what a review must not miss.
+language: en-US
+early_access: false
+
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: true
+  sequence_diagrams: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - main
+  path_filters:
+    - "!bun.lock"
+    - "!**/routeTree.gen.ts"
+    - "!apps/*/src/env.ts"
+    - "!**/dist/**"
+    - "!**/.output/**"
+    - "!**/.wxt/**"
+    - "!.agents/**"
+    - "!.claude/skills/**"
+    - "!.grok/skills/**"
+    - "!skills-lock.json"
+    - "!fixtures/**"
+  path_instructions:
+    - path: "apps/extension/**"
+      instructions: >-
+        WXT Manifest V3 extension for Chrome and Firefox. Flag any new permission or host permission and ask for justification. A new permission, newly stored data or a change to what the game sends must update apps/fumadocs/content/docs/guide/privacy.mdx in the same pull request. Game data is untrusted: it must be validated with zod, and its HTML turned into text. Logic belongs in pure functions with bun tests next to them.
+    - path: "packages/{relay,relay-server}/**"
+      instructions: >-
+        The relay for fort teams. Flag any logging about connections, rooms or messages, anything shown beyond totals, and anything that would let the relay read what players send. Messages and connections must stay within the limits in packages/relay.
+    - path: "apps/tui/**"
+      instructions: >-
+        A program with which anyone runs their own relay. Flag any logging about connections, rooms or messages, and anything shown beyond totals. It is one standalone file, so it must not depend on files next to it.
+    - path: "packages/proxy/**"
+      instructions: >-
+        Patches XMLHttpRequest and fetch in the game's page. Flag anything that could break or slow down the game's own requests. Markets are listed only in GAME_DOMAINS in src/domains.ts; flag a second list, or another pattern for the game's addresses than gameServerOf.
+    - path: "apps/fumadocs/content/docs/guide/**"
+      instructions: >-
+        Pages for players, many of whom aren't native speakers. Flag code, file names, internals and long sentences. privacy.mdx must be complete.
+    - path: ".github/**"
+      instructions: >-
+        Check least-privilege `permissions`, that secrets are only passed via env to the steps that need them, and that untrusted `github.*` context values are never interpolated directly into `run:` scripts.
+  tools:
+    oxc:
+      enabled: true
+    actionlint:
+      enabled: true
+    yamllint:
+      enabled: true
+    gitleaks:
+      enabled: true
+    shellcheck:
+      enabled: true
+    markdownlint:
+      enabled: true
+    hadolint:
+      enabled: true
+    biome:
+      enabled: false
+    eslint:
+      enabled: false
+
+chat:
+  auto_reply: true

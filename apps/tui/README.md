@@ -20,7 +20,7 @@ bun run smoke        # tries that file, or an image with --image
 | `scripts` | The build and the smoke test |
 
 - `src/index.ts` loads the TUI only when there is a terminal.
-- The version is the one in `apps/extension/package.json`: both are released together.
+- The version is the one in `apps/extension/package.json`: both are released together, and the release's tag sets it.
 - Nothing about connections may be written or shown, except totals.
 - Adding a component with `npx shadcn@latest add @termcn/opentui/<name>` can bring back `ink` and overwrite our changes. Check the diff.
 

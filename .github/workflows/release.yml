@@ -1,7 +1,8 @@
 name: Release
 
-# Publishes the extension and western-relay when a version tag is pushed, such as v0.1.0. Both have the version in
-# apps/extension/package.json. If one of them can't be built, neither is published.
+# Publishes the extension and western-relay when a version tag is pushed, such as v0.1.0. The tag sets the version
+# of both: scripts/set-version.ts writes it for the builds, and the last job commits it to main. If one of them
+# can't be built, neither is published.
 on:
   push:
     # Numbers only: browsers accept nothing else as a version.
@@ -9,6 +10,11 @@ on:
 
 permissions:
   contents: read
+
+# A release that has begun is never stopped halfway.
+concurrency:
+  cancel-in-progress: false
+  group: release-${{ github.ref }}
 
 jobs:
   extension:
@@ -58,3 +64,43 @@ jobs:
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
+
+  # Last, so that main never has a version that wasn't released. A push with this token starts no other workflow.
+  bump:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      # Keeps its credentials, to push. Nothing is installed here, so only scripts/set-version.ts from main runs.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - name: Commit the version to main
+        env:
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Starts over from the latest commit when someone else pushes in between.
+          for attempt in 1 2 3; do
+            git fetch --depth=1 origin "$BRANCH"
+            git reset --hard FETCH_HEAD
+            bun scripts/set-version.ts "$GITHUB_REF_NAME" --if-newer
+            if git diff --quiet; then
+              exit 0
+            fi
+            git commit --all --message "chore: release $GITHUB_REF_NAME"
+            if git push origin "HEAD:refs/heads/$BRANCH"; then
+              exit 0
+            fi
+            echo "Attempt $attempt to push failed."
+          done
+
+          echo "::error::Could not push the version to $BRANCH. Run: bun scripts/set-version.ts $GITHUB_REF_NAME"
+          exit 1

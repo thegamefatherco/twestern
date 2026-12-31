@@ -53,12 +53,25 @@ Lefthook fixes and formats staged files before each commit. It only runs once yo
 bunx lefthook install
 ```
 
-CI only covers the [documentation site](/docs/developers/docs-site#deployment), the [extension](/docs/developers/extension/browsers#releases) and the [relay](/docs/developers/self-hosting#work-on-it), and it doesn't check formatting or lint rules. Run the checks yourself before you push. Replace `extension` with the workspace you changed:
+To find problems before CI does, run the checks yourself before you push. Replace `extension` with the workspace you changed:
 
 ```bash
 bun run check && bun run test
 bunx turbo run check-types -F extension
 ```
+
+## CI
+
+These run on GitHub for every pull request that touches their files:
+
+| Workflow | What it does |
+| --- | --- |
+| `ci.yml` | Checks formatting, lint rules, types and tests of all workspaces. Also runs for each change on `main`. |
+| `docs.yml` | Checks, builds and [publishes](/docs/developers/docs-site#deployment) the documentation site |
+| `extension.yml` | Builds the [extension](/docs/developers/extension/browsers#releases) for Chrome and Firefox |
+| `relay.yml` | Builds and tries the [relay](/docs/developers/self-hosting#work-on-it) on each system |
+
+`release.yml` runs for a version tag: see [Releases](/docs/developers/extension/browsers#releases).
 
 ## Commits
 
@@ -73,3 +86,5 @@ feat(extension): add alerts and tasks features
 ## Pull requests
 
 [CONTRIBUTING.md](https://github.com/thegamefatherco/twestern/blob/main/CONTRIBUTING.md) explains how to send one, and what never to commit.
+
+[CodeRabbit](https://coderabbit.ai) reviews pull requests to `main`. What it looks for is in `.coderabbit.yaml` in the root, and it reads the `AGENTS.md` files too.

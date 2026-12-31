@@ -39,7 +39,7 @@ Bug reports, ideas and pull requests are welcome. For anything larger than a fix
 
 ## Before you push
 
-CI only covers the docs site and the extension, and it doesn't check formatting or lint rules, so run the checks yourself. In the last one, name the workspace you changed:
+CI checks every pull request, but it is faster to run the checks yourself first. In the last one, name the workspace you changed:
 
 ```bash
 bun run check
@@ -64,6 +64,10 @@ feat(extension): add alerts and tasks features
 ```
 
 Use the workspace as the scope when the change is in only one. Keep a pull request to one topic, and say what changed, why, and how you tested it.
+
+[CodeRabbit](https://coderabbit.ai) reviews pull requests to `main` by itself. Answer its comments like anyone else's: it can be wrong.
+
+Don't change the version in `package.json`. [A release](apps/fumadocs/content/docs/developers/extension/browsers.mdx#releases) does that.
 
 ## Never commit
 

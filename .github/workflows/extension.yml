@@ -37,14 +37,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Check that the tag is the extension's version
-        if: github.ref_type == 'tag'
-        run: |
-          version="$(jq -r .version package.json)"
-          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "::error::The tag is $GITHUB_REF_NAME, but the version in apps/extension/package.json is $version."
-            exit 1
-          fi
       - name: Check the relay's address
         if: env.VITE_RELAY_URL != ''
         run: |
@@ -58,6 +50,10 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
+      # The tag is the version.
+      - if: github.ref_type == 'tag'
+        run: bun scripts/set-version.ts "$GITHUB_REF_NAME"
+        working-directory: .
       # Without scripts: the root's `postinstall` prepares the other apps, which aren't installed here.
       - run: bun install --frozen-lockfile --ignore-scripts --filter western --filter extension
         working-directory: .
