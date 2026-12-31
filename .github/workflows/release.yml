@@ -60,7 +60,16 @@ jobs:
           merge-multiple: true
           pattern: relay-*
       - run: sha256sum western-relay-* > western-relay-checksums.txt
-      - run: gh release create "$GITHUB_REF_NAME" ./*.zip ./*.tar.gz western-relay-checksums.txt --verify-tag --generate-notes
+      # The release already exists when the tag was made with it, on GitHub's Releases page. Its notes stay.
+      - name: Publish the release
+        run: |
+          files=(./*.zip ./*.tar.gz western-relay-checksums.txt)
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+            gh release edit "$GITHUB_REF_NAME" --draft=false
+          else
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --verify-tag --generate-notes
+          fi
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}

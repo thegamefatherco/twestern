@@ -67,7 +67,9 @@ git tag v0.2.0
 git push origin v0.2.0
 ```
 
-The workflow stops when a type check, a test or a build fails, of the extension or of the relay. Then nothing is published. The relay has the same version as the extension. A version has three numbers and nothing else: browsers don't accept names such as `0.2.0-beta`.
+You can also make the release and its tag on GitHub's **Releases** page. The workflow then adds the files to that release and keeps its notes. Until it's done, the latest release has no files, so its download links don't work. If the workflow fails, they stay broken. Pushing the tag avoids this.
+
+The workflow stops when a type check, a test or a build fails, of the extension or of the relay. Then no files are published. The relay has the same version as the extension. A version has three numbers and nothing else: browsers don't accept names such as `0.2.0-beta`.
 
 After the release, the workflow commits the version to `main`, so pull before you go on. `scripts/set-version.ts` writes it to `package.json` in the root and in `apps/extension`, and to `bun.lock`. It leaves them alone when `main` already has that version or a later one.
 
