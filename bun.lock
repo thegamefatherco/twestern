@@ -25,7 +25,7 @@
     },
     "apps/extension": {
       "name": "extension",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@phosphor-icons/react": "^2.1.10",
         "@western/inventory": "workspace:*",
